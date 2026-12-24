@@ -9,7 +9,7 @@
     12
   ],
   "accent": "#aff44f",
-  "status": "playtest",
+  "status": "lobby",
   "role": "neighbour",
   "network": {
     "capabilities": [
@@ -68,5 +68,29 @@
       "id": "tempo",
       "motion": "cheer"
     }
-  ]
+  ],
+  "rounds": 4,
+  "steps": [
+    {
+      "icon": "🤐",
+      "title": "Check your secret sound",
+      "text": "Your phone shows a silly scene and one sound you must use."
+    },
+    {
+      "icon": "🎛️",
+      "title": "Build a noise story",
+      "text": "Put four sounds in order. Preview it, but keep it quiet!"
+    },
+    {
+      "icon": "📺",
+      "title": "Listen on the TV",
+      "text": "Play every story out loud for the whole room."
+    },
+    {
+      "icon": "🗳️",
+      "title": "Vote for the funniest",
+      "text": "Choose your favourite on your phone. You can’t vote for yourself."
+    }
+  ],
+  "scoring": "1 point for each vote, plus 1 for the top story."
 }

@@ -17,7 +17,7 @@ for (const [i,id] of ids.entries()) {
   const meta = JSON.parse(fs.readFileSync(path.join(gameDir,'game.json'),'utf8'))
   if (!/^[a-z][a-z0-9-]*$/.test(id) || meta.id!==id || reserved.has(id))
     throw Error('Check game folder and ID: '+id)
-  if (!['lobby','playtest','coming-soon'].includes(meta.status) ||
+  if (!['lobby','coming-soon'].includes(meta.status) ||
       ![meta.title,meta.hook].every(value=>typeof value==='string' && value.trim()) ||
       !/^#[a-f0-9]{6}$/i.test(meta.accent) ||
       !Number.isInteger(meta.minPlayers) || !Number.isInteger(meta.maxPlayers) ||
@@ -29,7 +29,6 @@ for (const [i,id] of ids.entries()) {
   if (meta.status!=='coming-soon') {
     reserved.add(id+'-lobby')
     required.push('game.ts','scenes.ts','assets.json')
-    if (meta.status==='lobby') required.push('art/menu/layout.json')
   }
   for (const file of required) if (!fs.existsSync(path.join(gameDir,file))) throw Error('Missing games/'+id+'/'+file)
   const name = 'title'+i

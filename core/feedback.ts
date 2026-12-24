@@ -8,4 +8,7 @@ export type Cue = false | {
   level?: number
 } | { sample: string; level?: number }
 export type ButtonSounds = Partial<Record<Feedback,Cue>>
+/** Moments in a round that the TV can underline with a sound. */
+export type RoundEffect = 'start'|'sent'|'allIn'|'reveal'|'voted'|'caught'|'escaped'|'win'|'tie'|'final'
+export type RoundSounds = Partial<Record<RoundEffect,Cue>>
 export const feedbackEvent = 'party:feedback'

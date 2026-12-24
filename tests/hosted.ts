@@ -1,7 +1,7 @@
+import { launch } from './launch'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { chromium } from 'playwright'
 
 // Serve the release files directly through Playwright, with no dev server,
 // Pages account or external requests. Root-relative assets must fail here.
@@ -9,10 +9,7 @@ async function run() {
   const root = path.resolve('dist')
   assert.ok(existsSync(path.join(root,'.nojekyll')), 'Run npm run build first')
   const base = 'https://family.example/Party-Pack-Phaser/'
-  const browser = await chromium.launch({
-    executablePath: process.env.SOFA_CHROMIUM || undefined,
-    args: ['--enable-unsafe-swiftshader']
-  })
+  const browser = await launch()
   try {
     const ctx = await browser.newContext({viewport:{width:1280,height:720}, serviceWorkers:'block'})
     const errors: string[] = []

@@ -1,6 +1,7 @@
 import { decorate } from './backdrop'
-import { playtest } from '../../src/playtest'
-import { score, scoredRound } from '../../src/sound'
+import { preview } from '../../src/preview'
+import { showGuide } from '../../core/Guide'
+import { duck, roundEffect, score, scoredRound } from '../../src/sound'
 import { connection } from '../../src/connection'
 import { buttons } from './audio/buttons'
 import { PartyScene } from '../../core/PartyScene'
@@ -29,7 +30,7 @@ class Copycats extends PartyScene {
     illustratedMenu(this,layout,{
       play: { text:'Play', size:98, icon:'play', fill:0xffce12, tone:'launch',
         run:() => this.go(game.id+'-lobby','zoom') },
-      help: { text:'How to play', size:71, run:() => this.message('Operation Second Dinner',game.description) },
+      help: { text:'How to play', size:71, run:() => showGuide(this,game) },
       back: { text:'Back to shelf', size:68, tone:'back', run:() => leave(this) }
     })
     this.back(() => leave(this))
@@ -39,7 +40,8 @@ class Copycats extends PartyScene {
 class CopycatsLobby extends LobbyScene {
   constructor() {
     super({
-      manifest: game, connection, get roundAudio(){ return playtest ? scoredRound : undefined }, buttonSounds:buttons, picker: 'Pick your cat', poses,
+      manifest: game, connection, roundAudio:preview ? undefined : scoredRound, duck,
+      effect:event=>roundEffect(event), buttonSounds:buttons, picker: 'Pick your cat', poses,
       decorate, background: ['#20b7a6','#00616d'], cheer: 'cheer',
       music: () => soundtrack(lobby),
       score:state=>score(lobby,state),
@@ -52,4 +54,4 @@ class CopycatsLobby extends LobbyScene {
   }
 }
 
-export const tv = {game, assets, scenes:[new Copycats(), new CopycatsLobby()]}
+export const tv = {game, assets, scenes:[new Copycats(), new CopycatsLobby()] as PartyScene[]}

@@ -1,8 +1,8 @@
+import { launch } from './launch'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import path from 'node:path'
-import { chromium } from 'playwright'
 import { makeHost } from '../tools/serve'
 
 const server = makeHost(false)
@@ -10,9 +10,7 @@ async function run() {
   server.listen(0)
   await once(server,'listening')
   const base = 'http://localhost:'+(server.address() as AddressInfo).port+'/'
-  const browser = await chromium.launch({
-    executablePath:process.env.SOFA_CHROMIUM || undefined, args:['--enable-unsafe-swiftshader']
-  })
+  const browser = await launch()
   try {
     const tv = await browser.newPage({viewport:{width:1280,height:720},hasTouch:true})
     const errors:string[] = []

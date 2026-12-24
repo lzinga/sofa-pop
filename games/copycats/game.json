@@ -10,7 +10,6 @@
   ],
   "accent": "#ffc529",
   "status": "lobby",
-  "description": "One cat already ate! To get more tuna, they copied a dinner ticket and got one question wrong. Write, draw, pick snacks or set a dial in secret. Compare answers and vote for the copycat. A tie means extra tuna!",
   "network": {
     "capabilities": [
       "actions",
@@ -95,5 +94,29 @@
       "name": "Pippin",
       "motion": "peek"
     }
-  ]
+  ],
+  "rounds": 4,
+  "steps": [
+    {
+      "icon": "🎟️",
+      "title": "Read your ticket",
+      "text": "Everyone gets the same question on their phone. One sneaky cat gets a slightly different one!"
+    },
+    {
+      "icon": "🤫",
+      "title": "Answer in secret",
+      "text": "Write, draw, pick snacks or set the Meow Meter. Don’t say it out loud."
+    },
+    {
+      "icon": "🔎",
+      "title": "Compare the clues",
+      "text": "All the answers appear on the TV. Which one doesn’t quite fit?"
+    },
+    {
+      "icon": "🐾",
+      "title": "Catch the copycat",
+      "text": "Talk it over, then vote on your phone. A tie lets the copycat escape."
+    }
+  ],
+  "scoring": "Spot the copycat: 2 points. Escape as the copycat: 3 points."
 }

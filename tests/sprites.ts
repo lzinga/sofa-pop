@@ -1,9 +1,10 @@
+import { launch } from './launch'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
-import { chromium, type Page } from 'playwright'
+import { type Page } from 'playwright'
 import { PNG } from 'pngjs'
 import { game } from '../games/copycats/game'
 import { spriteDirectory } from '../tools/atlas'
@@ -22,8 +23,7 @@ async function run(){
   await once(server,'listening')
   const base='http://localhost:'+(server.address() as AddressInfo).port+'/'
   const {origin}=await (await fetch(base+'discovery')).json()
-  const browser=await chromium.launch({executablePath:process.env.SOFA_CHROMIUM || undefined,
-    args:['--host-resolver-rules=MAP *.local 127.0.0.1','--enable-unsafe-swiftshader']})
+  const browser=await launch('--host-resolver-rules=MAP *.local 127.0.0.1')
   const errors:string[]=[]
   async function open(url:string) {
     const page=await browser.newPage({viewport:{width:1280,height:800}})

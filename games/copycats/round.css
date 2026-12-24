@@ -1,0 +1,32 @@
+/* Second Dinner café. Leave the center clear for clues. */
+#partyRound[data-game=copycats]{
+  isolation:isolate;
+  background:radial-gradient(circle at 50% 4%,#13ac9e,transparent 54%),radial-gradient(#002f443d 1px,transparent 2px) 0 0/9px 9px,linear-gradient(160deg,#067978,#003b52)
+}
+#partyRound[data-game=copycats]::before,#partyRound[data-game=copycats]::after{
+  content:"";position:absolute;z-index:-1;inset:0 0 auto;height:5vh;
+  background:repeating-linear-gradient(90deg,#fff0d3 0 5vw,#ff5c57 5vw 10vw);
+  mask:radial-gradient(ellipse at 50% 0,#000 70%,transparent 72%) 0 0/5vw 7vh;
+  pointer-events:none
+}
+#partyRound[data-game=copycats]::after{
+  inset:auto 0 0;mask:none;box-shadow:0 -4px #31162f;
+  background:repeating-conic-gradient(#fff1da 0 25%,#ff8880 0 50%,#fff1da 0 75%,#ff8880 0) 0 0/5vh 5vh
+}
+#partyRound[data-game=copycats] strong{background:#31162f;border-radius:2vh;padding:.3vh 2vh;letter-spacing:.04em}
+#partyRound[data-game=copycats] h1{text-shadow:0 .45vh #301633}
+#partyRound[data-game=copycats] article{border:.45vh solid #31162f;box-shadow:0 .8vh #31162f}
+#partyRound[data-game=copycats] .portrait{transform-origin:50% 90%;filter:drop-shadow(0 .4vh #34162f33)}
+#partyRound[data-game=copycats][data-variant=drawing]:not([data-phase=write]) article header{flex-direction:row}
+#partyRound[data-game=copycats][data-variant=drawing]:not([data-phase=write]) .portrait{width:6vh}
+#partyRound[data-game=copycats] article.sent,#partyRound[data-game=copycats] article.winner{border-color:#fff1b9}
+#partyRound.dense[data-game=copycats] article [data-sketch]{max-width:19.5vh!important;max-height:13vh!important}
+#partyRound.dense[data-game=copycats]{padding:5vh 4vw}
+#partyRound.dense[data-game=copycats] h1{font-size:4vh}
+@keyframes catPop{0%{transform:translateY(1vh) scale(.94)}55%{transform:translateY(-1vh) rotate(-6deg)}100%{transform:none}}
+@keyframes catPurr{0%,100%{transform:rotate(-3deg)}50%{transform:translateY(-.6vh) rotate(3deg)}}
+@media(prefers-reduced-motion:no-preference){
+  #partyRound.motion[data-game=copycats] article .portrait{animation:catPop .44s ease-out}
+  #partyRound.motion[data-game=copycats] article:is(.winner,.sent) .portrait{animation:catPurr 1.8s ease-in-out infinite}
+  #partyRound.motion[data-game=copycats] article:nth-child(even) .portrait{animation-delay:-.25s}
+}

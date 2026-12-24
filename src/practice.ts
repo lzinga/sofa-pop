@@ -76,7 +76,7 @@ function practice() {
   })
   main.hidden=false
   fit(tv,true)
-  tv.src='./?playtest&practice'
+  tv.src='./?practice'
 }
 
 if (location.protocol==='http:' && location.hostname==='localhost' && window===window.top) practice()

@@ -1,5 +1,6 @@
 import { buttons } from './audio/buttons'
-import type { Feedback, ButtonSounds } from '../core/feedback'
+import { effects } from './audio/round'
+import type { Feedback, ButtonSounds, RoundEffect, RoundSounds } from '../core/feedback'
 import { Mixer, type MusicState, type Track } from '../core/audio'
 import type { Character, LobbyGame } from '../core/game'
 import { PartyScene, preferences, gold } from '../core/PartyScene'
@@ -68,7 +69,10 @@ export function scoredRound(active:boolean){
   return muted ? 0 : volume
 }
 
-export function roundAudio(active:boolean) {
-  player.mix(muted,active ? 0 : volume)
-  return muted ? 0 : volume
+export function duck(quiet:boolean) { player.duck(quiet) }
+
+export function roundEffect(event:RoundEffect,theme:RoundSounds = {}) {
+  if (muted || volume <= 0) return
+  void player.cue(theme[event] ?? effects[event],false)
+    .catch(() => console.warn('Could not play a round effect.'))
 }

@@ -25,8 +25,11 @@ export function build(dest: string, live=false) {
   emit('.nojekyll', Buffer.alloc(0))
   for (const file of ['CREDITS.txt','licenses/network.txt','licenses/tone.md'])
     copy(root,file)
-  copy(root,'src/round.css','round.css')
-  copy(root,'src/phone.css','phone.css')
+  // Each game may add its own TV and phone styles after the shared sheets.
+  for (const sheet of ['round.css','phone.css']) {
+    const files = ['src',...games.map(game => gamePath(game.id))].map(dir => path.join(root,dir,sheet))
+    emit(sheet,Buffer.from(files.filter(file => fs.existsSync(file)).map(file => fs.readFileSync(file,'utf8')).join('\n')))
+  }
   menuAtlas(root,'src/art/room',emit)
   copy(root,'src/art/room/mascot.png')
   for (const card of shelf) copy(root,gamePath(card.id)+'/art/cover.png')
@@ -38,7 +41,7 @@ export function build(dest: string, live=false) {
     const menu = base+'/art/menu'
     const cast = castSheet(game.id)
     const generated = new Map([
-      [menu, game.status==='playtest' ? [] : menuAtlas(root,menu,emit)],
+      [menu, !fs.existsSync(path.join(root,menu)) ? [] : menuAtlas(root,menu,emit)],
       [cast, castAtlas(root,cast,game,emit)]
     ])
     versions[game.id] = createHash('sha256').update(fs.readFileSync(path.join(dest,cast+'.png')))

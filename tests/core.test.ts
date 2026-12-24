@@ -1,3 +1,4 @@
+import { Match } from '../core/Match'
 import { RoundState } from '../core/RoundState'
 import { games } from '../src/catalog'
 import assert from 'node:assert/strict'
@@ -145,4 +146,37 @@ test('Second Dinner rotates challenges and validates the specific ticket type on
     assert.ok(round.advance())
     assert.match(round.result(),/caught/)
   }
+})
+
+test('match scores add up across rounds, share places and end on schedule',()=>{
+  const seats=game.cast.slice(0,4).map((actor,i)=>({i,number:i+1,name:actor.name,online:true,local:false}))
+  const face=games.find(g=>g.id==='front-page-faces')!
+  const play=(rules:NonNullable<typeof face.round>,id:number,entry:string,votes:(odd:number)=>number[])=>{
+    const r=new RoundState(rules,seats,id)
+    for(const p of seats)assert.equal(r.act(p.number,'write:'+id,entry),undefined)
+    r.advance()
+    votes(r.rules.odd ?? 0).forEach((v,i)=>v && assert.equal(r.act(i+1,'vote:'+id,v),undefined))
+    return r
+  }
+  const match=new Match(2)
+  const one=play(face.round!,1,'🤩',()=>[2,1,2,2])
+  match.record(one)
+  assert.equal(match.played,0,'an unfinished vote never scores')
+  one.advance()
+  match.record(one)
+  match.record(one)
+  assert.equal(match.played,1)
+  assert.deepEqual(one.view(2).score,{points:4,total:4,place:1,final:false})
+  assert.deepEqual(one.view(3).score,{points:0,total:0,place:3,final:false})
+  const two=play(face.round!,2,'🤩',()=>[2,1,1,1])
+  two.advance()
+  match.record(two)
+  assert.ok(match.finished && two.final)
+  assert.deepEqual(match.standings().map(s=>[s.seat,s.total,s.place]),[[1,5,1],[2,5,1],[3,0,3],[4,0,3]])
+  const caught=play(game.round,1,'Tuna',odd=>[1,2,3,4].map(n=>n===odd?n%4+1:odd))
+  caught.advance()
+  assert.deepEqual([...caught.points()].map(([n,p])=>n===caught.rules.odd?p===0:p===2),[true,true,true,true])
+  const escaped=play(game.round,1,'Tuna',()=>[2,1,4,3])
+  escaped.advance()
+  assert.equal(escaped.points().get(escaped.rules.odd!),3)
 })

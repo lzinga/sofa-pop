@@ -42,9 +42,25 @@ function reset() {
   document.querySelector('ol')!.replaceChildren()
 }
 
+function rules() {
+  const game = games.find(g => g.id === snapshot?.game)
+  const panel = get('rules') as HTMLDetailsElement
+  panel.hidden = !game
+  if (!game || panel.dataset.game === game.id) return
+  panel.dataset.game = game.id
+  panel.open = false
+  panel.querySelector('ul')!.replaceChildren(...[...game.steps,{icon:'⭐',title:'Scoring',text:game.scoring}].map(step => {
+    const row = document.createElement('li'), title = document.createElement('b')
+    title.textContent = step.icon+' '+step.title+'. '
+    row.append(title,step.text)
+    return row
+  }))
+}
+
 function connection(state: ConnectionState | 'manual' | 'failed') {
   get('lobby').hidden = state !== 'ready' || !!snapshot?.round
-  if (state !== 'ready') get('round').hidden = true
+  if (state !== 'ready') get('round').hidden = get('rules').hidden = true
+  else rules()
   get('connect').hidden = state === 'ready'
   if (state === 'ready') return
   if (state === 'closed') {
@@ -116,6 +132,7 @@ function receive(msg: Message) {
     name.value = ''
     get('count').textContent = ''
   }
+  rules()
   render()
   if (msg.round) return
   if (hadSeat !== !!me()) get('greeting').focus({preventScroll:true})

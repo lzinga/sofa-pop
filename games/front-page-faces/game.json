@@ -9,7 +9,7 @@
     12
   ],
   "accent": "#ff78ae",
-  "status": "playtest",
+  "status": "lobby",
   "role": "reporter",
   "network": {
     "capabilities": [
@@ -68,5 +68,24 @@
       "id": "dash",
       "motion": "cheer"
     }
-  ]
+  ],
+  "rounds": 4,
+  "steps": [
+    {
+      "icon": "📰",
+      "title": "Read the headline",
+      "text": "Everyone gets the same silly news story."
+    },
+    {
+      "icon": "🤳",
+      "title": "Make your front page",
+      "text": "Take a selfie, pick a photo or choose a funny face."
+    },
+    {
+      "icon": "🗳️",
+      "title": "Vote for the funniest",
+      "text": "See every front page on the TV, then vote on your phone. You can’t vote for yourself."
+    }
+  ],
+  "scoring": "1 point for each vote, plus 1 for the top front page."
 }
