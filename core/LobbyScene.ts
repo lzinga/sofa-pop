@@ -1,6 +1,6 @@
 import type { MusicState } from './audio'
 import { roundScreen } from './RoundScreen'
-import type { ButtonSounds } from './feedback'
+import type { ButtonSounds, RoundEffect } from './feedback'
 import type { Config, Seat } from './net'
 import { castSheet, network, type LobbyGame } from './game'
 import { dark, gold, ink, light, PartyScene, paper } from './PartyScene'
@@ -14,6 +14,8 @@ export interface LobbySpec {
   manifest: LobbyGame
   score?:(state:MusicState)=>void
   roundAudio?: (active:boolean)=>number
+  effect?: (event:RoundEffect)=>void
+  duck?: (quiet:boolean)=>void
   connection?: () => Config
   buttonSounds?: ButtonSounds
   poses: Record<string,Pose>
@@ -59,7 +61,8 @@ export class LobbyScene extends PartyScene {
     const count = this.label(566,216,'',41,light).setOrigin(0,.5)
     const lock = this.button(1356,215,216,'Lock room',() => session.toggleLock(),paper,55,27)
     const grid = playerGrid(this,cast,manifest.maxPlayers,poses,sound,seat => this.remove(session,seat))
-    const rounds = this.spec.roundAudio && manifest.round ? roundScreen(this,session,manifest,this.spec.roundAudio) : undefined
+    const rounds = this.spec.roundAudio && manifest.round ? roundScreen(this,session,manifest,{
+      audio:this.spec.roundAudio,effect:this.spec.effect,duck:this.spec.duck}) : undefined
     const add = this.button(884,701,243,rounds?'Start round':'+ Join here',() => {
       if (rounds) rounds.start()
       else this.pick(session,cast)

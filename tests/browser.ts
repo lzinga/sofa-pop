@@ -1,9 +1,10 @@
+import { launch } from './launch'
 import {cast} from '../games/copycats/game.json'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import path from 'node:path'
-import { chromium, type Page } from 'playwright'
+import { type Page } from 'playwright'
 import { PNG } from 'pngjs'
 import { readFileSync } from 'node:fs'
 import layout from '../games/copycats/art/menu/layout.json'
@@ -29,10 +30,7 @@ async function run() {
   const base = 'http://localhost:'+(server.address() as AddressInfo).port+'/'
   const { origin } = await (await fetch(base+'discovery')).json()
   assert.match(origin,/^http:\/\/sofapop-[a-f0-9]+\.local:\d+\/$/)
-  const browser = await chromium.launch({
-    executablePath: process.env.SOFA_CHROMIUM || undefined,
-    args: ['--host-resolver-rules=MAP *.local 127.0.0.1',process.env.SOFA_CANVAS ? '--disable-webgl' : '--enable-unsafe-swiftshader']
-  })
+  const browser = await launch('--host-resolver-rules=MAP *.local 127.0.0.1',...process.env.SOFA_CANVAS ? ['--disable-webgl'] : [])
   try {
     const tv = track(await browser.newPage({viewport:{width:1280,height:720}}))
     const canvas = tv.locator('#stage canvas')
@@ -87,7 +85,7 @@ async function run() {
         return start.apply(this,args)
       }
     })
-    await tv.goto(base)
+    await tv.goto(base+'?preview')
     await wait('Host a party')
     await snap('home')
     await press(335,790)

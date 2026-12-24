@@ -1,8 +1,9 @@
+import { launch } from './launch'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
-import { chromium, type Page } from 'playwright'
+import { type Page } from 'playwright'
 import { makeHost } from '../tools/serve'
 
 async function run() {
@@ -11,10 +12,7 @@ async function run() {
   await once(server,'listening')
   const base = 'http://localhost:'+(server.address() as AddressInfo).port+'/'
   const { origin } = await (await fetch(base+'discovery')).json()
-  const browser = await chromium.launch({
-    executablePath: process.env.SOFA_CHROMIUM || undefined,
-    args: ['--host-resolver-rules=MAP *.local 127.0.0.1','--enable-unsafe-swiftshader']
-  })
+  const browser = await launch('--host-resolver-rules=MAP *.local 127.0.0.1')
   const errors:string[]=[]
   const track=(p:Page) => {
     p.on('pageerror', e=>errors.push(e.message))
@@ -47,11 +45,11 @@ async function run() {
     await press(335,572)
     await screen('Pick a game')
     await tv.waitForTimeout(700)
-    await press(800,834)
-    assert.ok(new URL(tv.url()).searchParams.has('playtest'))
     const used = new Set<string>()
     for (const [index,title] of ['Copycats','Front Page Faces','Noise Complaint'].entries()) {
       const gameSlug=title.toLowerCase().replaceAll(' ','-')
+      // Run one game at a time, for example SOFA_GAME=copycats, to split the suite.
+      if(process.env.SOFA_GAME && process.env.SOFA_GAME!==gameSlug) continue
       await screen('Pick a game')
       await tv.waitForTimeout(650)
       await press(307+493*index,480)
@@ -89,6 +87,11 @@ async function run() {
       console.log(title+' joined with four phones.')
       await snap(tv,gameSlug+'-lobby')
       await press(884,701)
+      await tv.locator('#partyRound[data-phase=guide]').waitFor()
+      assert.ok(await tv.locator('#partyRound article').count()>=3)
+      await tv.waitForTimeout(900)
+      await snap(tv,gameSlug+'-guide')
+      await tv.click('#next')
       const rounds=index===0?[gameSlug,'drawing','snack','meter']:[gameSlug]
       for(const slug of rounds) {
         const prompts=await Promise.all(family.map(async (p,i)=>{
@@ -178,7 +181,14 @@ async function run() {
         await snap(tv,slug+'-result')
         await snap(family[0],slug+'-phone-result')
         console.log(slug+' votes and results passed.')
+        await Promise.all(family.map(p=>p.locator('#roundScore').filter({hasText:/points? • \d/}).waitFor()))
         await tv.click('#next')
+        if(slug==='meter') {
+          await tv.locator('#champion').waitFor()
+          await tv.waitForTimeout(2200)
+          await snap(tv,'final')
+          await tv.click('#next')
+        }
         await Promise.all(family.map(p=>p.locator('#round[data-phase="write"][data-sent="false"]').waitFor()))
       }
       await tv.click('#return')

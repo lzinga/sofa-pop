@@ -1,5 +1,4 @@
 import {desktop,practice} from './connection'
-import { enablePlaytest, playtest } from './playtest'
 import { animateRoom } from './livingRoom'
 import { shelf } from './catalog'
 import layout from './art/room/buttons.json'
@@ -17,7 +16,7 @@ export class Home extends PartyScene {
       host: { text:'Host a party', size:62, fill:0xffcf10, inset:14, icon:'play', tone:'launch',
         run:() => { soundtrack(); this.go('shelf','wipe') } },
       help: { text:'How to play', size:57, icon:'help', inset:30,
-        run:() => this.message('How to play','Pick a game on the TV. Everyone scans the QR code with their phone, chooses a character and joins. You can also add a player on the TV.') },
+        run:() => this.message('How to play','Pick a game on the TV. Everyone scans the QR code with their phone and chooses a character. Start the round and the TV will show you the rules.') },
       settings: { text:'Settings', size:58, icon:'settings', inset:34, run:() => settings(this) }
     })
   }
@@ -30,14 +29,14 @@ export class Shelf extends PartyScene {
     const pages = Math.ceil(shelf.length/3)
     const cards = shelf.slice(this.page*3,this.page*3+3)
     const pageLabel = pages > 1 ? 'Page '+(this.page+1)+' of '+pages : ''
-    this.describe('Pick a game. ' + cards.map(m => m.title + (m.status === 'coming-soon' || (m.status==='playtest' && !playtest) ? ' coming soon' : '')).join(', ') + (pageLabel ? '. '+pageLabel : ''))
+    this.describe('Pick a game. ' + cards.map(m => m.title + (m.status === 'coming-soon' ? ' coming soon' : '')).join(', ') + (pageLabel ? '. '+pageLabel : ''))
     backdrop(this,'#16b3a0','#005564')
     this.title(800,94,'Pick a game!',92)
     sparkle(this,462,118,33)
     sparkle(this,1138,78,33)
     cards.forEach((game,i) => {
       const { accent } = game
-      const available = (game.status === 'lobby' || (game.status==='playtest' && playtest)) && !!this.scene.get(game.id)
+      const available = game.status === 'lobby' && !!this.scene.get(game.id)
       const color = Number('0x'+accent.slice(1))
       const x = 800+(i-(cards.length-1)/2)*493
       const angle = [-2,1.5,-1][i] ?? 0
@@ -53,7 +52,7 @@ export class Shelf extends PartyScene {
       const hook = this.label(0,134,game.hook,26,dark,card,true).setWordWrapWidth(397,true)
       hook.setScale(Math.min(1,89/hook.height))
       const stats = game.minPlayers+'–'+game.maxPlayers+' players   •   '+game.minutes.join('–')+' min'
-      this.label(0,224,available ? playtest ? game.minPlayers+'–'+game.maxPlayers+' phones   •   Playtest' : stats : 'COMING SOON',28,dark,card)
+      this.label(0,224,available ? stats : 'COMING SOON',28,dark,card)
       if (available) this.hit(0,0,448,566,() => {
         this.go(game.id,'zoom')
       },32,card,'launch')
@@ -73,14 +72,7 @@ export class Shelf extends PartyScene {
       this.label(800,843,pageLabel,29,light,this.stage,true)
       this.button(1066,843,200,'Next',() => turn(1))
     } else if(practice) this.label(800,843,'Choose a game. Your four controllers will connect automatically.',29,light,this.stage,true)
-    else if(desktop && playtest) this.button(800,834,510,'Practice on this computer',()=>location.assign('practice.html'),0xffce12,61,32)
-    else if(playtest) this.label(800,843,'Family playtest   •   Choose a game, then scan its QR code.',29,light,this.stage,true)
-    else {
-      if(desktop) this.button(1294,834,410,'Practice on this computer',()=>location.assign('practice.html'),paper,61,27)
-      this.button(800,834,510,'Playtest all three games',()=>{
-      enablePlaytest()
-      this.scene.restart()
-    },0xffce12,61,32)
-    }
+    else if(desktop) this.button(800,834,510,'Practice on this computer',()=>location.assign('practice.html'),0xffce12,61,32)
+    else this.label(800,843,'Choose a game, then scan its QR code with your phones.',29,light,this.stage,true)
   }
 }

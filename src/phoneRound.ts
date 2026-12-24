@@ -6,6 +6,7 @@ const panel = get('round')
 const body = get('roundBody')
 const receipt = get('roundReceipt')
 const result = get('roundResult')
+const score = get('roundScore')
 const heading = get('roundHeading')
 let active = ''
 let cleanup: void | (() => void)
@@ -29,6 +30,7 @@ export function clearRound() {
   delete panel.dataset.phase
   delete panel.dataset.sent
   body.replaceChildren()
+  score.hidden = true
   result.textContent = heading.textContent = ''
 }
 
@@ -68,6 +70,12 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
   if (step.phase === 'result') {
     heading.textContent = 'Results'
     result.textContent = step.result ?? 'Look at the TV!'
+    if (step.score) {
+      const {points,total,place,final} = step.score
+      const rank = place+(['st','nd','rd'][place-1] ?? 'th')
+      score.hidden = false
+      score.textContent = (final ? 'Final score: ' : '+'+points+' this round • ')+total+(total === 1 ? ' point' : ' points')+' • '+rank+' place'
+    }
   } else if (step.sent) {
     heading.textContent = step.phase === 'write' ? 'Entry received!' : 'Vote received!'
     receipt.hidden = false

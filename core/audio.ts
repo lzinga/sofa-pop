@@ -60,14 +60,16 @@ export function joinLevel() {
 /** One transport per page. Tracks own their arrangements and sample lists. */
 export class Mixer {
   private output = new Tone.Gain(.7).connect(new Tone.Limiter(-3).toDestination())
-  private delay = new Tone.FeedbackDelay(.31,.21).connect(this.output)
+  // Music has its own level so a card can dip it without losing effects.
+  private music = new Tone.Gain(1).connect(this.output)
+  private delay = new Tone.FeedbackDelay(.31,.21).connect(this.music)
   private voices = new Map<string,Tone.Sampler|Tone.PolySynth>()
   private kick = new Tone.MembraneSynth({
     pitchDecay:.025, octaves:2, envelope:{attack:.002,decay:.19,sustain:0,release:.05},volume:-12
-  }).connect(this.output)
+  }).connect(this.music)
   private brushKit = new Tone.NoiseSynth({
     noise:{type:'pink'},envelope:{attack:.004,decay:.14,sustain:0,release:.02},volume:-19
-  }).connect(this.output)
+  }).connect(this.music)
   private current?: Track
   private requested?:Track
   private state:MusicState={phase:'lobby',progress:0}
@@ -105,7 +107,7 @@ export class Mixer {
     this.delay.wet.value = .13
     const voice = (id: string, type: 'triangle'|'sine'|'triangle3', attack: number, decay: number,
       sustain: number, release: number, db: number, pan: number, wet = true) => {
-      const p = new Tone.Panner(pan).connect(wet ? this.delay : this.output)
+      const p = new Tone.Panner(pan).connect(wet ? this.delay : this.music)
       const v = new Tone.PolySynth(Tone.Synth,{oscillator:{type},envelope:{attack,decay,sustain,release}}).connect(p)
       v.volume.value = db
       this.voices.set(id,v)
@@ -122,6 +124,8 @@ export class Mixer {
     if (!this.audible) this.cancelJoins()
     this.output.gain.rampTo(this.audible ? Math.min(1,level) : 0,.04)
   }
+
+  duck(quiet: boolean) { this.music.gain.rampTo(quiet ? .1 : 1,quiet ? .08 : .5) }
 
   /** End a lobby or studio preview, including queued and still-decoding clips. */
   cancelJoins() {
@@ -162,7 +166,7 @@ export class Mixer {
         }
         const source=ctx.createBufferSource()
         source.buffer=buffer
-        Tone.connect(source,this.output)
+        Tone.connect(source,this.music)
         source.start(t)
       }
     }

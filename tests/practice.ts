@@ -107,6 +107,8 @@ async function run() {
     }
     if (process.env.SOFA_PREVIEW) await page.screenshot({path:path.join(process.env.SOFA_PREVIEW,'practice.png'),fullPage:true})
     await press(884,701)
+    await tv.locator('#partyRound[data-phase=guide]').waitFor()
+    await tv.locator('#next').click()
     await music()
     const questions = await Promise.all(phones.map(p=>p.locator('#roundBody h2').innerText()))
     assert.equal(new Set(questions).size,2)

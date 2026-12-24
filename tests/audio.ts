@@ -1,14 +1,14 @@
+import { launch } from './launch'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
-import { chromium } from 'playwright'
 import { makeHost } from '../tools/serve'
 
 async function run() {
   const server = makeHost(false)
   server.listen(0)
   await once(server,'listening')
-  const browser = await chromium.launch({executablePath:process.env.SOFA_CHROMIUM || undefined})
+  const browser = await launch()
   try {
     const studio = await browser.newPage()
     const errors: string[] = []
