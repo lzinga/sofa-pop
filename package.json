@@ -1,0 +1,41 @@
+{
+  "name": "sofa-pop-phaser",
+  "private": true,
+  "scripts": {
+    "register": "tsx tools/register.ts",
+    "start": "tsx tools/register.ts && tsx tools/serve.ts",
+    "check": "tsx tools/register.ts && tsc --noEmit",
+    "build": "npm run check && tsx tools/build.ts",
+    "export": "tsx tools/register.ts && tsx tools/build.ts --export",
+    "test:buttons": "tsx tools/register.ts && tsx tests/buttons.ts",
+    "test:browser": "tsx tools/register.ts && tsx tests/browser.ts",
+    "test:audio": "tsx tools/register.ts && tsx tests/audio.ts",
+    "test:hosted": "npm run build && tsx tests/hosted.ts",
+    "test:family": "tsx tools/register.ts && tsx tests/family.ts",
+    "test:sprites": "tsx tools/register.ts && tsx tests/sprites.ts",
+    "test:practice": "tsx tools/register.ts && tsx tests/practice.ts",
+    "test:core": "tsx --test tests/core.test.ts"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.25",
+    "@types/multicast-dns": "^7.2.4",
+    "@types/node": "^24.19.5",
+    "@types/pngjs": "^6.0.5",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@fontsource/lilita-one": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "express": "^4.22.3",
+    "multicast-dns": "^7.2.5",
+    "peer": "^1.0.2",
+    "peerjs": "^1.5.5",
+    "phaser": "^4.0.0",
+    "qrcode-generator": "^2.0.4",
+    "tone": "^14.8.49",
+    "tsx": "^4.23.16"
+  }
+}

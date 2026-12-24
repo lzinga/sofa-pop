@@ -1,0 +1,99 @@
+{
+  "id": "copycats",
+  "title": "Copycats",
+  "hook": "Catch the cat sneaking back for a second dinner.",
+  "minPlayers": 4,
+  "maxPlayers": 10,
+  "minutes": [
+    12,
+    15
+  ],
+  "accent": "#ffc529",
+  "status": "lobby",
+  "description": "One cat already ate! To get more tuna, they copied a dinner ticket and got one question wrong. Write, draw, pick snacks or set a dial in secret. Compare answers and vote for the copycat. A tie means extra tuna!",
+  "network": {
+    "capabilities": [
+      "actions",
+      "private"
+    ]
+  },
+  "role": "cat",
+  "spriteFolder": "sprites",
+  "cast": [
+    {
+      "id": "plum",
+      "name": "Plum",
+      "motion": "pounce"
+    },
+    {
+      "id": "bluebell",
+      "name": "Bluebell",
+      "motion": "twirl"
+    },
+    {
+      "id": "marley",
+      "name": "Marley",
+      "motion": "dash"
+    },
+    {
+      "id": "midnight",
+      "name": "Midnight",
+      "motion": "peek"
+    },
+    {
+      "id": "lucky",
+      "name": "Lucky",
+      "motion": "float"
+    },
+    {
+      "id": "mochi",
+      "name": "Mochi",
+      "motion": "squash"
+    },
+    {
+      "id": "pepper",
+      "name": "Pepper",
+      "motion": "flip"
+    },
+    {
+      "id": "frisky",
+      "name": "Frisky",
+      "motion": "leap"
+    },
+    {
+      "id": "sushi",
+      "name": "Sushi",
+      "motion": "skid"
+    },
+    {
+      "id": "bramble",
+      "name": "Bramble",
+      "motion": "tumble"
+    },
+    {
+      "id": "butternut",
+      "name": "Butternut",
+      "motion": "spring"
+    },
+    {
+      "id": "mittens",
+      "name": "Mittens",
+      "motion": "hop"
+    },
+    {
+      "id": "oregano",
+      "name": "Oregeno",
+      "motion": "swing"
+    },
+    {
+      "id": "snickers",
+      "name": "Snickers",
+      "motion": "spin"
+    },
+    {
+      "id": "pippin",
+      "name": "Pippin",
+      "motion": "peek"
+    }
+  ]
+}

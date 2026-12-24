@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sofa Pop! • Cast</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="phone.css">
+  <style>
+    body{padding:0 4vw 4vh;background:radial-gradient(#103b5930 1px,transparent 2px) 0 0/9px 9px,linear-gradient(145deg,#0caa9d,#004960)}
+    header,main{max-width:1080px}
+    header{padding:2vh 0;gap:12px}
+    header span{background:var(--accent);color:var(--ink);font-size:19px;text-shadow:none;padding:6px 16px;border:3px solid;border-radius:30px}
+    main{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1vw,18px);padding:0;background:none;border:none;box-shadow:none}
+    figure{margin:0;border-radius:20px;background:var(--cream);border:3px solid;box-shadow:0 4px var(--ink);padding:6px}
+    .portrait{max-width:min(17vw,21vh);margin:0 auto}
+    figcaption{font:clamp(16px,2vw,26px) Lilita;overflow-wrap:anywhere;margin:3px auto}
+    @media(max-width:700px){main{grid-template-columns:repeat(3,minmax(0,1fr))}.portrait{max-width:100%}header{font-size:25px;justify-content:center}header span{font-size:16px}}
+  </style>
+</head>
+<body>
+  <header>Sofa Pop! <span id="castTitle"></span></header>
+  <main aria-label="Character portraits"></main>
+  <script src="bundles/grid.js"></script>
+</body>
+</html>

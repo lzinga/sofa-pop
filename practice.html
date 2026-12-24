@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sofa Pop! • Practice room</title>
+  <link rel="icon" href="data:,">
+  <style>
+    @font-face{font-family:Lilita;src:url("fonts/title.woff2")}
+    @font-face{font-family:Nunito;src:url("fonts/body.woff2")}
+    :root{--ink:#2e1530;--cream:#fff2d9;--gold:#ffcb27;color:var(--cream);font:16px Nunito,sans-serif}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0;min-height:100dvh;background:radial-gradient(#ffffff0c 1px,transparent 1px) 0 0/7px 7px,linear-gradient(135deg,#3f2453,#201629)}
+    header,main{width:min(100%,2100px);margin:auto;padding:0 clamp(12px,1.5vw,30px)}
+    header,nav,.bar{display:flex;align-items:center;gap:8px}
+    header{height:76px;justify-content:space-between}
+    h1,h2,p{margin:0}
+    h1{font:clamp(23px,2vw,34px) Lilita;color:var(--gold);text-shadow:2px 3px var(--ink)}
+    h1 span{display:inline-block;transform:rotate(-4deg);margin-right:.55em;color:var(--cream)}
+    #room{font:19px Lilita;background:var(--ink);padding:8px 15px;border-radius:30px;color:#87efda}
+    #notice{max-width:550px;margin:10vh auto;padding:24px;text-align:center}
+    main{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:1.6vw;padding-bottom:20px}
+    main.focus{grid-template-columns:minmax(0,1fr) clamp(350px,31vw,520px)}
+    h2{font:24px Lilita}
+    .bar{height:52px;justify-content:space-between}
+    .screen,article{border:4px solid var(--ink);border-radius:19px;overflow:hidden;box-shadow:0 5px var(--ink);background:var(--ink)}
+    .screen{aspect-ratio:16/9;box-sizing:content-box;border-color:#100c1b;margin-top:6px}
+    iframe{border:none;display:block;transform-origin:top left}
+    #guide{margin:18px 0 0;font-size:clamp(15px,1.15vw,20px);line-height:1.45}
+    button{font:18px Lilita;color:var(--ink);cursor:pointer;background:var(--cream);border:0}
+    nav button{min-width:38px;height:36px;border-radius:12px;box-shadow:0 4px var(--ink);padding:0 12px}
+    button[aria-pressed=true]{background:var(--gold)}
+    button:focus-visible{outline:3px solid #00716b;outline-offset:-4px}
+    button:hover{filter:brightness(1.09)}
+    #phones{margin-top:6px;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));height:max(575px,calc(100dvh - 158px))}
+    .focus #phones{grid-template-columns:1fr;grid-template-rows:1fr}
+    article{display:grid;grid-template-rows:34px minmax(0,1fr)}
+    article button{display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#ff9789}
+    article:nth-child(2) button{background:#8fefd3}
+    article:nth-child(3) button{background:#c9afff}
+    article:nth-child(4) button{background:var(--gold)}
+    article small{font:14px Nunito}
+    article div,.screen{position:relative;overflow:hidden}
+    iframe{position:absolute;inset:0}
+    @media(max-width:940px){
+      main,main.focus{display:block;max-width:720px}
+      .bar{margin-top:10px}
+      #phones{height:850px}
+      .focus #phones{max-width:480px;margin:6px auto;height:max(540px,75dvh)}
+      header{height:62px}
+    }
+    @media(max-width:540px){
+      h1 span{display:none}
+      h2{font-size:19px}
+      #room{font-size:16px}
+      nav{gap:5px}
+      nav button{min-width:31px;padding:0 8px}
+      #phones{height:auto;grid-template-columns:1fr;grid-template-rows:repeat(4,540px)}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span>Sofa Pop!</span> Practice room</h1>
+    <output id="room">No room yet</output>
+  </header>
+  <p id="notice" hidden>Practice runs on this computer only. Start the local server and open practice.html on localhost.</p>
+  <main hidden>
+    <section>
+      <div class="bar"><h2>TV</h2></div>
+      <div class="screen"><iframe id="tv" title="Party TV" allow="autoplay"></iframe></div>
+      <p id="guide">Choose Host a party on the TV, pick a game and press Play. All four phones will connect automatically.</p>
+    </section>
+    <section>
+      <div class="bar">
+        <h2>Phones</h2>
+        <nav aria-label="Show phones">
+          <button data-focus="all" aria-pressed="true">All</button>
+        </nav>
+      </div>
+      <div id="phones"></div>
+    </section>
+  </main>
+  <script src="bundles/practice.js"></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+import type { RoundState } from '../RoundState'
+// One instance per game. Only the TV owns it. Tokens are never part of a view.
+export type Settings = {
+  id: string
+  maxPlayers: number
+  network?: { capabilities: string[] }
+}
+export type RoomHooks = {
+  privateView?: (seat: number) => unknown
+  action?: (seat: number, action: string, value: unknown) => string | undefined
+}
+export type Seat = {
+  number: number
+  i: number
+  name: string
+  online: boolean
+  local: boolean
+}
+type Owner = { token: string; seat: Seat }
+type Command = { type: string; i?: number; name?: string }
+const segmenter =
+  typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
+export function graphemes(text: string) {
+  return segmenter ? Array.from(segmenter.segment(text), p => p.segment) : Array.from(text)
+}
+export function playerName(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 512) return null
+  const clean = value
+    .normalize('NFC')
+    .replace(/[\s\u0000-\u001F\u007f-\u009F]+/gu, ' ')
+    .replace(/[\u202A-\u202E\u2066-\u2069]/gu, '')
+    .trim()
+  const length = graphemes(clean).length
+  if (length > 24 || /(?:\d{1,3}\.){3}\d{1,3}|::|(?:[\da-f]{1,4}:){3,}/i.test(clean)) return null
+  return clean
+}
+export const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export function randomKey(size = 32) {
+  return Array.from(crypto.getRandomValues(new Uint8Array(size)), (x) => alphabet[x % alphabet.length]).join('')
+}
+export function validCode(code: string) {
+  return code.length === 6 && [...code].every((c) => alphabet.includes(c))
+}
+export class Room {
+  private owners: Owner[] = []
+  round?: RoundState
+  locked = false
+  ended = false
+  private roomCode = randomKey(6)
+  get code() { return this.roomCode }
+  newCode() {
+    if (!this.ended && !this.seats.some(seat => !seat.local)) this.roomCode = randomKey(6)
+  }
+  constructor(
+    readonly settings: Settings,
+    private names: string[],
+    private hooks: RoomHooks = {},
+  ) {}
+  get seats() {
+    return this.owners.map((o) => o.seat).sort((a, b) => a.number - b.number)
+  }
+  private own(token: string) {
+    return this.owners.find((o) => o.token === token)
+  }
+  view(token: string) {
+    const own = this.own(token)
+    const privateView =
+      own && this.settings.network?.capabilities.includes('private')
+        ? this.hooks.privateView?.(own.seat.number)
+        : undefined
+    return {
+      type: 'lobby' as const,
+      game: this.settings.id,
+      code: this.code,
+      locked: this.locked || !!this.round,
+      round: own ? this.round?.view(own.seat.number) : undefined,
+      privateView,
+      mine: own?.seat.number ?? null,
+      seats: this.seats.map(({ number, i, name, online }) => ({ number, i, name, online })),
+    }
+  }
+  action(token: string, action: unknown, value: unknown) {
+    const owner = this.own(token)
+    if (
+      this.ended ||
+      !owner?.seat.online ||
+      typeof action !== 'string' ||
+      action.length > 40 ||
+      !this.settings.network?.capabilities.includes('actions') ||
+      !this.hooks.action
+    )
+      return 'Action unavailable.'
+    if (this.round) return this.round.act(owner.seat.number,action,value)
+    return this.hooks.action(owner.seat.number, action, value)
+  }
+  presence(token: string, online: boolean) {
+    const own = this.own(token)
+    if (!own || own.seat.online === online) return false
+    own.seat.online = online
+    return true
+  }
+  remove(number: number) {
+    const index = this.owners.findIndex((o) => o.seat.number === number)
+    if (index < 0) return
+    const [removed] = this.owners.splice(index, 1)
+    return removed.token
+  }
+  renameLocal(seat: Seat, name: string) {
+    const owner = this.owners.find(o => o.seat === seat && o.seat.local)
+    if (!owner) return 'Choose a player who joined on the TV.'
+    return this.act(owner.token,{type:'rename',name})
+  }
+  close() {
+    this.round = undefined
+    this.ended = true
+    this.hooks = {}
+    this.owners = []
+  }
+  // The local flag is assigned by the TV, never read from an inbound payload.
+  act(token: string, msg: Command, local = false): string | undefined {
+    if (this.ended) return 'This game has closed.'
+    if (this.round) return 'Wait until the round ends.'
+    if (!msg || typeof msg !== 'object') return 'Try that again.'
+    const owner = this.own(token)
+    if (msg.type === 'leave') {
+      if (owner) this.remove(owner.seat.number)
+      return
+    }
+    const clean = playerName(msg.name)
+    if (clean === null) return 'Use a name of up to 24 characters without network addresses.'
+    if (msg.type === 'rename' && owner) {
+      owner.seat.name = clean || this.names[owner.seat.i]
+      return
+    }
+    if (msg.type !== 'join') return 'Choose a character first.'
+    if (owner) return // A lost acknowledgement or double tap must not create a second seat.
+    if (this.locked) return 'The TV has paused new joins.'
+    if (this.owners.length >= this.settings.maxPlayers) return 'All seats are taken.'
+    const i = msg.i
+    if (typeof i !== 'number' || !Number.isInteger(i) || !this.names[i]) return 'Choose a character.'
+    if (this.seats.some((s) => s.i === i)) return 'Someone just picked that one. Choose another.'
+    let number = 1
+    while (this.seats.some((s) => s.number === number)) number++
+    this.owners.push({ token, seat: { number, i, name: clean || this.names[i], online: true, local } })
+  }
+}

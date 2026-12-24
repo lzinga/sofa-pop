@@ -1,0 +1,34 @@
+import type { Config, LobbyModule, Settings } from './net'
+
+export interface GameCard {
+  id: string
+  title: string
+  hook: string
+  minutes: number[]
+  minPlayers: number
+  maxPlayers: number
+  accent: string
+  status: string
+}
+export interface Character {
+  id: string
+  name: string
+  motion: string
+}
+export interface LobbyGame extends GameCard, Settings {
+  spriteFolder?: string
+  role: string
+  cast: Character[]
+  lobby: LobbyModule
+  round?: import("./round").RoundDefinition
+}
+export function network(namespace?: string): Config {
+  const local = location.protocol === 'http:' &&
+    (location.hostname === 'localhost' || location.hostname.endsWith('.local'))
+  return { mode: local ? 'local' : 'pages', namespace }
+}
+
+// Stable IDs are also file names and atlas frame names. The wire protocol uses roster order.
+export const gamePath = (id: string) => 'games/' + id
+export const castSheet = (id: string) => gamePath(id) + '/art/cast'
+export const sheetColumns = (count: number) => Math.min(5, Math.ceil(Math.sqrt(count)))

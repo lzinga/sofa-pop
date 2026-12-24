@@ -1,0 +1,55 @@
+import { decorate } from './backdrop'
+import { playtest } from '../../src/playtest'
+import { score, scoredRound } from '../../src/sound'
+import { connection } from '../../src/connection'
+import { buttons } from './audio/buttons'
+import { PartyScene } from '../../core/PartyScene'
+import { LobbyScene } from '../../core/LobbyScene'
+import { illustratedMenu } from '../../core/IllustratedMenu'
+import assets from './assets.json'
+import layout from './art/menu/layout.json'
+import { entrance, soundtrack, settings } from '../../src/sound'
+import { game } from './game'
+import { title, lobby } from './audio/music'
+import { poses } from './poses'
+
+function leave(s: PartyScene) {
+  soundtrack()
+  s.go('shelf')
+}
+
+class Copycats extends PartyScene {
+  protected buttonSounds = buttons
+  constructor() { super(game.id) }
+  create() {
+    soundtrack(title)
+    this.describe('Copycats. Play, How to play, Back to shelf. Operation Second Dinner')
+    // The default atlas frame is the marquee. The complete illustration spans all frames.
+    this.stage.add(this.add.image(800,450,game.id+':menu','__BASE').setDisplaySize(1600,900))
+    illustratedMenu(this,layout,{
+      play: { text:'Play', size:98, icon:'play', fill:0xffce12, tone:'launch',
+        run:() => this.go(game.id+'-lobby','zoom') },
+      help: { text:'How to play', size:71, run:() => this.message('Operation Second Dinner',game.description) },
+      back: { text:'Back to shelf', size:68, tone:'back', run:() => leave(this) }
+    })
+    this.back(() => leave(this))
+  }
+}
+
+class CopycatsLobby extends LobbyScene {
+  constructor() {
+    super({
+      manifest: game, connection, get roundAudio(){ return playtest ? scoredRound : undefined }, buttonSounds:buttons, picker: 'Pick your cat', poses,
+      decorate, background: ['#20b7a6','#00616d'], cheer: 'cheer',
+      music: () => soundtrack(lobby),
+      score:state=>score(lobby,state),
+      sound: i => {
+        score(lobby,{phase:'lobby',progress:0},true)
+        entrance(game,game.cast[i])
+      },
+      settings, leave
+    })
+  }
+}
+
+export const tv = {game, assets, scenes:[new Copycats(), new CopycatsLobby()]}

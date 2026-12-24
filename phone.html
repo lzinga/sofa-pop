@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Join Sofa Pop!</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="phone.css">
+</head>
+<body>
+  <header>Sofa Pop! <span id="code"></span></header>
+  <main>
+    <section id="connect">
+      <div role="status" aria-atomic="true">
+        <h1 id="state">Joining…</h1>
+        <p id="hint"></p>
+      </div>
+      <form id="manual" hidden>
+        <input id="entry" placeholder="Room code" aria-label="Room code" minlength="6" maxlength="6" required autocomplete="off" autocapitalize="characters">
+        <button>Join room</button>
+      </form>
+      <div id="again" hidden><button id="retry">Try again</button><button id="change">Change code</button></div>
+    </section>
+    <section id="round" hidden>
+      <strong id="roundGame"></strong>
+      <h1 id="roundHeading" tabindex="-1"></h1>
+      <p id="roundResult" hidden></p>
+      <div id="roundBody"></div>
+      <p id="roundReceipt" role="status" hidden></p>
+      <p id="roundIssue" role="alert"></p>
+    </section>
+    <section id="lobby" hidden>
+      <strong id="title"></strong>
+      <div role="status" aria-atomic="true">
+        <h1 id="greeting" tabindex="-1"></h1>
+        <bdi id="displayName"></bdi>
+        <p id="waiting" hidden></p>
+      </div>
+      <section id="profile" hidden>
+        <div id="face"></div>
+        <p id="badge"></p>
+        <div id="reactions" role="group" aria-label="Reactions"></div>
+        <button class="plain" id="edit">Edit name</button>
+      </section>
+      <form id="options">
+        <label>Your name <small id="count" aria-hidden="true"></small>
+          <input id="name" maxlength="512" autocomplete="off" placeholder="Use character name" aria-describedby="count issue">
+        </label>
+        <div id="changes" hidden><button type="button" id="cancel">Cancel</button><button>Save</button></div>
+      </form>
+      <p id="issue" role="alert"></p>
+      <div id="cast" role="group" aria-label="Available characters"></div>
+      <section id="players" hidden>
+        <h2>In the room</h2>
+        <ol></ol>
+        <button id="leave" class="plain">Leave my seat</button>
+      </section>
+    </section>
+  </main>
+  <script src="bundles/phone.js"></script>
+</body>
+</html>

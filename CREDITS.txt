@@ -1,0 +1,28 @@
+Instrument samples from Tonejs-Instruments by nbrosowsky
+https://github.com/nbrosowsky/tonejs-instruments
+Samples licensed under Creative Commons Attribution 3.0
+https://creativecommons.org/licenses/by/3.0/
+Selected piano, contrabass, trumpet, saxophone and electric guitar MP3s are
+stored as individual instrument samples. Playback uses transposition, envelopes, mixing and delay.
+Tone.js licence included in licenses/tone.md.
+
+CatMeows 1.0.2, University of Milan, Luca Andrea Ludovico, Giorgio Presti, Simona Cannas, Monica Battini and Silvana Mattiello (2020).
+https://doi.org/10.5281/zenodo.4008297 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Trimmed, faded and peak-normalized for the Copycats cast in selection order.
+dataset/B_ANI01_MC_FN_SIM01_301.wav
+dataset/B_BRI01_MC_FI_SIM01_201.wav
+dataset/B_IND01_EU_FN_ELI01_101.wav
+dataset/B_REG01_EU_FN_GIO01_201.wav
+dataset/B_MAT01_EU_FN_RIT01_202.wav
+dataset/B_SPI01_EU_MN_NAI01_101.wav
+dataset/B_WHO01_MC_FI_SIM01_101.wav
+dataset/F_DAK01_MC_FN_SIM01_303.wav
+dataset/B_MAG01_EU_FN_FED01_301.wav
+dataset/B_CAN01_EU_FN_GIA01_103.wav
+dataset/F_LEO01_EU_MI_RIT01_104.wav
+dataset/B_NUL01_MC_MI_SIM01_301.wav
+dataset/B_BRA01_MC_MN_SIM01_101.wav
+dataset/B_NIG01_MC_MN_SIM01_102.wav
+
+Browser library notices are in licenses/network.txt.
+QRCode for JavaScript, copyright 2009 Kazuhiko Arase, MIT licence.

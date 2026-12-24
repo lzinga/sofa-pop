@@ -1,0 +1,72 @@
+{
+  "id": "noise-complaint",
+  "title": "Noise Complaint",
+  "hook": "Hide your secret sound in a four-second story.",
+  "minPlayers": 3,
+  "maxPlayers": 10,
+  "minutes": [
+    7,
+    12
+  ],
+  "accent": "#aff44f",
+  "status": "playtest",
+  "role": "neighbour",
+  "network": {
+    "capabilities": [
+      "actions",
+      "private"
+    ]
+  },
+  "cast": [
+    {
+      "name": "Bongo",
+      "id": "bongo",
+      "motion": "cheer"
+    },
+    {
+      "name": "Pip",
+      "id": "pip",
+      "motion": "cheer"
+    },
+    {
+      "name": "Echo",
+      "id": "echo",
+      "motion": "cheer"
+    },
+    {
+      "name": "Buzz",
+      "id": "buzz",
+      "motion": "cheer"
+    },
+    {
+      "name": "Rattle",
+      "id": "rattle",
+      "motion": "cheer"
+    },
+    {
+      "name": "Fizzy",
+      "id": "fizzy",
+      "motion": "cheer"
+    },
+    {
+      "name": "Bass",
+      "id": "bass",
+      "motion": "cheer"
+    },
+    {
+      "name": "Whirl",
+      "id": "whirl",
+      "motion": "cheer"
+    },
+    {
+      "name": "Pop",
+      "id": "pop",
+      "motion": "cheer"
+    },
+    {
+      "name": "Tempo",
+      "id": "tempo",
+      "motion": "cheer"
+    }
+  ]
+}

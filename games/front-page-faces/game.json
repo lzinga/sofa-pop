@@ -1,0 +1,72 @@
+{
+  "id": "front-page-faces",
+  "title": "Front Page Faces",
+  "hook": "Turn a selfie or gallery photo into a mystery front page.",
+  "minPlayers": 3,
+  "maxPlayers": 10,
+  "minutes": [
+    8,
+    12
+  ],
+  "accent": "#ff78ae",
+  "status": "playtest",
+  "role": "reporter",
+  "network": {
+    "capabilities": [
+      "actions",
+      "private"
+    ]
+  },
+  "cast": [
+    {
+      "name": "Flash",
+      "id": "flash",
+      "motion": "cheer"
+    },
+    {
+      "name": "Scoop",
+      "id": "scoop",
+      "motion": "cheer"
+    },
+    {
+      "name": "Inky",
+      "id": "inky",
+      "motion": "cheer"
+    },
+    {
+      "name": "Pixel",
+      "id": "pixel",
+      "motion": "cheer"
+    },
+    {
+      "name": "Byline",
+      "id": "byline",
+      "motion": "cheer"
+    },
+    {
+      "name": "Dot",
+      "id": "dot",
+      "motion": "cheer"
+    },
+    {
+      "name": "Zoom",
+      "id": "zoom",
+      "motion": "cheer"
+    },
+    {
+      "name": "Snap",
+      "id": "snap",
+      "motion": "cheer"
+    },
+    {
+      "name": "Quill",
+      "id": "quill",
+      "motion": "cheer"
+    },
+    {
+      "name": "Dash",
+      "id": "dash",
+      "motion": "cheer"
+    }
+  ]
+}

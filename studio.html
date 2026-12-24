@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sofa Pop! • Sound studio</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="phone.css">
+  <style>
+    main,header{max-width:680px}
+    section{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+    section button{margin:3px}
+    button[aria-pressed=true]{background:#ff9286}
+    select{background:white;color:inherit;font:inherit;padding:9px;border:3px solid;border-radius:14px}
+    #actors button{width:80px;font-size:15px;padding:4px;background:#fff9e9}
+    #actors button[aria-pressed=true]{background:#ffc529}
+    hr{margin:25px auto;border:1px dashed #cda885}
+    input[type=range]{min-height:26px;accent-color:#bd345e}
+    label{margin:14px 0}
+  </style>
+</head>
+<body>
+  <header>Sofa Pop! <span>Sound studio</span></header>
+  <main>
+    <label>Studio volume <output id="volumeValue">70%</output>
+      <input type="range" min="0" max="100" value="70" id="volume">
+    </label>
+    <h2>Music</h2>
+    <section id="tracks"></section>
+    <button id="stop" class="plain">Stop music</button>
+    <hr>
+    <h2>Join sounds</h2>
+    <select id="game" aria-label="Game"></select>
+    <a id="grid" target="_blank" rel="noopener">View cast grid</a>
+    <section id="actors"></section>
+    <label>Sound
+      <select id="kind">
+        <option value="signature">Original</option><option value="boing">Boing</option>
+        <option value="squeak">Squeak</option><option value="fart">Fart</option><option value="bell">Doorbell</option>
+        <option value="silent">Silent</option><option value="clip">Custom audio</option>
+      </select>
+    </label>
+    <label id="upload" hidden>Audio file, up to 500 KB. Plays up to two seconds.
+      <input type="file" accept="audio/*" id="file">
+    </label>
+    <label>Pitch in semitones <output id="semitones"></output>
+      <input type="range" min="-12" max="12" id="pitch">
+    </label>
+    <label>All join sounds <input type="range" min="0" max="100" id="level"></label>
+    <section>
+      <button id="preview">Preview</button><button id="save">Save</button><button id="reset">Restore original</button>
+    </section>
+    <p role="status" id="result"></p>
+  </main>
+  <script src="bundles/studio.js"></script>
+</body>
+</html>

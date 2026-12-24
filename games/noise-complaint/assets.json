@@ -1,0 +1,21 @@
+{
+  "title": {
+    "files": [
+      {
+        "type": "image",
+        "key": "noise-complaint",
+        "url": "games/noise-complaint/art/cover.png"
+      }
+    ]
+  },
+  "lobby": {
+    "files": [
+      {
+        "type": "atlas",
+        "key": "games/noise-complaint/art/cast",
+        "textureURL": "games/noise-complaint/art/cast.png",
+        "atlasURL": "games/noise-complaint/art/cast.json"
+      }
+    ]
+  }
+}

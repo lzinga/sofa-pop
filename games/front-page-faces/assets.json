@@ -1,0 +1,21 @@
+{
+  "title": {
+    "files": [
+      {
+        "type": "image",
+        "key": "front-page-faces",
+        "url": "games/front-page-faces/art/cover.png"
+      }
+    ]
+  },
+  "lobby": {
+    "files": [
+      {
+        "type": "atlas",
+        "key": "games/front-page-faces/art/cast",
+        "textureURL": "games/front-page-faces/art/cast.png",
+        "atlasURL": "games/front-page-faces/art/cast.json"
+      }
+    ]
+  }
+}

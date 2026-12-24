@@ -1,0 +1,8 @@
+{
+  "title": { "files": [
+    { "type": "atlas", "key": "copycats:menu", "textureURL": "games/copycats/art/menu.png", "atlasURL": "games/copycats/art/menu.json", "frames": ["play","help","back"] }
+  ] },
+  "lobby": { "files": [
+    { "type": "atlas", "key": "games/copycats/art/cast", "textureURL": "games/copycats/art/cast.png", "atlasURL": "games/copycats/art/cast.json" }
+  ] }
+}
