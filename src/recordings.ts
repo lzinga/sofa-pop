@@ -3,10 +3,12 @@ import shared from './audio/announcer.json'
 import title0 from '../games/copycats/audio/announcer.json'
 import title1 from '../games/front-page-faces/audio/announcer.json'
 import title2 from '../games/noise-complaint/audio/announcer.json'
+import title3 from '../games/wild-cards/audio/announcer.json'
 
 export const voicePacks = {
   src: shared,
   'games/copycats': title0,
   'games/front-page-faces': title1,
-  'games/noise-complaint': title2
+  'games/noise-complaint': title2,
+  'games/wild-cards': title3
 }

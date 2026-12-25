@@ -45,7 +45,7 @@ async function run() {
       await screen('Host a party')
       await press(335,572)
       await screen('Pick a game')
-      await press(307+493*index,480)
+      await press(218+388*index,480)
       await screen(title+'. Play')
       await press(790,408)
       const code=(await screen(title+', ready')).split(', ')[2]

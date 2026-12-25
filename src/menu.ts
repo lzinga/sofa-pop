@@ -26,8 +26,9 @@ export class Shelf extends PartyScene {
   private page = 0
   constructor() { super('shelf') }
   create() {
-    const pages = Math.ceil(shelf.length/3)
-    const cards = shelf.slice(this.page*3,this.page*3+3)
+    const perPage = 4
+    const pages = Math.ceil(shelf.length/perPage)
+    const cards = shelf.slice(this.page*perPage,(this.page+1)*perPage)
     const pageLabel = pages > 1 ? 'Page '+(this.page+1)+' of '+pages : ''
     this.describe('Pick a game. ' + cards.map(m => m.title + (m.status === 'coming-soon' ? ' coming soon' : '')).join(', ') + (pageLabel ? '. '+pageLabel : ''))
     backdrop(this,'#16b3a0','#005564')
@@ -38,22 +39,22 @@ export class Shelf extends PartyScene {
       const { accent } = game
       const available = game.status === 'lobby' && !!this.scene.get(game.id)
       const color = Number('0x'+accent.slice(1))
-      const x = 800+(i-(cards.length-1)/2)*493
-      const angle = [-2,1.5,-1][i] ?? 0
+      const x = 800+(i-(cards.length-1)/2)*388
+      const angle = [-1.5,1,-1,1.5][i] ?? 0
       const card = this.group(x,480).setAngle(angle)
-      this.plate(0,9,444,540,0xff6058,32,card,10)
-      this.plate(0,-9,444,540,color,32,card,4)
-      this.plate(0,-43,444,472,paper,32,card,0)
-      const picture = crop(this, game.id, 'card:'+game.id,436,292, img => [0,0,img.width,img.height],26)
-      card.add(this.add.image(0,-129,picture))
-      card.add(this.add.rectangle(0,18,429,5,ink))
-      const title = this.label(0,65,game.title,48,dark,card)
-      title.setScale(Math.min(1,406/title.width))
-      const hook = this.label(0,134,game.hook,26,dark,card,true).setWordWrapWidth(397,true)
-      hook.setScale(Math.min(1,89/hook.height))
+      this.plate(0,9,352,528,0xff6058,32,card,10)
+      this.plate(0,-9,352,528,color,32,card,4)
+      this.plate(0,-43,352,460,paper,32,card,0)
+      const picture = crop(this, game.id, 'card:'+game.id,344,230, img => [0,0,img.width,img.height],26)
+      card.add(this.add.image(0,-154,picture))
+      card.add(this.add.rectangle(0,-38,340,5,ink))
+      const title = this.label(0,15,game.title,44,dark,card)
+      title.setScale(Math.min(1,320/title.width))
+      const hook = this.label(0,112,game.hook,26,dark,card,true).setWordWrapWidth(315,true)
+      hook.setScale(Math.min(1,118/hook.height))
       const stats = game.minPlayers+'–'+game.maxPlayers+' players   •   '+game.minutes.join('–')+' min'
-      this.label(0,224,available ? stats : 'COMING SOON',28,dark,card)
-      if (available) this.hit(0,0,448,566,() => {
+      this.label(0,214,available ? stats : 'COMING SOON',25,dark,card)
+      if (available) this.hit(0,0,356,554,() => {
         this.go(game.id,'zoom')
       },32,card,'launch')
       if (preferences.motion) this.tweens.add({targets:card,y:{from:560,to:480},alpha:{from:0,to:1},
@@ -71,6 +72,7 @@ export class Shelf extends PartyScene {
       this.button(534,843,200,'Previous',() => turn(-1),paper,61,30,{tone:'back'})
       this.label(800,843,pageLabel,29,light,this.stage,true)
       this.button(1066,843,200,'Next',() => turn(1))
+      if(desktop && !practice)this.button(1378,843,360,'Practice on this computer',()=>location.assign('practice.html'),0xffce12,61,26)
     } else if(practice) this.label(800,843,'Choose a game. Your four controllers will connect automatically.',29,light,this.stage,true)
     else if(desktop) this.button(800,834,510,'Practice on this computer',()=>location.assign('practice.html'),0xffce12,61,32)
     else this.label(800,843,'Choose a game, then scan its QR code with your phones.',29,light,this.stage,true)

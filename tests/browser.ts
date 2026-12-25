@@ -119,7 +119,7 @@ async function run() {
     const beforeRetry = new Map(covers)
     await press(652,538)
     await wait('Pick a game')
-    assert.equal(covers.size,3)
+    assert.equal(covers.size,4)
     for (const [file,total] of covers)
       assert.equal(total,beforeRetry.get(file)! + Number(file.includes('/noise-complaint/')))
     await tv.unroute('**/art/cover.png')

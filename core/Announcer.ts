@@ -4,7 +4,7 @@ export interface Playing { over:Promise<void>; stop():void }
 /** Where lines are played. src/sound.ts provides it on the TV. */
 export interface Voice {
   /** Fetch one clip. It resolves to nothing when the clip is missing or the browser blocks sound. */
-  load(id:string):Promise<(()=>Playing)|undefined>
+  load(id:string):Promise<(()=>Playing|undefined)|undefined>
   duck(on:boolean):void
 }
 export interface Cue {
@@ -149,10 +149,11 @@ export class Announcer {
     const now=Date.now()/1000
     // A slow download is a stale line. Better silent than cut off.
     if(start && now<=job.expires && now+line.seconds<=job.end+.15) {
+      const playing=start()
+      if(!playing){this.current=undefined;this.next();return}
       this.used.add(line.id)
       this.heard.set(line.id,now)
       this.voice.duck(true)
-      const playing=start()
       turn.stop=playing.stop
       job.start?.()
       await playing.over

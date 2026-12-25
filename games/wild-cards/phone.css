@@ -1,0 +1,10 @@
+body:has(#round[data-game=wild-cards]:not([hidden])){background:radial-gradient(#42093733 1px,transparent 2px) 0 0/8px 8px,linear-gradient(155deg,#ff3879,#571587)}
+#round[data-game=wild-cards] #roundBody label{display:block;font:clamp(21px,6vw,29px)/1.05 Lilita;margin:14px auto}
+#wild-answer{display:block;width:100%;background:#fffdf3;border:3px solid var(--ink);border-radius:14px;padding:10px;font:20px Nunito;color:var(--ink);resize:vertical}
+#round[data-game=wild-cards] details{margin:12px 0;cursor:pointer}
+#round[data-game=wild-cards] details p{margin:6px 0}
+#round[data-game=wild-cards] [data-send]{width:100%;background:#ffce27;font-size:23px}
+#round[data-game=wild-cards] [data-send]+button{background:transparent;border:0;box-shadow:none}
+#round[data-game=wild-cards] [data-vote]{background:#fffaf0;border-left:12px solid #ff377b;font-size:21px}
+#round[data-game=wild-cards] [data-vote]:is([data-vote="2"],[data-vote="4"],[data-vote="6"],[data-vote="8"],[data-vote="10"]){border-left-color:#00bdaa}
+#round[data-game=wild-cards] #moreTime{color:var(--ink)}

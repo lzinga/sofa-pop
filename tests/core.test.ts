@@ -193,7 +193,7 @@ test('ten-player rounds protect prompts and entries, reject repeat votes and res
     assert.ok(room.action('phone0','write:1',''))
     for(let i=0;i<10;i++){
       const token='phone'+i
-      const entry:string=title.id==='copycats'?'Item '+i:title.id==='front-page-faces'?'🤩':
+      const entry:string=title.id==='wild-cards'?JSON.stringify(['Item '+i,'Joke '+i]):title.id==='copycats'?'Item '+i:title.id==='front-page-faces'?'🤩':
         '012'
       assert.equal(room.action(token,'write:1',entry),undefined)
       assert.ok(room.action(token,'write:1',entry))
@@ -203,12 +203,27 @@ test('ten-player rounds protect prompts and entries, reject repeat votes and res
     assert.equal(state.advance(),true)
     assert.ok(room.action('phone0','vote:1',1))
     assert.ok(room.action('phone0','vote:1',99))
-    for(let i=0;i<10;i++){
-      assert.equal(room.action('phone'+i,'vote:1',i===9?1:i+2),undefined)
-      assert.ok(room.action('phone'+i,'vote:1',2))
+    if(state.ballot){
+      while(state.ballot){
+        const action='vote:1:'+state.ballotIndex
+        assert.equal(state.crowd.length,8)
+        for(const [i,p] of state.crowd.entries()){
+          const token='phone'+(p.number-1)
+          assert.equal(room.action(token,action,i%2+1),undefined)
+          assert.ok(room.action(token,action,2))
+        }
+        assert.ok(state.advance())
+      }
+      assert.equal(state.ballots.length,10)
+      assert.deepEqual([...state.points().values()],Array(10).fill(100))
+    }else{
+      for(let i=0;i<10;i++){
+        assert.equal(room.action('phone'+i,'vote:1',i===9?1:i+2),undefined)
+        assert.ok(room.action('phone'+i,'vote:1',2))
+      }
+      assert.ok(state.advance())
+      assert.match(state.result(),state.rules.odd?/fooled/:/tie/)
     }
-    assert.ok(state.advance())
-    assert.match(state.result(),state.rules.odd?/fooled/:/tie/)
     room.round=new RoundState(rules,room.seats,2)
     assert.ok(room.action('phone1','write:1','Old'))
     assert.equal(room.view('phone1').round?.sent,false)
@@ -243,7 +258,7 @@ test('while the TV has the floor, phones get no prompt, ballot or result and can
     if(!rules) continue
     const r=new RoundState(rules,seats,1)
     const match=new Match(1)
-    const entry=(seat:number)=>id==='copycats'?'Tuna':id==='front-page-faces'?'🤩':
+    const entry=(seat:number)=>id==='wild-cards'?'["Goose","Toast"]':id==='copycats'?'Tuna':id==='front-page-faces'?'🤩':
       '012'
     const silent=(phase:string)=>{
       r.held=true
@@ -253,19 +268,27 @@ test('while the TV has the floor, phones get no prompt, ballot or result and can
         assert.equal(view.prompt,'')
         assert.equal(view.result,undefined)
         assert.equal(view.score,undefined)
-        assert.equal(r.act(number,phase+':1',phase==='vote'?number%4+1:entry(number)),'Look at the TV!')
+        assert.equal(r.act(number,phase+':1'+(r.ballot?':'+r.ballotIndex:''),phase==='vote'?number%4+1:entry(number)),'Look at the TV!')
       }
-      assert.equal(r.progress.size,phase==='write'?0:phase==='vote'?0:4)
+      assert.equal(r.progress.size,phase==='write'?0:phase==='vote'?0:r.ballots.length?2:4)
       r.held=false
-      assert.equal(r.view(1).wait,undefined)
+      assert.equal(r.view(r.crowd[0].number).wait,undefined)
     }
     silent('write')
     for(const {number} of seats)assert.equal(r.act(number,'write:1',entry(number)),undefined)
     assert.ok(r.advance())
-    silent('vote')
-    assert.equal(r.view(1).prompt,r.rules.ballot ?? r.rules.question)
-    for(const {number} of seats)assert.equal(r.act(number,'vote:1',number%4+1),undefined)
-    assert.ok(r.advance())
+    if(r.ballot){
+      while(r.ballot){
+        silent('vote')
+        for(const p of r.crowd)assert.equal(r.act(p.number,'vote:1:'+r.ballotIndex,1),undefined)
+        assert.ok(r.advance())
+      }
+    }else{
+      silent('vote')
+      assert.equal(r.view(1).prompt,r.rules.ballot ?? r.rules.question)
+      for(const {number} of seats)assert.equal(r.act(number,'vote:1',number%4+1),undefined)
+      assert.ok(r.advance())
+    }
     match.record(r)
     silent('result')
     // The last totals belong to the TV until its final scores have landed.

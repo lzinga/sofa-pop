@@ -1,0 +1,32 @@
+{
+  "id":"wild-cards",
+  "title":"Wild Cards",
+  "hook":"Write the funniest answer before Flip changes the question!",
+  "minPlayers":3,
+  "maxPlayers":10,
+  "minutes":[7,12],
+  "accent":"#ffce27",
+  "status":"lobby",
+  "role":"card",
+  "network":{"capabilities":["actions","private"]},
+  "cast":[
+    {"name":"Lucky","id":"lucky","motion":"cheer"},
+    {"name":"Zappy","id":"zappy","motion":"cheer"},
+    {"name":"Bubbles","id":"bubbles","motion":"cheer"},
+    {"name":"Peel","id":"peel","motion":"cheer"},
+    {"name":"Blinky","id":"blinky","motion":"cheer"},
+    {"name":"Rocky","id":"rocky","motion":"cheer"},
+    {"name":"Sunny","id":"sunny","motion":"cheer"},
+    {"name":"Toast","id":"toast","motion":"cheer"},
+    {"name":"Rocket","id":"rocket","motion":"cheer"},
+    {"name":"Pickles","id":"pickles","motion":"cheer"}
+  ],
+  "rounds":3,
+  "steps":[
+    {"icon":"✍️","title":"Deal me in","text":"Write two punchlines. Each prompt goes to two players."},
+    {"icon":"🗳️","title":"Pick a winner","text":"Vote for the funniest answer. The writers sit out their own vote."},
+    {"icon":"🔄","title":"The Flip","text":"Round two changes the question after the vote. Same answers, vote again!"},
+    {"icon":"👑","title":"The Big One","text":"One last prompt for everyone. Vote for your favourite answer."}
+  ],
+  "scoring":"Votes split 100 points per matchup, 50 per Flip question and 200 in the finale."
+}

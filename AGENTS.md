@@ -1,6 +1,6 @@
 # Sofa Pop developer handoff
 
-This repository is a standalone Phaser and TypeScript party game. The TV owns each room. Phones receive private prompts and send actions. The shelf opens all three games directly.
+This repository is a standalone Phaser and TypeScript party game. The TV owns each room. Phones receive private prompts and send actions. The shelf shows four games per page.
 
 ## First run
 
@@ -15,6 +15,7 @@ Planned changes from the first family playtest are in [PLAYTEST.md](PLAYTEST.md)
 | [Copycats](games/copycats/README.md) | Four activity types, private alternate prompt, answers before the question, catch and escape |
 | [Front Page Faces](games/front-page-faces/README.md) | Photo editor, one-by-one front pages, reworked faces, encore |
 | [Noise Complaint](games/noise-complaint/README.md) | Three distinct sounds from eight personal pads, timeout gap filling, automatic story show, a goal per round, encore |
+| [Wild Cards](games/wild-cards/README.md) | Two private prompts, paired ballots, the Flip, a shared finale and draft recovery |
 
 ## Choosing how a game runs
 
@@ -22,7 +23,7 @@ Choose one gameplay entry on LobbyGame. Use round for the shared prompt and voti
 
 ## How a round runs
 
-Rules (once per lobby visit), brief, write, reveal, vote, result, and final scores after round four. `core/RoundScreen.ts` holds each step and its timing in `pace`. While a round is `held`, only the TV has something to show and phones say "Look at the TV!". The main button always acts at once and a countdown presses it by itself, except in the rules. RoundState owns deadlines, pauses, extensions and automatic entries. The host can add 15 seconds repeatedly. Phones open during subsequent briefs and the clock starts after the brief.
+Rules (once per lobby visit), brief, write, reveal, vote, result, and final scores after the configured number of rounds. `core/RoundScreen.ts` holds each step and its timing in `pace`. While a round is `held`, only the TV has something to show and phones say "Look at the TV!". The main button always acts at once and a countdown presses it by itself, except in the rules. RoundState owns deadlines, pauses, extensions and automatic entries. The host can add 15 seconds repeatedly. Phones open during subsequent briefs and the clock starts after the brief.
 
 - **Instructions belong on the TV.** Phones show the countdown, question and input, plus buttons, accessible labels, short errors and a short sent state. Put how-to text in `brief`, `recap`, `coach` and `voteCoach` of the round rules. `recap` replaces the first brief when the rules were just read, so it only says what the rules do not.
 - Style #countdown in the game’s round.css. The TV supplies the time text, --time (percentage left), .urgent and [data-paused]. For custom artwork that needs code, implement renderTimer(root, {seconds, duration, paused}) in the game’s round.ts. Use the TV clock without starting another timer.
@@ -42,6 +43,6 @@ Rules (once per lobby visit), brief, write, reveal, vote, result, and final scor
 
 ## Verification and deployment
 
-Run `npm run build` and `npm run test:rules`. Install Chromium with `npx playwright install chromium` or set `SOFA_CHROMIUM` to a local executable. Run `npm run test:practice` for one round, `npm run test:family` for the full three-game flow, `npm run test:ten` for TV layouts up to ten players, `npm run test:relay` for phones without a direct connection, `npm run test:missing` for lost phones, `npm run test:drafts` for unsent work and `npm run test:editor` for the photo editor. `SOFA_GPU=1` makes them much faster on a computer with a graphics chip. `SOFA_GAME=<id>` runs one game in the family, ten-player and missing-player suites. `SOFA_PREVIEW=<folder>` saves screenshots. Use `npm run test:browser` for ten PeerJS seats and `npm run test:hosted` for simulated static hosting. Browser simulation does not establish physical Wi-Fi discovery, phone camera behavior or public signaling availability.
+Run `npm run build` and `npm run test:rules`. Install Chromium with `npx playwright install chromium` or set `SOFA_CHROMIUM` to a local executable. Run `npm run test:practice` for one round, `npm run test:family` for the original three games, `npm run test:wild` for Wild Cards (set `SOFA_PEER=1` to include a networked reload), `npm run test:ten` for TV layouts up to ten players, `npm run test:relay` for phones without a direct connection, `npm run test:missing` for lost phones, `npm run test:drafts` for unsent work and `npm run test:editor` for the photo editor. `SOFA_GPU=1` makes them much faster on a computer with a graphics chip. `SOFA_GAME=<id>` runs one game in the family, ten-player and missing-player suites. `SOFA_PREVIEW=<folder>` saves screenshots. Use `npm run test:browser` for ten PeerJS seats and `npm run test:hosted` for simulated static hosting. Browser simulation does not establish physical Wi-Fi discovery, phone camera behavior or public signaling availability.
 
 For static hosting, publish only the contents of `dist/` on HTTPS. Keep its license files. See the [README](README.md) for all test commands and controls.

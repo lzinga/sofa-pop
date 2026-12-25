@@ -1,0 +1,8 @@
+{
+  "title":{"files":[
+    {"type":"image","key":"wild-cards:title","url":"games/wild-cards/art/title.webp"}
+  ]},
+  "lobby":{"files":[
+    {"type":"atlas","key":"games/wild-cards/art/cast","textureURL":"games/wild-cards/art/cast.png","atlasURL":"games/wild-cards/art/cast.json"}
+  ]}
+}
