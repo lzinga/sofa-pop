@@ -1,14 +1,32 @@
-# Sofa Pop! • Phaser 4 + TypeScript
+# Sofa Pop!
 
-New to the project? Start with the [developer handoff](AGENTS.md). Each game has its own rules, code map and checks.
+**[Play on the big screen](https://lzinga.github.io/sofa-pop/)** · [Join on a phone](https://lzinga.github.io/sofa-pop/phone.html) · [Try it solo](https://lzinga.github.io/sofa-pop/practice.html)
 
-- [Copycats · Operation Second Dinner](games/copycats/README.md)
-- [Front Page Faces](games/front-page-faces/README.md)
-- [Noise Complaint](games/noise-complaint/README.md)
+Three family party games for **3–10 players**. Share one TV or computer screen and use your phones as controllers. Everyone plays in a browser.
 
-This standalone TypeScript project includes its own art, recordings, networking and build tools. One TV page and one phone per player. The shelf opens all three games directly.
+[![Sofa Pop! main menu with a star bouncing on a red sofa beside the Host a party button](docs/sofa-pop.png)](https://lzinga.github.io/sofa-pop/)
 
-## Try it alone on one computer
+## Start a party
+
+1. Open [Sofa Pop!](https://lzinga.github.io/sofa-pop/) on the shared screen. Choose **Host a party**, pick a game and select **Play**.
+2. Scan the TV's QR code with each phone, or [enter the room code](https://lzinga.github.io/sofa-pop/phone.html). Choose a character and a name.
+3. The first player to join can tap **Start round**. Watch the TV for instructions and use your phone to play. Switching games gives everyone a fresh QR code.
+
+## Pick a game
+
+| Game | Players | How to play |
+| --- | --- | --- |
+| [Copycats · Operation Second Dinner](games/copycats/README.md) | 4–10 | One hungry cat gets a different question. Compare answers and drawings to catch the bluff before they sneak a second dinner. |
+| [Front Page Faces](games/front-page-faces/README.md) | 3–10 | Turn a selfie, gallery photo or cartoon face into tomorrow's front page. Vote for your favourite before the artists are revealed. |
+| [Noise Complaint](games/noise-complaint/README.md) | 3–10 | Tell a story with three sounds chosen by name alone. Everyone hears the result together on the TV. |
+
+Playing alone? Open the [practice room](https://lzinga.github.io/sofa-pop/practice.html) on a computer to try the TV and four virtual phones in one browser.
+
+[Game night controls](#game-night) · [Room privacy](#github-pages-and-room-privacy) · [Build and test](#build-test-and-host) · [Developer handoff](AGENTS.md)
+
+## Run locally
+
+Sofa Pop! uses Phaser 4 and TypeScript. Install Node.js LTS and run `npm ci` once in the project folder.
 
 Run **Start-Phaser.cmd** or **npm start** in this folder and leave the server running. Open [Practice room](http://localhost:3218/practice.html) in a desktop browser. Choose **Host a party → Copycats → Play** on the TV. Pick a different cat in each of the four phone panels, then press **Start round** on the first phone or on the TV. Use the numbered buttons to enlarge one phone for drawing and **All** to switch back. Answer and vote on each phone. The TV moves on by itself.
 
