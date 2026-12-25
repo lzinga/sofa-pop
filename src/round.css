@@ -109,5 +109,20 @@
 #partyRound #countdown.urgent{background:#a61636;color:white;outline:.35vh solid #fff0d3}
 #partyRound #countdown.urgent::after{background:#ffda51}
 #partyRound #extend{background:#8cebd7}
-#partyRound footer:has(#extend:not([hidden])) button{padding-inline:1.3vw;font-size:min(3.2vh,1.9vw)}
 #partyRound.dense[data-phase=result] article>small{font-size:min(2.5vh,1.35vw)}
+
+/* TV controls float over the stage only when opened. */
+#partyRound #tvMenu{position:absolute;inset:2.4vh auto auto 2.8vw;z-index:10;display:grid;place-items:center;width:max(7.6vh,40px);height:max(5.7vh,32px);margin:0;padding:0 0 .4vh;border:.25vh solid #fff0d399;background:#21132ee6;color:#fff0d3;font:3.5vh/1 Nunito;letter-spacing:.04em;box-shadow:0 .35vh #180b2344}
+#partyRound #tvMenu:is(:hover,:focus-visible,[aria-expanded=true]){background:var(--accent);color:#301331;border-color:#301331}
+#partyRound #tvControls{position:absolute;z-index:9;top:10vh;left:2.8vw;width:min(39vh,80vw);padding:1.6vh;background:#21132ef7;border:.35vh solid #fff0d3;border-radius:3vh;box-shadow:0 1vh 4vh #15071d88}
+#partyRound #tvControls:not([hidden]){display:grid;gap:1.2vh}
+#partyRound #tvControls button{margin:0;font-size:3vh;line-height:1.1;padding:1.4vh .7vw;overflow-wrap:anywhere}
+#partyRound #tvControls button:disabled{display:none}
+#partyRound #tvControls button:focus-visible{outline:.45vh solid #50e9c7;outline-offset:.18vh}
+#partyRound #tvControls #return[data-confirm]{background:#ff837b}
+#partyRound:not(.dense)[data-phase=write] .portrait{width:20vh}
+#partyRound:not(.dense)[data-phase=write] article{padding-block:3vh}
+#partyRound.dense[data-phase=write] .portrait{width:6vh}
+#partyRound:not(.dense)[data-phase=write] article>div{font-size:3.7vh}
+#partyRound:not(.dense)[data-phase=write] main{gap:2.4vh}
+#partyRound:not(.dense)[data-phase=write] #progress{font:3.5vh Lilita}

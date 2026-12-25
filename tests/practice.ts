@@ -109,11 +109,25 @@ async function run() {
     await phones[0].locator('#hostNext:enabled').filter({hasText:'Start round'}).click()
     await tv.locator('#partyRound[data-phase=guide]').waitFor()
     await phones[0].locator('#hostNext:enabled').filter({hasText:'Let’s play!'}).click()
-    await tv.locator('#pause').click()
+    async function tvControl(selector:string){
+      await tv.locator('#tvMenu').click()
+      await tv.locator(selector).click()
+    }
+    await tv.locator('#tvMenu').waitFor()
+    assert.equal(await tv.locator('#tvControls').isVisible(),false)
+    await tv.locator('#tvMenu').press('Escape')
+    await tv.locator('#tvControls').waitFor()
+    await page.keyboard.press('Escape')
+    await tv.locator('#tvControls').waitFor({state:'hidden'})
+    await phones[0].locator('#hostMute:enabled').click()
+    await phones[0].locator('#hostMute').filter({hasText:'Unmute TV'}).waitFor()
+    await phones[0].locator('#hostMute:enabled').click()
+    await phones[0].locator('#hostMute').filter({hasText:'Mute TV'}).waitFor()
+    await tvControl('#pause')
     /** Let the TV finish its moment and hand over to the phones. */
     async function release() {
       await Promise.all(phones.map(p=>p.locator('#round[data-phase=wait]').waitFor()))
-      await tv.locator('#next').click()
+      await tvControl('#next')
     }
     await release()
     await music()
@@ -139,13 +153,13 @@ async function run() {
       const now=performance.now.bind(performance)
       performance.now=()=>now()+delta
     },ms)
-    await tv.locator('#pause').click()
+    await tvControl('#pause')
     await jump(50000)
     await tv.locator('#countdown.urgent').waitFor()
     await phones[3].locator('#phoneTimer.urgent').waitFor()
     await jump(11000)
     await phones[3].locator('#roundHeading').filter({hasText:'Auto entry'}).waitFor()
-    await tv.locator('#pause').click()
+    await tvControl('#pause')
     // A reload must reattach only this controller, even though all frames share sessionStorage.
     const reloaded = phones[1]
     await page.locator('[data-focus="2"]').click()
@@ -158,7 +172,7 @@ async function run() {
     await reloaded.locator('#round[data-sent="true"]').waitFor()
     await page.locator('[data-focus="all"]').click()
     await page.locator('#phone1').waitFor()
-    await tv.locator('#next:enabled').click()
+    await tvControl('#next:enabled')
     await release()
     await music()
     for (const [i,phone] of phones.entries()) {
@@ -168,7 +182,7 @@ async function run() {
         ['1','2','3','4'].filter(n=>Number(n)!==i+1))
       await votes.first().click()
     }
-    await tv.locator('#next:enabled').click()
+    await tvControl('#next:enabled')
     await release()
     await music()
     await tv.locator('[data-seat="4"] small').filter({hasText:'Auto'}).waitFor()
@@ -179,7 +193,7 @@ async function run() {
       assert.ok(samples.has(instrument),'Missing instrument '+instrument+' from '+[...samples].join(', '))
     console.log('Practice verified four controllers, distinct seats, restored submission, votes, results and score samples.')
     // A match in progress asks before it is thrown away.
-    await tv.locator('#return').click()
+    await tvControl('#return')
     await tv.locator('#return').filter({hasText:'End this game?'}).click()
     await tv.locator('#partyRound').waitFor({state:'detached'})
     await screen('4 / 10 joined')

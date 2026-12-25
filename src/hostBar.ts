@@ -27,6 +27,8 @@ function draw() {
   }
   label(next,menu.next?.label)
   label(pause,menu.pause)
+  label(get('hostMute'),menu.mute)
+  get('hostMute').disabled=off
   label(back,asking === 'back' ? menu.back?.sure : menu.back?.label)
   label(skip,asking === 'skip' ? menu.skip?.sure : menu.skip?.label)
   next.disabled = off || !menu.next?.on
@@ -78,6 +80,7 @@ function press(button:HostButton) {
 }
 get('moreTime').onclick = () => press('extend')
 next.onclick = () => press('next')
+get('hostMute').onclick = () => press('mute')
 pause.onclick = () => press('pause')
 /** Leaving the round and leaving somebody out both take a second tap. */
 function twice(button:'back'|'skip') {

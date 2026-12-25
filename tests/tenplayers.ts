@@ -77,10 +77,11 @@ function audit() {
   const main = root.querySelector('main')
   if (main.scrollHeight > main.clientHeight+1 || main.scrollWidth > main.clientWidth+1)
     add('cards need '+main.scrollWidth+'x'+main.scrollHeight+' in '+main.clientWidth+'x'+main.clientHeight,main)
-  // One entry fills the TV, but never the buttons.
+  // Game controls must stay off the stage until requested.
+  if (root.querySelector('#tvControls:not([hidden])')) add('controls on stage',root)
   for (const show of root.querySelectorAll('.doorstep .frontPage,.stage')) {
-    const box = show.getBoundingClientRect(), foot = root.querySelector('footer').getBoundingClientRect()
-    if (outside(box,{...screen,bottom:foot.top},1)) add('show off screen',show)
+    const box = show.getBoundingClientRect()
+    if (outside(box,screen,1)) add('show off screen',show)
     for (const [rect,el] of words(show)) if (outside(rect,el.closest('.before') ? screen : box,2)) add('text outside the show',el)
   }
   for (const card of root.querySelectorAll('article')) {
