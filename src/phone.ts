@@ -1,6 +1,6 @@
 import { invite, type Invite } from '../core/net/invite'
 import { controller, playerName, validCode, type ConnectionState, type LobbyView, type Message } from '../core/net'
-import { portrait } from './portrait'
+import { portrait } from '../core/portrait'
 import { connection as config } from './connection'
 import { games } from './catalog'
 import { hideHost, hostReply, showHost } from './hostBar'

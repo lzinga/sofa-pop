@@ -34,7 +34,9 @@ function face(el:HTMLElement,{emoji,name}:Sound) {
 
 export const round:RoundDefinition = {
   loud: true,
-  drafts:true,
+  validDraft:value=>/^[0-9]{0,4}$/.test(value),
+  showLabel:'Now playing:',
+  maxEncorePlayers:6,
   timeoutMessage:'Time’s up! Your story went on air.',
   timeout(prompt){
     const secret=readPrompt(prompt)!.slot

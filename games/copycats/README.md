@@ -58,7 +58,7 @@ The roster in **game.json** is shared by the TV, phones, studio and sprite packe
 
 Use square PNGs matching the other actors, currently **336 × 336** with transparent backgrounds. A complete new character needs one roster entry, one PNG and one WAV with the same lowercase ID. Leave the roster order stable during a session. Custom sounds set in the studio are local to that browser. Use **Restore original** there to hear a replaced recording.
 
-**Edit one file per cat in `art/sprites/`.** The filename is the stable ID. For example, Oregeno uses `oregano.png` and Pippin uses `pippin.png`. The folder must contain exactly the roster PNGs. The three additional synthesized join cues can be regenerated with `node --import tsx tools/catSounds.ts`.
+**Edit one file per cat in `art/sprites/`.** The filename is the stable ID. For example, Oregeno uses `oregano.png` and Pippin uses `pippin.png`. The folder must contain exactly the roster PNGs. The three additional synthesized join cues can be regenerated with `node --import tsx games/copycats/audio/catSounds.ts`.
 
 Open [the live cast grid](http://localhost:3218/grid.html?game=copycats) with `npm start` running or select **View cast grid** in the sound studio. Saving a same-sized replacement updates open TV, controller, studio and grid pages. An incomplete or invalid PNG leaves the last valid grid on screen. Fix the file and save again. Restart the preview after changing roster IDs, order, dimensions or other source files.
 

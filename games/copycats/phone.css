@@ -1,3 +1,10 @@
+#round[data-game=copycats] .pantry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px auto}
+#round[data-game=copycats] .pantry button{background:#fffbf3;margin:0;padding:7px 2px;font-size:clamp(16px,4.4vw,20px)}
+#round[data-game=copycats] .pantry button[aria-pressed=true]{background:#76e2c4;box-shadow:inset 0 0 0 3px #078574}
+#round[data-game=copycats] #roundBody>strong{font:16px Lilita;letter-spacing:.04em;padding:6px 10px;border-radius:5px}
+#round:where([data-game=copycats]) #roundHeading{font-size:24px}
+body:has(#round[data-game=copycats]:not([hidden])) main{border-top:10px dashed #e96758}
+
 /* Only the question and its input. Big targets, because everybody is looking up at the TV. */
 #round[data-game=copycats] #roundBody h2{font-size:clamp(26px,7.8vw,32px);line-height:1.1;margin:10px auto 14px;text-wrap:balance}
 #round[data-game=copycats] #roundBody:has([data-draw]){-webkit-user-select:none;user-select:none}

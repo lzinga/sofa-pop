@@ -16,6 +16,7 @@
 #partyRound[data-game=copycats] strong{background:#31162f;border-radius:2vh;padding:.3vh 2vh;letter-spacing:.04em}
 #partyRound[data-game=copycats] h1{text-shadow:0 .45vh #301633}
 #partyRound[data-game=copycats] article{border:.45vh solid #31162f;box-shadow:0 .8vh #31162f}
+#partyRound[data-game=copycats]:not(.dense) article header{flex-direction:column}
 #partyRound[data-game=copycats] .portrait{transform-origin:50% 90%;filter:drop-shadow(0 .4vh #34162f33)}
 #partyRound[data-game=copycats][data-variant=drawing]:not([data-phase=write]) article header{flex-direction:row}
 #partyRound[data-game=copycats][data-variant=drawing]:not([data-phase=write]) .portrait{width:6vh}
@@ -50,6 +51,7 @@
 /* The unmasking. Every suspect wears a question mark, then only one card turns gold.
    --unmask matches the hit in audio/ui/caught.mp3 and escaped.mp3. Without motion the result shows at once. */
 #partyRound[data-game=copycats][data-phase=result]{--unmask:2s}
+#partyRound[data-game=copycats][data-phase=result][data-skipped]{--unmask:0s}
 #partyRound[data-game=copycats][data-phase=result] #progress{font:3.3vh/1.25 Lilita;color:#ffe9a8;text-wrap:balance;white-space:pre-line}
 #partyRound[data-game=copycats][data-phase=result] :is(article,h1){position:relative}
 #partyRound[data-game=copycats][data-phase=result] article.winner{box-shadow:0 .8vh #31162f,0 0 .9vh .5vh #ffd84d}
@@ -97,8 +99,8 @@
   }
 }
 /* A host who skips the wait gets the answer at once, without cats still sweating. */
-#partyRound.motion[data-game=copycats][data-phase=result][style*="--unmask"] article:not(.winner){animation:none!important}
-#partyRound.motion[data-game=copycats][data-phase=result][style*="--unmask"] article.winner{animation:catUnmask .6s ease-out!important}
+#partyRound.motion[data-game=copycats][data-phase=result][data-skipped] article:not(.winner){animation:none!important}
+#partyRound.motion[data-game=copycats][data-phase=result][data-skipped] article.winner{animation:catUnmask .6s ease-out!important}
 @keyframes catVerdict{0%{color:#0000;text-shadow:none}1%{transform:scale(1.25)}100%{transform:none}}
 
 #partyRound:not(.dense)[data-game=copycats]:is([data-phase=vote],[data-phase=result]):not([data-variant=drawing]) .portrait{width:19vh}

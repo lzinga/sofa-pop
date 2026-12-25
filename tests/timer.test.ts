@@ -137,3 +137,29 @@ test('sound drafts are private and only the most recent valid sequence is sent a
   assert.ok(r.act(1,'draft:1',latest))
   assert.ok(deal().r.act(1,'draft:1','1234'))
 })
+
+test('a new game can keep a text draft and score it without engine changes',()=>{
+  const seats=deal().r.players.slice(0,3)
+  const r=new RoundState({
+    create:()=>({title:'Test',question:'Pick',prompt:()=>'',reveal:'Done',
+      score:(seat,round)=>round.count(seat)*5}),
+    compose(){},card(){},
+    validDraft:value=>/^[a-z]+$/.test(value),
+    valid:value=>value.length>0,
+    timeout:()=> 'pass'
+  },seats,1)
+  let now=0
+  r.clock=()=>now
+  r.startTimer()
+  assert.ok(r.act(1,'draft:1','0123'))
+  assert.equal(r.act(1,'draft:1','orange'),undefined)
+  now=30000
+  assert.ok(r.expire())
+  assert.deepEqual([...r.entries.values()],['orange','pass','pass'])
+  assert.ok(r.advance())
+  assert.equal(r.act(1,'vote:1',2),undefined)
+  assert.equal(r.act(2,'vote:1',1),undefined)
+  assert.equal(r.act(3,'vote:1',1),undefined)
+  assert.ok(r.advance())
+  assert.deepEqual([...r.points().values()],[10,5,0])
+})

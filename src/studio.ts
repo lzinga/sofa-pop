@@ -3,7 +3,7 @@ import { games } from './catalog'
 import { tracks } from './tracks'
 import { effects } from './audio/round'
 import type { RoundEffect } from '../core/feedback'
-import { portrait } from './portrait'
+import { portrait } from '../core/portrait'
 
 const player = new Mixer()
 const get = (id: string) => document.getElementById(id)!
