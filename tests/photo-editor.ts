@@ -302,6 +302,7 @@ async function editor(base:string,script:string) {
       ['EXIF 8',800,600,8,'green yellow red blue'],
       ['12 MP',4000,3000,6,'blue red yellow green'],
       ['50 MP',8160,6120,6,'blue red yellow green'],
+      ['200 MP',16320,12240,6,'blue red yellow green'],
     ]
     for (const [name,w,h,orientation,expected] of cases) {
       await run('window.start(1)')
@@ -316,6 +317,27 @@ async function editor(base:string,script:string) {
     await gallery.setInputFiles({name:'photo.jpg',mimeType:'image/jpeg',buffer:Buffer.from('not a photo')})
     await page.locator('.status').filter({hasText:'Try another one'}).waitFor()
     assert.ok(!await page.locator('[data-print]').isVisible())
+
+    await gallery.setInputFiles({name:'photo.heic',mimeType:'image/heic',buffer:Buffer.from('not a photo')})
+    await page.locator('.status').filter({hasText:'Try a screenshot'}).waitFor()
+
+    // The camera needs the memory more than the undo list does. The picture itself stays.
+    await tap('[data-mask=cat]')
+    await tap('[data-tool=smudge]')
+    await stroke(path1)
+    await run('window.keep()')
+    await tap('[data-swap]')
+    const camera = page.waitForEvent('filechooser')
+    await page.getByText('Take selfie').tap()
+    await camera
+    await tap('.keep')
+    await same('Opening the camera')
+    assert.ok(await page.locator('[data-tool=undo]').isDisabled())
+    await tap('[data-restart]')
+    assert.ok((await changed([[240,240]],400)).all > 3000,'Start over still works')
+    await tap('[data-tool=undo]')
+    await same('Undo after the camera')
+    await run('window.start(1)')
 
     // Pure noise is the hardest thing to squeeze. It must still fit.
     await gallery.setInputFiles({name:'noise.png',mimeType:'image/png',buffer:await noise(page)})

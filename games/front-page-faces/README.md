@@ -57,7 +57,10 @@ Phone styles of all games share one sheet, so check that a new class name is not
 - Earlier faces stay in the page's memory for the last round. A reload, another room or a new match clears them.
 - The TV page also remembers this match's pictures. When a player reworks an earlier face, its full page shows a small BEFORE picture beside the new one. The phone only sends the round number, such as `2|`, and the TV looks up that player's own picture. A new match or a reload clears them.
 - Quotes follow the player name rules: tidy spaces, no control characters and no network addresses. Render them with `textContent` only.
+- Android can close the whole browser while the camera app is open. Chrome then says "Unable to complete previous operation due to low memory" and loads the page again. No page can prevent that or get the photo back: Chrome keeps it in its own folder, so it may not be in the gallery either. The editor gives up its undo list before the camera opens, and a note in `localStorage` (never the photo) brings the player back to the same question with Gallery first. Taking the selfie in the camera app and choosing it from Gallery avoids the problem.
+- Keep `Take selfie` and `Gallery` as separate inputs. Newer Android versions offer no camera without `capture`.
 - Phones load the page over plain HTTP, so selfies use the file input's camera, not `getUserMedia`.
+- Decode photos through an image drawn onto the small canvas. `image.decode()` and `createImageBitmap`, even with resize options, peaked higher in desktop Chromium.
 - Keep photos out of logs, browser storage, fixtures and screenshots.
 
 ## Checks

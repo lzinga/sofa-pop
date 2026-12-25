@@ -395,6 +395,13 @@ export function createEditor() {
       page.putImageData(image(now.pixels),0,0)
       paint()
     },
+    /** Give memory back before the camera opens. The picture stays, the undo list does not. */
+    rest() {
+      lift()
+      history = []
+      buttons.get('undo')!.disabled = true
+      if (now) now = {from:now.pixels,pixels:now.pixels,stickers:now.stickers}
+    },
     /** The picture as the player sees it, without handles. */
     canvas() {
       lift()

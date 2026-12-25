@@ -1,6 +1,7 @@
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs'
 import { Room, randomKey, validCode } from './room'
 import { type Config } from './links'
+import { relayHost, relayPhone, type RelayLink } from './relay'
 export * from './room'
 export * from './links'
 
@@ -39,6 +40,8 @@ function send(link: Wire, value: unknown) {
 const helloTime = 15000
 /** Signalling that is neither open nor closed for this long is stuck. */
 const stuckTime = 6000
+/** How long a phone waits for a direct connection before it also tries the way through the server. */
+const directTime = 4000
 
 export function host(room: Room, config: Config, render: () => void, status: (s: string) => void,
   peer: Peer | undefined = config.onRoom ? undefined : new Peer(prefix(config) + room.code, options(config))) {
@@ -80,6 +83,7 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
     if (!stopped && e.type !== 'peer-unavailable') status(e.type === 'unavailable-id' ? 'taken' : 'offline')
   })
   peer?.on('connection', accept)
+  const relay = config.mode === 'local' && !config.onRoom ? relayHost(room.code, accept) : undefined
   function local(event:MessageEvent) {
     if(event.origin!==location.origin || event.data?.practice!==room.code || !event.ports[0])return
     const port=event.ports[0]
@@ -221,6 +225,7 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
         else room.presence(token,false)
       }
       window.removeEventListener('message',local)
+      relay?.close()
       if(!peer) for (const c of [...contact.keys()]) c.close()
       contact.clear()
       drops.clear()
@@ -294,21 +299,47 @@ export function controller(
     open()
     return {stop,retry:open,send(value:unknown){port.postMessage(value);return true}}
   }
+  // Only the local server can pass messages on.
+  const relayed = config.mode === 'local'
   let peer: Peer | undefined,
-    link: DataConnection | undefined,
+    /** The one connection that has said hello. */
+    link: Wire | undefined,
+    /** The way through the server, before and after it is chosen. */
+    tunnel: RelayLink | undefined,
+    fallback: ReturnType<typeof setTimeout> | undefined,
+    trying = false,
     closed = false
+  /** The relay has worked on this page, or the direct connection opened and then stayed silent. */
+  let detour = false,
+    suspect = false,
+    heard = false
   let last = 0,
     nextTry = 0,
     attempts = 0
   function disconnect() {
-    const old = peer
-    peer = link = undefined
+    clearTimeout(fallback)
+    const old = peer, way = tunnel
+    trying = false
+    peer = link = tunnel = undefined
+    way?.close()
     old?.destroy()
+  }
+  // The room this phone reached last. A tab from an earlier game stops looking for its TV then.
+  const began = Date.now(), latest = prefix(config) + 'latest'
+  function reached() {
+    if (relayed && !document.hidden) try { localStorage.setItem(latest, JSON.stringify({ code, at: Date.now() })) } catch {}
+  }
+  function outdated() {
+    if (!relayed || link?.open || !matchMedia('(pointer: coarse)').matches) return false
+    try {
+      const now = JSON.parse(localStorage.getItem(latest) || 'null') as { code: string; at: number } | null
+      return !!now && now.code !== code && now.at > began
+    } catch { return false }
   }
   /** Another tab took this seat. Two tabs would only keep pushing each other out. */
   function moved() {
     const now = claimed()
-    if (!now || now.token !== token || now.tab === tab) return false
+    if (!outdated() && (!now || now.token !== token || now.tab === tab)) return false
     stop()
     status('moved')
     return true
@@ -323,7 +354,8 @@ export function controller(
     document.removeEventListener('visibilitychange', wake)
   }
   function retry() {
-    if (closed || !peer) return
+    if (closed || !trying) return
+    suspect = relayed && !!link && link !== tunnel && !heard
     disconnect()
     nextTry = Date.now() + Math.min(8000, 1000 * ++attempts)
     status(attempts >= 2 ? 'missing' : 'reconnecting')
@@ -331,52 +363,100 @@ export function controller(
   function open() {
     if (closed) return
     disconnect()
+    trying = true
+    heard = false
     last = Date.now()
     status(attempts >= 2 ? 'missing' : attempts ? 'reconnecting' : 'connecting')
+    if (detour || suspect) return openTunnel()
+    if (relayed) fallback = setTimeout(openTunnel, directTime)
+    openDirect()
+  }
+  /** The first connection to open is the only one that says hello, so there is never a second seat. */
+  function adopt(c: Wire) {
+    clearTimeout(fallback)
+    link = c
+    last = Date.now()
+    if (c === tunnel) {
+      const old = peer
+      peer = undefined
+      old?.destroy()
+    } else {
+      const old = tunnel
+      tunnel = undefined
+      old?.close()
+    }
+    send(c, { type: 'hello', token, code })
+  }
+  function openDirect() {
     const p = (peer = new Peer(options(config)))
-    p.on('error', () => {
-      if (p === peer && !link?.open) retry()
-    })
+    const fail = () => {
+      if (p !== peer || link) return
+      if (!relayed) return retry()
+      peer = undefined
+      p.destroy()
+      openTunnel()
+    }
+    p.on('error', fail)
     p.on('open', () => {
       if (p !== peer || link) return
-      const c = (link = p.connect(prefix(config) + code, { serialization: 'binary', reliable: true }))
-      c.on('open', () => send(c, { type: 'hello', token, code }))
-      c.on('error', () => {
-        if (link === c) retry()
-      })
-      c.on('close', () => {
-        if (link === c) retry()
-      })
-      c.on('data', (data) => {
-        if (link !== c || !data || typeof data !== 'object') return
-        const m = data as { type: string; code?: string }
-        if (m.type === 'closed') {
-          forget()
-          stop()
-          status('closed')
-          return
-        }
-        last = Date.now()
-        attempts = 0
-        if (m.type === 'pong') return
-        if (m.type === 'lobby' && m.code === code) status('ready')
-        if (m.type === 'lobby' || m.type === 'removed' || m.type === 'error' || m.type === 'received' || m.type === 'host')
-          receive(data as Message)
-      })
+      let c: DataConnection
+      // Some phones have no direct connections at all.
+      try { c = p.connect(prefix(config) + code, { serialization: 'binary', reliable: true }) } catch { return fail() }
+      const lost = () => link === c ? retry() : fail()
+      c.on('open', () => { if (p === peer && !link) adopt(c) })
+      c.on('error', lost)
+      c.on('close', lost)
+      c.on('data', (data) => hear(c, data))
     })
+  }
+  function openTunnel() {
+    clearTimeout(fallback)
+    if (!trying || link || tunnel) return
+    let way: RelayLink
+    try { way = tunnel = relayPhone(code) } catch { return peer ? undefined : retry() }
+    way.on('open', () => { if (way === tunnel && !link) adopt(way) })
+    way.on('data', (data) => hear(way, data))
+    way.on('close', () => {
+      if (way !== tunnel) return
+      if (link === way || !peer) return retry()
+      // The direct connection may still open. Until then keep asking.
+      tunnel = undefined
+      fallback = setTimeout(openTunnel, 2000)
+    })
+  }
+  function hear(c: Wire, data: unknown) {
+    if (link !== c || !data || typeof data !== 'object') return
+    const m = data as { type: string; code?: string }
+    if (m.type === 'closed') {
+      forget()
+      stop()
+      status('closed')
+      return
+    }
+    last = Date.now()
+    attempts = 0
+    if (c === tunnel) detour = true
+    if (m.type === 'pong') return
+    if (m.type === 'lobby' && m.code === code) {
+      if (!heard) reached()
+      heard = true
+      status('ready')
+    }
+    if (m.type === 'lobby' || m.type === 'removed' || m.type === 'error' || m.type === 'received' || m.type === 'host')
+      receive(data as Message)
   }
   function wake() {
     if (closed || moved()) return
     renew()
     if (document.hidden) return
-    if (!peer || Date.now() - last > 12000) open()
+    if (!trying || Date.now() - last > 12000) open()
     else if (link?.open) send(link, { type: 'ping' })
   }
   renew()
   const timer = setInterval(() => {
     if (moved()) return
     renew()
-    if (!peer) {
+    if (!trying) {
       if (Date.now() >= nextTry) open()
       return
     }

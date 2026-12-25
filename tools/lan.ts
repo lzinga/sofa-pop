@@ -8,6 +8,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import express from 'express'
 import { ExpressPeerServer } from 'peer'
 import multicast from 'multicast-dns'
+import { WebSocketServer } from 'ws'
+import { relay } from './relay'
 
 type Lan = { address: string; scope?: number }
 function lanInterface(): Lan | undefined {
@@ -117,6 +119,9 @@ export function savedName(file: string) {
   try { writeFileSync(file, fresh + '\n') } catch { /* The name changes next time. */ }
   return fresh
 }
+/** The computer that runs the TV page, also when that page comes through a tunnel. */
+const isLoopback = (req: http.IncomingMessage) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '')
+const isTV = (req: http.IncomingMessage, hostname: string | undefined) => hostname === 'localhost' && isLoopback(req)
 export function localServer(dist: string, advertise = true, setup?: (app:express.Express,server:http.Server)=>void) {
   const app = express(),
     server = http.createServer(app)
@@ -130,8 +135,7 @@ export function localServer(dist: string, advertise = true, setup?: (app:express
   server.on('close', () => dns?.destroy())
   app.disable('x-powered-by')
   app.use((req, res, next) => {
-    const loopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '')
-    res.locals.tv = loopback && req.hostname === 'localhost'
+    res.locals.tv = isTV(req, req.hostname)
     if (!res.locals.tv && req.hostname !== name) return res.status(400).send('Use the QR on the TV.')
     res.set({
       'X-Content-Type-Options': 'nosniff',
@@ -140,7 +144,24 @@ export function localServer(dist: string, advertise = true, setup?: (app:express
     })
     next()
   })
-  app.use('/signal', ExpressPeerServer(server, { path: '/', allow_discovery: false }))
+  // Two kinds of sockets share this server, so one place checks and sorts them.
+  let signal: WebSocketServer
+  app.use('/signal', ExpressPeerServer(server, {
+    path: '/', allow_discovery: false,
+    createWebSocketServer: ({ path }) => (signal = new WebSocketServer({ noServer: true, path })),
+  }))
+  const detour = relay()
+  server.on('listening', detour.start)
+  server.on('close', detour.stop)
+  server.on('upgrade', (req, socket, head) => {
+    socket.on('error', () => socket.destroy())
+    const host = (req.headers.host ?? '').toLowerCase(), hostname = host.replace(/:\d+$/, '')
+    const tv = isTV(req, hostname), path = (req.url ?? '').split('?')[0]
+    const known = (tv || hostname === name) && req.headers.origin?.toLowerCase() === 'http://' + host
+    if (known && path === '/relay' && detour.upgrade(req, socket, head, tv, isLoopback(req))) return
+    if (known && path.startsWith('/signal/')) return signal.handleUpgrade(req, socket, head, ws => signal.emit('connection', ws, req))
+    socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
+  })
   app.get('/discovery', (req, res) => {
     if (!res.locals.tv) return res.sendStatus(404)
     const address = server.address()
