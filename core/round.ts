@@ -46,6 +46,8 @@ export interface RoundRules {
 }
 
 export interface RoundDefinition {
+  /** Optional TV renderer. Without it, the game can style the plain countdown in round.css. */
+  renderTimer?(root:HTMLElement,time:{seconds:number;duration:number;paused:boolean}):void
   // roundNumber keeps counting through rematches in one room, so 1 means nobody has seen the rules yet.
   create(players:number[], roundNumber:number): RoundRules
   cleanup?():void

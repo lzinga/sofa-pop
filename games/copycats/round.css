@@ -103,3 +103,19 @@
 
 #partyRound:not(.dense)[data-game=copycats]:is([data-phase=vote],[data-phase=result]):not([data-variant=drawing]) .portrait{width:19vh}
 #partyRound:not(.dense)[data-game=copycats] .said{font-size:4.7vh}
+
+/* Second Dinner kitchen clock. The rim empties around the paw. */
+#partyRound[data-game=copycats] #countdown{
+  border:.4vh solid #31162f;border-radius:5vh;padding:.25vh 1.4vh .25vh .3vh;line-height:1;white-space:nowrap
+}
+#partyRound[data-game=copycats] #countdown:not([hidden]){display:flex;align-items:center;gap:.8vh}
+#partyRound[data-game=copycats] #countdown::before{
+  content:"";width:5vh;height:5vh;border-radius:50%;background:
+    radial-gradient(ellipse 22% 17% at 50% 60%,#31162f 95%,transparent),
+    radial-gradient(circle at 29% 44%,#31162f 7%,transparent 8%),
+    radial-gradient(circle at 47% 32%,#31162f 8%,transparent 9%),
+    radial-gradient(circle at 67% 38%,#31162f 7%,transparent 8%),
+    radial-gradient(circle,#fff0d3 52%,transparent 54%),
+    conic-gradient(#008579 var(--time),#31162f33 0)
+}
+#partyRound[data-game=copycats] #countdown.urgent::before{background-color:#ffda51;filter:brightness(1.15)}

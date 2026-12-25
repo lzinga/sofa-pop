@@ -90,3 +90,12 @@
   #partyRound.motion .doorstep .frontPage{animation:thud .55s ease-out}
   #partyRound.motion[data-game=front-page-faces][data-phase=result] article.winner .frontPage{animation:flashbulb 1s ease-out}
 }
+
+/* A typeset press deadline, with no progress graphic. */
+#partyRound[data-game=front-page-faces] #countdown{
+  background:var(--paper);color:var(--print);border-radius:.35vh;border:.55vh double currentColor;
+  padding:.25vh 1.1vh;font:900 4vh/.95 Georgia,serif;font-variant-numeric:tabular-nums;transform:rotate(2deg)
+}
+#partyRound[data-game=front-page-faces] #countdown::before{content:"Deadline";display:block;font:2vh/1 Lilita;text-transform:uppercase;letter-spacing:.12em}
+#partyRound[data-game=front-page-faces] #countdown.urgent{background:#a61636;color:var(--paper)}
+#partyRound[data-game=front-page-faces][data-phase=vote] #countdown::before{content:"Polls close"}

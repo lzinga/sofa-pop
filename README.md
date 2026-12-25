@@ -34,6 +34,8 @@ Before you start, set the screen timeout on every phone to five minutes or longe
 | Result | A short suspense, the result, then an encore of the winner. Copycats has no encore, and Noise Complaint skips it above six players | After 6 seconds, including any encore |
 | Final scores | Places after four rounds | **New game** keeps the seats |
 
+Watch the paw ring empty in Copycats, read the print deadline in Front Page Faces, or follow the sound meter shrinking toward the bottom left in Noise Complaint. Each TV indicator shows the exact time left. Phones keep the same numerical countdown across all games.
+
 The TV starts the clock after the instructions. Copycats allows 30 seconds for text, 60 for sketches, 20 for snacks and 15 for the meter. Front Page Faces gives 90 seconds. Noise Complaint gives 45. The TV and host phone can add 15 seconds repeatedly. During the last ten seconds the clocks turn red and the TV ticks faster. With narration on, an available local English voice warns at ten seconds or at five if the narrator was busy.
 
 At zero, the TV fills missing Copycats answers and uses an emoji for an unfinished photo. Noise Complaint sends the current four pad numbers to the TV as you edit. The TV uses the last arrangement if valid or generates one that includes your secret sound. Late votes abstain. With no votes, nobody earns points. Card order is shuffled once per round. Photo ballots use numbered editions until voting ends.
