@@ -8,13 +8,10 @@
 #round[data-game=noise-complaint] .swapHint{font-size:15px;margin:6px 0;line-height:1.2}
 /* Pads are two wide, so the longest name still reads at a glance on a small phone. */
 #round:where([data-game=noise-complaint]) .pads{grid-template-columns:repeat(2,minmax(0,1fr))}
-#round:where([data-game=noise-complaint]) .pads button{grid-template-columns:32px minmax(0,1fr);justify-items:start;align-items:center;gap:6px;min-height:52px;padding:4px 6px;font-size:17px;text-align:left}
-#round:where([data-game=noise-complaint]) .pads i{justify-self:center;font-size:26px}
+#round:where([data-game=noise-complaint]) .pads button{align-items:center;gap:6px;min-height:52px;padding:4px 6px;font-size:17px;text-align:center}
 #round:where([data-game=noise-complaint]) .beats button{border-radius:10px;box-shadow:none;border-color:#fff0}
 #round:where([data-game=noise-complaint]) .beats button[aria-pressed=true]{border:3px dashed #31162f;background:#ffe27a}
-#round:where([data-game=noise-complaint]) :is(.beats,.pads) button.on{background:var(--accent);box-shadow:0 0 0 4px #ff6d8a}
-#round:where([data-game=noise-complaint]) .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
-#round:where([data-game=noise-complaint]) .tools button{margin:0;padding:8px 4px;background:#fff9e9}
+#round:where([data-game=noise-complaint]) [data-mix]{width:100%;margin:12px 0 4px;padding:8px 4px;background:#fff9e9}
 #round[data-game=noise-complaint] [data-submit]{width:100%;font-size:23px;min-height:54px;position:sticky;z-index:2;bottom:max(10px,env(safe-area-inset-bottom))}
 #round:where([data-game=noise-complaint]) .menus{text-align:left}
 /* For keyboards and screen readers. It appears when it gets the focus and takes no room before that. */
@@ -28,11 +25,6 @@
 @media(max-width:350px){
   #round:where([data-game=noise-complaint]) .beats{gap:4px;padding:6px 4px}
   #round:where([data-game=noise-complaint]) .beats button{padding-inline:0;font-size:13px}
-  #round:where([data-game=noise-complaint]) .pads button{grid-template-columns:27px minmax(0,1fr);gap:4px;padding-inline:3px;font-size:15px}
-  #round:where([data-game=noise-complaint]) .pads i{font-size:23px}
-  #round:where([data-game=noise-complaint]) .tools button{font-size:16px}
-}
-@media(prefers-reduced-motion:no-preference){
-  #round:where([data-game=noise-complaint]) .on i{animation:padHop .35s ease-out}
-  @keyframes padHop{40%{transform:translateY(-6px) scale(1.25) rotate(-8deg)}}
+  #round:where([data-game=noise-complaint]) .pads button{gap:4px;padding-inline:3px;font-size:15px}
+  #round:where([data-game=noise-complaint]) [data-mix]{font-size:16px}
 }

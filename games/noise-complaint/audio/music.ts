@@ -54,7 +54,7 @@ function score(join:boolean):Track {
       const at = (k:number) => t+beat*[0,.29,.5,.79][k]
       const held = beat/4
 
-      // Players are listening to phones or to stories, so the room goes nearly silent.
+      // Players are composing or listening to stories, so the room goes nearly silent.
       if (join && phase === 'write') {
         if (j === 0 && bar%2 === 0) note('strings',bar%4 ? 45 : 40,t,beat*.5,.42)
         if (j === 3 && bar%2 === 1) { brush(t,.12); note('guitar',[62,61,64,66][Math.floor(bar/2)%4],at(2),.09,.2) }

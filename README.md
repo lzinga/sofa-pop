@@ -50,7 +50,7 @@ A match can start while a phone in the lobby is asleep, as long as enough others
 | --- | --- | --- |
 | Copycats | 4–10 | Your phone shows your role. Only the copycat gets the alternate question, and they must bluff. Text, drawing, snacks and a 0 to 10 Meow Meter. The TV shows the answers first and the real question when voting opens. Catch the copycat with a unique highest vote count. A tie lets them escape. |
 | Front Page Faces | 3–10 | Take a selfie, pick a photo or borrow a famous face. Crop and zoom your photo, then smudge, grow, swirl, draw and add stickers to fit the story. In the last round earlier faces can be reworked. Vote for the best front page. |
-| Noise Complaint | 3–10 | Choose three distinct sounds from eight personal pads to answer a silly prompt. The TV performs every story by itself. Each round is judged another way. |
+| Noise Complaint | 3–10 | Choose three distinct sounds by name from eight silent pads to answer a silly prompt. The TV performs every story by itself. Each round is judged another way. |
 
 Each vote pays one point and the top card one more, and ties all get it. Copycats pays two points for spotting the copycat and three for escaping.
 
@@ -99,7 +99,7 @@ Use **Settings** to set TV volume, mute and motion preferences. **Sound studio**
 ## Update a game
 
 - Replace a cat’s individual PNG in `games/copycats/art/sprites/`. The [live cast grid](http://localhost:3218/grid.html?game=copycats), TV, phones and studio all read the same generated sheet. Use the stable IDs in `games/copycats/game.json` for portraits and join sounds. See [the Copycats asset guide](games/copycats/README.md).
-- Edit the pack illustration in `src/art/room/`. The atlas frame list is in `layout.json` and live button positions are in `buttons.json`. Edit labels and actions in `src/menu.ts`, and the star, camera flash and popcorn animation in `src/livingRoom.ts`.
+- Edit the pack illustration in `src/art/room/`. Keep the entire empty room in `backdrop.webp`. Each moving prop is a transparent PNG. The star holds the phone as one sprite, with separate flash lines and a glint. The atlas frame list is in `layout.json` and live button positions are in `buttons.json`. Edit labels and actions in `src/menu.ts`, and the star, camera flash and popcorn animation in `src/livingRoom.ts`.
 - For a shelf preview, add `games/<id>/game.json` and `art/cover.png` in that folder. Copy the fields from an existing preview, match the lowercase folder ID and use status `coming-soon`. Discovery sorts by folder ID.
 - For status `lobby`, export a lightweight `game` implementing `LobbyGame` from `game.ts` and a `tv` object with the game, assets and scenes from `scenes.ts`. Supply `assets.json`, `art/menu/layout.json`, the menu frames and matching character PNGs and WAVs. Optionally export a `music` list from `audio/music.ts`. Keep Phaser and Tone imports out of the phone definition.
 - Run `npm run register` to regenerate `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts` and `src/recordings.ts`. Changes made directly in those generated files will be overwritten. The start, check and build commands run registration automatically.
