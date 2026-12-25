@@ -1,4 +1,5 @@
 import type { MusicState } from './audio'
+import { liveScreen } from './live'
 import { roundScreen } from './RoundScreen'
 import type { ButtonSounds, RoundEffect } from './feedback'
 import type { Config, Seat } from './net'
@@ -14,6 +15,7 @@ import type { Announcer } from './Announcer'
 export interface LobbySpec {
   manifest: LobbyGame
   score?:(state:MusicState)=>void
+  preview?:boolean
   roundAudio?: (active:boolean)=>number
   effect?: (event:RoundEffect,actor?:number)=>void
   duck?: (quiet:boolean)=>void
@@ -65,18 +67,21 @@ export class LobbyScene extends PartyScene {
     const count = this.label(566,216,'',41,light).setOrigin(0,.5)
     const lock = this.button(1356,215,216,'Lock room',() => session.toggleLock(),paper,55,27)
     const grid = playerGrid(this,cast,manifest.maxPlayers,poses,sound,seat => this.remove(session,seat))
-    const rounds = this.spec.roundAudio && manifest.round ? roundScreen(this,session,manifest,{
-      audio:this.spec.roundAudio,effect:this.spec.effect,duck:this.spec.duck,mute:this.spec.mute,voice:this.spec.voice,countdown:this.spec.countdown}) : undefined
-    const add = this.button(884,701,243,rounds?'Start round':'+ Join here',() => {
-      if (rounds) rounds.start()
-      else this.pick(session,cast)
-    },gold)
+    const play = this.gameplay(session)
+    const startLabel=manifest.live?'Start game':'Start round'
+    const start=()=>{
+      if(!play)return this.pick(session,cast)
+      this.dismiss()
+      this.spec.voice?.stop()
+      play.start()
+    }
+    const add=this.button(884,701,243,play?startLabel:'+ Join here',start,gold)
     this.prefer(add.group)
     const cheer = this.button(1153,701,211,'Cheer!',() => {
       for (const seat of room.seats) grid.react(seat.number,this.spec.cheer)
     })
     const guidance=this.label(800,844,'Lobby preview   •   Select a player to manage their seat.',28,light,this.stage,true)
-    /** Why a round cannot start yet. It is empty when the button works. */
+    /** Why play cannot start yet. It is empty when the button works. */
     const blocked = () => {
       const missing=manifest.minPlayers-room.seats.length
       if(missing>0) return missing+' more to start'
@@ -89,26 +94,25 @@ export class LobbyScene extends PartyScene {
     }
     let played=false
     // The host's phone presses the same buttons as the remote.
-    if(rounds) room.desk={
-      menu:()=>rounds.menu() ?? {screen:'lobby',next:{label:'Start round',on:!blocked(),why:blocked()}},
+    if(play) room.desk={
+      menu:()=>play.menu() ?? {screen:'lobby',next:{label:startLabel,on:!blocked(),why:blocked()}},
       press:button=>{
-        if(rounds.menu()) return rounds.press(button)
-        this.dismiss()
-        rounds.start()
+        if(play.menu()) return play.press(button)
+        start()
       }
     }
     // Greet the room once. A crowd that arrives together gets one remark, once it has settled.
-    const voice=rounds && this.spec.voice
+    const voice=play && this.spec.voice
     let arrived=0, spoke=0, called=false, settle:Phaser.Time.TimerEvent|undefined
     voice?.say(manifest.id,'lobby-welcome',{delay:.8,fresh:4})
     const arrivals = () => {
       const joined=room.seats.length
-      if(!voice || rounds?.menu()) { settle?.remove(); return }
+      if(!voice || play?.menu()) { settle?.remove(); return }
       if(joined<=arrived) { arrived=joined; return }
       arrived=joined
       settle?.remove()
       settle=this.time.delayedCall(2500,()=>{
-        if(rounds.menu()) return
+        if(play.menu()) return
         const now=Date.now(), first=!called && !blocked()
         // Everybody is here, or enough people to begin. This one is only said once.
         if(first) { called=true; voice.say(manifest.id,'ready',{priority:2}) }
@@ -118,33 +122,30 @@ export class LobbyScene extends PartyScene {
       })
     }
     const redraw = () => {
+      if(room.live){
+        settle?.remove()
+        return this.describe(manifest.title+', playing')
+      }
       const seats = room.seats
       const total = seats.length+' / '+manifest.maxPlayers+' joined'
       const open = !room.locked && seats.length < manifest.maxPlayers
       count.setText(total)
       lock.label.setText(room.locked ? 'Unlock room' : 'Lock room')
-      if(rounds) {
+      if(play) {
         const away=seats.some(p=>!p.online)
         const remaining=manifest.minPlayers-seats.length
         const host=room.host
         add.enabled(!blocked())
         if(room.round?.final) played=true
-        guidance.setText(away?asleep()+', wake your phone!'+(remaining>0?'   •   '+blocked():blocked()?'':'   •   Or start now. Late players join the next question.'):
+        guidance.setText(away?asleep()+', wake your phone!'+(remaining>0?'   •   '+blocked():blocked()?'':manifest.live?'   •   Or start now.':'   •   Or start now. Late players join the next question.'):
           host?host.name+' runs the show from their phone!   •   '+(remaining>0?remaining+' more to start':
             played?'Another game? Choose End game here.':'Everyone in?'):
-          remaining>0?(session.practice?'Choose characters   •   ':'Join on a phone   •   ')+remaining+' more to start':'Everyone in? Start a round when you’re ready!')
+          remaining>0?(session.practice?'Choose characters   •   ':'Join on a phone   •   ')+remaining+' more to start':'Everyone in? Start when you’re ready!')
         guidance.setScale(1).setScale(Math.min(1,980/guidance.width))
-        rounds.update()
-        const current=room.round
-        this.spec.score?.(current ? {
-          // The band keeps the secret too, until the TV names the winner.
-          phase:current.held && current.phase==='result' ? 'vote' : current.phase,
-          progress:current.progress.size/Math.max(1,current.crowd.length),
-          variant:current.rules.variant,caught:current.caught
-        } : {phase:'lobby',progress:0})
+        if('update' in play)play.update()
       } else add.enabled(open)
       cheer.enabled(seats.length > 0)
-      grid.update(seats,rounds && room.host?.number)
+      grid.update(seats,play && room.host?.number)
       drawCode()
       arrivals()
       this.describe([manifest.title,session.status,room.code,total,room.locked ? 'locked' : 'open',
@@ -161,6 +162,15 @@ export class LobbyScene extends PartyScene {
       session.close()
     })
     void session.connect()
+  }
+
+  private gameplay(session:Session) {
+    const {manifest,preview,roundAudio,score,effect,duck,mute,voice,countdown}=this.spec
+    if(preview)return
+    if(manifest.live)return liveScreen(this,session,manifest.live)
+    if(manifest.round)return roundScreen(this,session,manifest,{
+      audio:roundAudio ?? (()=>1),score,effect,duck,mute,voice,countdown
+    })
   }
 
   private remove(session: Session, seat: Seat) {

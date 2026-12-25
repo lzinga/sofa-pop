@@ -1,3 +1,4 @@
+import type { LiveInputs } from '../live'
 import type { RoundState } from '../RoundState'
 // One instance per game. Only the TV owns it. Tokens are never part of a view.
 export type Settings = {
@@ -71,6 +72,7 @@ export function validCode(code: string, size=6) {
 export class Room {
   private owners: Owner[] = []
   round?: RoundState
+  live?: LiveInputs
   locked = false
   ended = false
   desk?: HostDesk
@@ -136,7 +138,7 @@ export class Room {
     this.desk!.press(button)
   }
   /** A match is running, so nobody can join. The final scores are a good moment to come in. */
-  private get busy() { return !!this.round && !this.round.podium }
+  private get busy() { return !!this.live || !!this.round && !this.round.podium }
   view(token: string) {
     const own = this.own(token)
     const host = own && own === this.leader() ? this.menu() : undefined
@@ -150,6 +152,7 @@ export class Room {
       code: this.code,
       locked: this.locked || this.busy,
       playing: this.busy,
+      live: own ? this.live?.id : undefined,
       round: own ? this.round?.view(own.seat.number) : undefined,
       privateView,
       mine: own?.seat.number ?? null,
@@ -157,6 +160,11 @@ export class Room {
       host,
       seats: this.seats.map(({ number, i, name, online }) => ({ number, i, name, online })),
     }
+  }
+  input(token:string,id:unknown,values:unknown){
+    if(!this.live || this.live.id!==id)return
+    const seat=this.own(token)?.seat
+    if(seat?.online)this.live.set(seat.number,values)
   }
   action(token: string, action: unknown, value: unknown) {
     const owner = this.own(token)
@@ -169,12 +177,14 @@ export class Room {
       !this.hooks.action
     )
       return 'Action unavailable.'
+    if (this.live) return 'Use your controller.'
     if (this.round) return this.round.act(owner.seat.number,action,value)
     return this.hooks.action(owner.seat.number, action, value)
   }
   presence(token: string, online: boolean, lost = this.clock()) {
     const own = this.own(token)
     if (!own || own.seat.online === online) return false
+    this.live?.set(own.seat.number,[])
     own.seat.online = online
     own.seat.lost = online ? undefined : lost
     return true
@@ -183,6 +193,7 @@ export class Room {
     const index = this.owners.findIndex((o) => o.seat.number === number)
     if (index < 0) return
     const [removed] = this.owners.splice(index, 1)
+    this.live?.set(number,[])
     return removed.token
   }
   renameLocal(seat: Seat, name: string) {
@@ -191,6 +202,7 @@ export class Room {
     return this.act(owner.token,{type:'rename',name})
   }
   close() {
+    this.live = undefined
     this.round = undefined
     this.ended = true
     this.hooks = {}
@@ -202,6 +214,7 @@ export class Room {
   act(token: string, msg: Command, local = false): string | undefined {
     if (this.ended) return 'This game has closed.'
     if (!msg || typeof msg !== 'object') return 'Try that again.'
+    if (this.live) return 'Wait until the game ends.'
     if (this.round && (this.busy || msg.type !== 'join')) return 'Wait until the round ends.'
     const owner = this.own(token)
     if (msg.type === 'leave') {

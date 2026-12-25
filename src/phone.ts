@@ -4,6 +4,7 @@ import { portrait } from '../core/portrait'
 import { connection as config } from './connection'
 import { games } from './catalog'
 import { hideHost, hostReply, showHost } from './hostBar'
+import { mountController } from '../core/live'
 import { clearRound, roundError, showRound } from './phoneRound'
 
 const get = (id: string) => document.getElementById(id)!
@@ -45,7 +46,15 @@ function idle() {
   clearTimeout(timeout)
   timeout = wanted = undefined
 }
+let controllerId:string|undefined
+let stopController:(()=>void)|undefined
+function clearController(){
+  stopController?.()
+  stopController=controllerId=undefined
+  get('live').hidden=true
+}
 function reset() {
+  clearController()
   games.find(g=>g.id===snapshot?.game)?.round?.cleanup?.()
   clearRound()
   hideHost()
@@ -66,8 +75,9 @@ function reset() {
 
 function connection(state: ConnectionState | 'manual' | 'failed') {
   shown = state
-  get('lobby').hidden = state !== 'ready' || !!snapshot?.round
+  get('lobby').hidden = state !== 'ready' || !!snapshot?.round || !!snapshot?.live
   if (state !== 'ready') {
+    clearController()
     get('round').hidden = true
     hideHost()
   }
@@ -186,14 +196,14 @@ function receive(msg: Message) {
     get('count').textContent = ''
   }
   render()
-  if (msg.round) return
+  if (msg.round || msg.live) return
   if (hadSeat !== !!me()) get('greeting').focus({preventScroll:true})
   else if (wasEditing && !editing) get('edit').focus()
 }
 
 function greeting() {
   const seat = me()
-  if (!seat || editing || snapshot?.round) return
+  if (!seat || editing || snapshot?.round || snapshot?.live) return
   const head = get('greeting')
   head.style.whiteSpace = 'nowrap'
   label('greeting','You’re in, '+seat.name+'!')
@@ -221,7 +231,21 @@ function draw() {
   const seat = me()
   const full = view.seats.length >= game.maxPlayers
   document.documentElement.style.setProperty('--accent',game.accent)
-  get('lobby').hidden = !!view.round
+  get('lobby').hidden = !!view.round || !!view.live
+  if(controllerId!==view.live)clearController()
+  if(view.live && seat && game.live){
+    if(!stopController){
+      editing=false
+      idle()
+      clearTimeout(reactionTimer)
+      controllerId=view.live
+      const root=get('live')
+      root.dataset.game=game.id
+      root.hidden=false
+      stopController=mountController(game.live,root,seat.number,values=>link?.send({type:'input',id:view.live,values}))
+    }
+    return
+  }
   if(!seat || !view.round || view.round.score?.final)game.round?.cleanup?.()
   if (view.round) {
     idle()

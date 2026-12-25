@@ -18,11 +18,12 @@ export interface Character {
 export interface LobbyGame extends GameCard, Settings {
   spriteFolder?: string
   role: string
-  rounds: number      // rounds in a match before the final scores
+  rounds?: number      // rounds in a match before the final scores
   steps: { icon:string; title:string; text:string }[]
-  scoring: string
+  scoring?: string
   cast: Character[]
   lobby: LobbyModule
+  live?: import('./live').LiveGame
   round?: import("./round").RoundDefinition
 }
 export function network(namespace?: string): Config {

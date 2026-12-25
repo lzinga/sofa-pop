@@ -161,6 +161,8 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
         send(c, { type: 'pong' })
         return
       }
+      // Continuous controls never trigger acknowledgements or room broadcasts.
+      if (m.type === 'input') return room.input(token,m.id,m.values)
       if (m.type === 'action') {
         if (!room.round && Date.now() - lastGesture < 100) return
         lastGesture = Date.now()

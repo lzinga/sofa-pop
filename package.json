@@ -14,6 +14,7 @@
     "test:family": "tsx tools/register.ts && tsx tests/family.ts",
     "test:sprites": "tsx tools/register.ts && tsx tests/sprites.ts",
     "test:practice": "tsx tools/register.ts && tsx tests/practice.ts",
+    "test:live": "tsx tools/register.ts && tsx tests/live.ts",
     "test:sleepy": "tsx tools/register.ts && tsx tests/sleepy.ts",
     "test:drafts": "tsx tools/register.ts && tsx tests/drafts.ts",
     "test:missing": "tsx tools/register.ts && tsx tests/missing.ts",
