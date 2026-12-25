@@ -142,9 +142,12 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       previousSecond=undefined
       return
     }
-    el.textContent=(paused?'Ⅱ ':'')+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')
+    el.setAttribute('aria-label',(paused?'Paused, ':'')+remaining+' seconds left')
     el.classList.toggle('urgent',remaining<=10)
+    el.toggleAttribute('data-paused',paused)
     el.style.setProperty('--time',100*remaining/r.duration+'%')
+    if(r.game.renderTimer)r.game.renderTimer(el,{seconds:remaining,duration:r.duration,paused})
+    else el.textContent=(paused?'Ⅱ ':'')+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')
     if(!paused && remaining>0 && remaining<=10 && remaining!==previousSecond)sound.countdown?.(remaining)
     previousSecond=remaining
   }

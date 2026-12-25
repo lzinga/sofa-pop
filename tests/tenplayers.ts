@@ -77,6 +77,14 @@ function audit() {
   const main = root.querySelector('main')
   if (main.scrollHeight > main.clientHeight+1 || main.scrollWidth > main.clientWidth+1)
     add('cards need '+main.scrollWidth+'x'+main.scrollHeight+' in '+main.clientWidth+'x'+main.clientHeight,main)
+  const timer=root.querySelector('#countdown:not([hidden])')
+  if(timer){
+    const box=timer.getBoundingClientRect()
+    if (outside(box,screen,1)) add('timer off screen',timer)
+    for(const row of rows) for(const [rect,el] of words(row)){
+      if(rect.right>box.left && rect.left<box.right && rect.top<box.bottom && rect.bottom>box.top) add('timer covers',el)
+    }
+  }
   // Game controls must stay off the stage until requested.
   if (root.querySelector('#tvControls:not([hidden])')) add('controls on stage',root)
   for (const show of root.querySelectorAll('.doorstep .frontPage,.stage')) {
@@ -115,6 +123,11 @@ window.play = async (id, size, matches) => {
     await document.fonts.ready
     await Promise.all([...document.querySelectorAll('#partyRound img')].map(img => img.decode().catch(() => {})))
     await tick()
+    if(stage.endsWith('-write') || stage.endsWith('-vote')){
+      const timer=document.querySelector('#countdown[data-paused]:not([hidden])')
+      if(!timer?.offsetHeight || !timer.getAttribute('aria-label')?.startsWith('Paused,') || timer.style.getPropertyValue('--time')!=='100%')
+        throw Error(id+' missing paused countdown on '+stage)
+    }
     await window.report(id+'-'+players+'-'+stage,audit())
   }
   const next = () => document.querySelector('#partyRound #next').click()

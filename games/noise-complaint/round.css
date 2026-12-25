@@ -66,3 +66,18 @@
   @keyframes noiseHop{30%{transform:scale(1.35) rotate(-9deg)}65%{transform:scale(.95) rotate(5deg)}}
   @keyframes noiseSing{0%,50%,100%{transform:none}15%{transform:scale(1.14,.92)}30%{transform:scale(.93,1.12) rotate(-4deg)}}
 }
+
+/* The last lit segment stays at the left speaker. */
+#partyRound[data-game=noise-complaint] #countdown{
+  background:#170e29;color:#dcff71;padding:.7vh 1.1vh;border-radius:1.3vh;border:.3vh solid #ae93ef;font:800 3.7vh/1 monospace
+}
+#partyRound[data-game=noise-complaint] #countdown.urgent{color:white;background:#981434;border-color:#ffda51}
+#partyRound[data-game=noise-complaint] #countdown::after{
+  content:"";position:fixed;bottom:0;left:0;width:var(--time);height:2.5vh;
+  mask:repeating-linear-gradient(90deg,black 0 1.1vw,transparent 1.1vw 1.25vw);
+  background:linear-gradient(90deg,#5dfbe6,#bcff55 55%,#ffe05a 80%,#ff758e) 0 0/100vw 100%
+}
+#partyRound[data-game=noise-complaint] #countdown.urgent::after{background:#ffda51}
+@media(prefers-reduced-motion:no-preference){
+  #partyRound.motion[data-game=noise-complaint] #countdown:not([data-paused])::after{transition:width .5s linear}
+}

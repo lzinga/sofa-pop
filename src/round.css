@@ -104,10 +104,8 @@
 
 /* The remaining space beside the title is reserved for the live clock. */
 #partyRound:has(#countdown:not([hidden]))>strong{max-width:67vw}
-#partyRound #countdown{position:absolute;right:3vw;top:2.4vh;min-width:13vh;padding:.2vh 1.7vh .7vh;border-radius:2vh;overflow:hidden;background:#fff0d3;color:#301331;font:4.4vh Lilita;box-shadow:0 .5vh #130c2280}
-#partyRound #countdown::after{content:"";position:absolute;inset:auto auto 0 0;height:.6vh;width:var(--time);background:#17bd93}
+#partyRound #countdown{position:absolute;pointer-events:none;right:3vw;top:2.4vh;min-width:13vh;padding:.2vh 1.7vh .7vh;border-radius:2vh;overflow:hidden;background:#fff0d3;color:#301331;font:4.4vh Lilita;box-shadow:0 .5vh #130c2280}
 #partyRound #countdown.urgent{background:#a61636;color:white;outline:.35vh solid #fff0d3}
-#partyRound #countdown.urgent::after{background:#ffda51}
 #partyRound #extend{background:#8cebd7}
 #partyRound.dense[data-phase=result] article>small{font-size:min(2.5vh,1.35vw)}
 
