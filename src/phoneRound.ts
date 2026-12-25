@@ -102,15 +102,18 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
     const order=step.choices ?? view.seats.map(p=>p.number)
     for (const [index,id] of order.entries()) {
       const seat=view.seats.find(p=>p.number===id)
-      if(!seat)continue
-      if (seat.number === view.mine || step.choices && !step.choices.includes(seat.number)) continue
+      if(!seat || seat.number===view.mine)continue
       const vote = document.createElement('button')
       vote.type = 'button'
       vote.dataset.vote = String(seat.number)
-      vote.textContent = game.round?.anonymousVote?'Edition '+(index+1):'#'+seat.number+' '+seat.name
-      const character = document.createElement('small')
-      character.textContent = game.cast[seat.i].name
-      if(!game.round?.anonymousVote)vote.append(character)
+      const label=game.round?.anonymousLabel
+      if(label) vote.textContent=label+' '+(index+1)
+      else {
+        vote.textContent='#'+seat.number+' '+seat.name
+        const character=document.createElement('small')
+        character.textContent=game.cast[seat.i].name
+        vote.append(character)
+      }
       vote.onclick = () => submit(seat.number)
       body.append(vote)
     }

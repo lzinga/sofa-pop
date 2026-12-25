@@ -24,6 +24,8 @@ export interface RoundRules {
   aloud?:{ write?:string; vote?:string }
   odd?:number
   oddLabel?:string
+  /** Override the default points per vote and winner bonus. Called only when votes exist. */
+  score?(seat:number,round:import('./RoundState').RoundState):number
   /** The verdict in a hidden-role game. votes counts the fingers pointed at the odd player. */
   outcome?:(name:string,caught:boolean,votes:number,players:number)=>string
 
@@ -53,8 +55,11 @@ export interface RoundDefinition {
   cleanup?():void
   timeout?(prompt:string,variant?:string):string
   timeoutMessage?:string
-  drafts?:boolean
-  anonymousVote?:boolean
+  validDraft?(value:string):boolean
+  /** Replaces player identities on both TV and phone until voting ends. */
+  anonymousLabel?:string
+  showLabel?:string
+  maxEncorePlayers?:number
   // Render once per phone, provide submission, optional cleanup on transition.
   // Show the question and the input only. How-to text belongs in brief and coach.
   compose(root:HTMLElement, prompt:string, submit:(entry:string)=>void, variant?:string, draft?:(entry:string)=>void): void | (()=>void)

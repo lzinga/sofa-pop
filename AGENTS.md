@@ -24,10 +24,11 @@ Rules (once per lobby visit), brief, write, reveal, vote, result, and final scor
 - Style #countdown in the game’s round.css. The TV supplies the time text, --time (percentage left), .urgent and [data-paused]. For custom artwork that needs code, implement renderTimer(root, {seconds, duration, paused}) in the game’s round.ts. Use the TV clock without starting another timer.
 - The longest-seated phone that is online is the host. `core/net/room.ts` hands the role over after ten seconds offline. `src/hostBar.ts` mirrors the TV controls, which are tucked into the top-left menu during rounds. Ending the room, choosing another game and freeing seats stay on the TV.
 - `core/Absence.ts` decides who is missing and when "Go without ..." appears. Nobody is skipped automatically. The TV waits only for phones it needs right now. A match may start while a phone in the lobby is offline, as long as enough others are online.
-- `core/Announcer.ts` picks spoken lines from `src/audio/announcer.json`. Only the TV loads them, and a missing clip is simply silent.
+- `core/Announcer.ts` picks spoken lines from each game’s `audio/announcer.json` and the shared `src/audio/announcer.json`. Put each MP3 in its corresponding `audio/ui/` folder. Only the TV loads them, and a missing clip is simply silent.
 
 ## Where to work
 
+- Put each game's labels, entry and draft validation, scoring exceptions, and presentation in its folder. The default scoring gives one point per vote plus a winner bonus. RoundRules.score can replace it. Rounds without votes always give zero. Set anonymousLabel to hide author names on both screens through voting. Customize game styles in phone.css and round.css, scoped by data-game.
 - Keep the engine reusable. Shared TV flow lives in `core/LobbyScene.ts`, `core/Guide.ts`, `core/RoundState.ts` and `core/RoundScreen.ts`. The round contract is in `core/round.ts`. The phone shell lives in `src/phone.ts` and `src/phoneRound.ts`.
 - Keep game rules, prompts, character art and sounds inside each game folder. Read `game.json`, `game.ts`, `scenes.ts` and `round.ts` together. Front Page Faces and Noise Complaint share `src/quickGame.ts`. Use stable character IDs. Change individual sprites and let the build pack the sheets.
 - Run `npm run register` after game registration changes. It writes `src/catalog.ts`, `src/scenes.ts` and `src/tracks.ts`. Keep Phaser and Tone out of phone imports.

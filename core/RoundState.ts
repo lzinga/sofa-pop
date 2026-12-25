@@ -153,7 +153,7 @@ export class RoundState {
   }
   act(seat:number, action:unknown, value:unknown) {
     const crew=this.phase==='write'?this.players:this.seated
-    const draft=this.phase==='write' && this.game.drafts && action==='draft:'+this.id
+    const draft=this.phase==='write' && action==='draft:'+this.id
     if (!crew.some(p=>p.number===seat) || !draft && action!==this.phase+':'+this.id)
       return 'That step has ended.'
     if (this.held) return 'Look at the TV!'
@@ -161,7 +161,7 @@ export class RoundState {
     if (this.progress.has(seat)) return 'Already received.'
     if (draft) {
       // Even an incomplete sequence supersedes the previous draft.
-      if(typeof value!=='string' || !/^[0-9]{0,4}$/.test(value)) return 'Please check your choice.'
+      if(typeof value!=='string' || value.length>65536 || !this.game.validDraft?.(value)) return 'Please check your choice.'
       this.drafts.set(seat,value)
       return
     }
@@ -184,15 +184,17 @@ export class RoundState {
     const points=this.points().get(seat) ?? 0
     return this.final && !this.podium ? {points,final:false} : {points,total:row.total,place:row.place,final:this.final}
   }
-  /** Hidden-role games reward sharp eyes and a clean getaway. Others pay a point per vote plus one for the top card. */
   points() {
-    const odd=this.rules.odd
     const high=Math.max(...this.players.map(p=>this.count(p.number)))
-    // Somebody without a card can still spot the odd one out.
+    // Returning players can vote even if they have no entry.
     const scoring=this.seated.filter(p=>this.players.includes(p) || this.votes.has(p.number))
-    return new Map(scoring.map(({number:n}):[number,number]=>[n,!this.votes.size?0:odd
-      ? n===odd ? (this.caught?0:3) : (this.votes.get(n)===odd?2:0)
-      : this.count(n)+Number(high>0 && this.count(n)===high)]))
+    const points=new Map<number,number>()
+    for(const {number} of scoring){
+      const votes=this.count(number)
+      const score=this.votes.size ? this.rules.score?.(number,this) ?? votes+Number(votes===high) : 0
+      points.set(number,score)
+    }
+    return points
   }
   count(seat:number) {return [...this.votes.values()].filter(v=>v===seat).length}
   name(n:number) {return '#'+n+' '+this.seated.find(p=>p.number===n)!.name}

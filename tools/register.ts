@@ -11,6 +11,8 @@ const catalog = ["import type { GameCard, LobbyGame } from '../core/game'"]
 const tv: string[] = []
 const tracks = ["import { shelfMusic } from './audio/music'"]
 const cards:string[] = [], active:string[] = [], modules:string[] = [], songs:string[] = []
+const voices = ["import shared from './audio/announcer.json'"]
+const packs = ["  src: shared"]
 const reserved = new Set(['home','shelf','loading','constructor'])
 for (const [i,id] of ids.entries()) {
   const gameDir = path.join(dir,id)
@@ -42,6 +44,10 @@ for (const [i,id] of ids.entries()) {
   active.push(name)
   tv.push("import { tv as "+name+" } from '"+base+"/scenes'")
   modules.push(name)
+  if (fs.existsSync(path.join(gameDir,'audio/announcer.json'))) {
+    voices.push("import "+name+" from '"+base+"/audio/announcer.json'")
+    packs.push("  'games/"+id+"': "+name)
+  }
   if (fs.existsSync(path.join(gameDir,'audio/music.ts'))) {
     tracks.push("import { music as "+name+" } from '"+base+"/audio/music'")
     songs.push('...'+name)
@@ -56,3 +62,4 @@ write('catalog',[...catalog,'','export const games: LobbyGame[] = ['+active.join
   'export const shelf: GameCard[] = ['+cards.join(', ')+']'])
 write('tracks',[...tracks,'','export const tracks = ['+['shelfMusic',...songs].join(', ')+']'])
 write('scenes',[...tv,'','export const titles = ['+modules.join(', ')+']'])
+write('recordings',[...voices,'','export const voicePacks = {',packs.join(',\n'),'}'])

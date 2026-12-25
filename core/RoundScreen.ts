@@ -26,7 +26,7 @@ export interface RoundSound {
 // Seconds the TV waits before it moves on by itself. Input deadlines are owned by RoundState.
 const pace={
   read:(lines:string[])=>Math.max(6,Math.ceil(3+lines.join(' ').split(/\s+/).length/3)),
-  allIn:2, voted:2, deal:1.5, settle:3, suspense:3, unmask:3,
+  allIn:2, voted:2, deal:1.5, settle:3, suspense:3,
   result:6,
   recap:8,    // the longest a brief may take right after the rules
   rules:10,   // the rules count as read after this long
@@ -84,7 +84,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     cards.splice(0).forEach(card=>card.stop())
     cleanups.splice(0).forEach(clean=>clean())
     root?.replaceChildren()
-    root?.style.removeProperty('--unmask')
+    root?.removeAttribute('data-skipped')
   }
   function close(){
     if(!root) return
@@ -269,7 +269,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     } else if(r.held){
       sound.voice?.stop()
       // A host in a hurry skips the rest of a staged reveal too.
-      if(left && phase==='result') root.style.setProperty('--unmask','0s')
+      if(left && phase==='result') root.dataset.skipped=''
       r.held=false
     } else if(r.phase==='result') return r.final && phase!=='final'?scores(r):start()
     else {
@@ -401,7 +401,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       card.dataset.seat=String(p.number)
       card.dataset.position=String(order+1)
       const actor=element('header',card)
-      if(r.game.anonymousVote && r.phase==='vote')element('b',actor,'Edition '+(order+1))
+      if(r.game.anonymousLabel && r.phase==='vote')element('b',actor,r.game.anonymousLabel+' '+(order+1))
       else {
         actor.append(portrait(game,p.i))
         element('b',actor,r.name(p.number))
@@ -499,20 +499,21 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       cleanups.push(()=>quiet(false))
       if(r.votes.size)say('votes-in',{delay:.1,within:pace.suspense})
     }
-    beat(r.rules.odd?pace.unmask:pace.suspense)
+    beat(pace.suspense)
   }
   function outcome(r:RoundState){
     const title=root!.querySelector<HTMLElement>('[data-title]')!
     title.textContent=r.result()
     title.id='result'
     const high=Math.max(...r.players.map(p=>r.count(p.number)))
+    const points=r.points()
     for(const {number:seat} of r.players){
       const card=root!.querySelector('[data-seat="'+seat+'"]')!
       const [tally,score]=card.querySelectorAll(':scope > small')
       const votes=r.count(seat), odd=seat===r.rules.odd
-      tally.textContent=(r.timedOut.has(seat)?'Auto • ':'')+(odd?(r.rules.oddLabel ?? 'Odd cat')+' • ':'')+votes+(votes===1?' vote':' votes')
+      tally.textContent=(r.timedOut.has(seat)?'Auto • ':'')+(odd?(r.rules.oddLabel ?? 'Odd player')+' • ':'')+votes+(votes===1?' vote':' votes')
       const row=r.standings?.find(s=>s.seat===seat)
-      if(row) score.textContent='+'+r.points().get(seat)+'  •  '+row.total+' total'
+      if(row) score.textContent='+'+points.get(seat)+'  •  '+row.total+' total'
       if(high && (r.rules.odd?odd:votes===high))card.className='winner'
     }
   }
@@ -527,8 +528,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     const cheer=()=>{if(r.ending) say(r.ending,{delay:.2,fresh:6})}
     // A single winner takes a bow if there is time for the full performance.
     const high=Math.max(...r.players.map(p=>r.count(p.number)))
-    // Neither does a story after a long show at a full table.
-    const bows=!high || r.rules.odd || r.game.loud && r.players.length>6?[]:cards.filter(card=>card.show && r.count(card.seat)===high)
+    const bows=!high || r.rules.odd || r.players.length>(r.game.maxEncorePlayers ?? Infinity)?[]:cards.filter(card=>card.show && r.count(card.seat)===high)
     if(bows.length!==1){cheer();return}
     // The encore shares the six-second result window.
     if(!r.game.loud) cheer()
@@ -582,7 +582,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     if(phase==='result') return r.held && !r.rules.odd?'\u00a0':
       r.rules.odd && !r.rules.outcome?'The odd player escapes a tie.':r.rules.reveal
     if(r.held && r.duel && !turn) return 'Only two in this one, so both share the win!'
-    if(r.held) return turn?(r.game.loud?'Now playing: ':'Front page ')+turn+' of '+r.players.length:'Look up here first. Voting opens in a moment!'
+    if(r.held) return turn?(r.game.showLabel ?? 'Entry')+' '+turn+' of '+r.players.length:'Look up here first. Voting opens in a moment!'
     if(ready && phase==='vote' && r.abstained.size)return 'Time’s up! Counting submitted votes…'
     if(ready && phase==='write' && r.timedOut.size)return 'Time’s up! Here come the entries…'
     if(ready) return phase==='write'?'Everyone’s in! Eyes up here…':'All votes are in! Drumroll, please…'

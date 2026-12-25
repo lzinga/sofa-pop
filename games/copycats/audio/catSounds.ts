@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import path from 'node:path'
 
 // A low purr, a pair of chirps, and a rising questioning trill.
 const rate=24000
@@ -30,7 +31,7 @@ function entrance(name:string, notes:[number,number,number,number,number][]) {
   data.write('data',36)
   data.writeUInt32LE(data.length-44,40)
   samples.forEach((v,i)=>data.writeInt16LE(Math.round(11300*v),44+2*i))
-  fs.writeFileSync('games/copycats/audio/joins/'+name+'.wav',data)
+  fs.writeFileSync(path.join(__dirname,'joins',name+'.wav'),data)
 }
 entrance('lucky',[[0,.58,214,314,181]])
 entrance('frisky',[[0,.19,440,718,610],[.23,.28,508,841,438]])

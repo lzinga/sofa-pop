@@ -2,12 +2,11 @@ import { buttons } from './audio/buttons'
 import { effects } from './audio/round'
 import type { Feedback, ButtonSounds, RoundEffect, RoundSounds } from '../core/feedback'
 import { Mixer, type MusicState, type Track } from '../core/audio'
-import { shelf } from './catalog'
 import type { Character, LobbyGame } from '../core/game'
 import { PartyScene, preferences, gold } from '../core/PartyScene'
 import { shelfMusic } from './audio/music'
 import { Announcer, type Playing } from '../core/Announcer'
-import recordings from './audio/announcer.json'
+import { voicePacks } from './recordings'
 
 const player = new Mixer()
 let volume = 0.7, muted = false, voiced = true
@@ -21,11 +20,14 @@ try {
 player.mix(muted,volume)
 
 /** The host's voice. Clips are fetched one by one when they are needed, and only on the TV. */
+const recordings = Object.entries(voicePacks).flatMap(([folder,lines]) =>
+  lines.map(line=>({...line,file:folder+'/audio/ui/'+line.id+'.mp3'})))
 export const announcer = new Announcer(recordings,{
   async load(id) {
     if (muted || volume <= 0) return
-    const game = shelf.find(card => id.startsWith(card.id+'-'))
-    const play = await player.line((game ? 'games/'+game.id : 'src')+'/audio/ui/'+id+'.mp3')
+    const clip = recordings.find(line=>line.id===id)
+    if (!clip) return
+    const play = await player.line(clip.file)
     return play && (() => {
       const {over,stop} = play()
       // The page says who is talking, for tests and for styles.

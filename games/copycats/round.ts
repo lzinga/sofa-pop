@@ -50,6 +50,10 @@ export const round: RoundDefinition = {
     if(Math.random()<.5) pair.reverse()
     const odd=players[Math.floor(Math.random()*players.length)]
     return { title, variant, seconds:{text:30,drawing:60,snack:20,meter:15}[variant], odd, oddLabel:'Copycat',
+      score(seat,round){
+        if(seat===odd)return round.caught?0:3
+        return round.votes.get(seat)===odd?2:0
+      },
       prompt:seat=>pair[Number(seat===odd)],
       brief:n>challenges.length?['😼 New secret questions. One cat got a different one!',words[variant].coach]:words[variant].brief,
       recap:['😼 Everybody types a short answer. Even the odd cat doesn’t know who they are!'],

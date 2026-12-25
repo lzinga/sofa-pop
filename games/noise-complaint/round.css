@@ -8,31 +8,32 @@
   linear-gradient(170deg,#5537a3,#210e35)}
 /* A story reads from top to bottom, one full sound name per beat. */
 #partyRound[data-game=noise-complaint] .story{display:grid;gap:.7vh;margin-bottom:1.2vh;overflow-wrap:normal;counter-reset:beat}
-#partyRound .story>span{counter-increment:beat;display:flex;align-items:center;gap:.5vw;min-width:0;min-height:6.3vh;padding:.2vh .6vw;background:#31162f12;border:.35vh solid transparent;border-radius:1.4vh;font:2.7vh/1.05 Lilita;text-align:left}
-#partyRound .story span span{flex:1;min-width:0}
-#partyRound .story i{width:5vh;flex-shrink:0;font-style:normal;font-size:3.8vh;line-height:1;text-align:center}
-#partyRound .story>.on{background:var(--accent);border-color:#31162f}
-#partyRound .hush>span{justify-content:center}
-#partyRound .hush>span>*{display:none}
-#partyRound .hush>span::before{content:"?";opacity:.4}
+#partyRound:where([data-game=noise-complaint]) .story>span{counter-increment:beat;display:flex;align-items:center;gap:.5vw;min-width:0;min-height:6.3vh;padding:.2vh .6vw;background:#31162f12;border:.35vh solid transparent;border-radius:1.4vh;font:2.7vh/1.05 Lilita;text-align:left}
+#partyRound:where([data-game=noise-complaint]) .story span span{flex:1;min-width:0}
+#partyRound:where([data-game=noise-complaint]) .story i{width:5vh;flex-shrink:0;font-style:normal;font-size:3.8vh;line-height:1;text-align:center}
+#partyRound:where([data-game=noise-complaint]) .story>.on{background:var(--accent);border-color:#31162f}
+#partyRound:where([data-game=noise-complaint]) .hush>span{justify-content:center}
+#partyRound:where([data-game=noise-complaint]) .hush>span>*{display:none}
+#partyRound:where([data-game=noise-complaint]) .hush>span::before{content:"?";opacity:.4}
 #partyRound[data-game=noise-complaint] article{transition:box-shadow .2s}
+#partyRound[data-game=noise-complaint] .playing button:disabled{opacity:1}
 #partyRound[data-game=noise-complaint] article.playing{box-shadow:0 0 0 .6vh var(--accent),0 0 1.2vh var(--accent)}
 #partyRound[data-game=noise-complaint] [data-play]{width:100%;margin:0;padding-inline:.4vw;white-space:nowrap}
 /* The longest names stay on two lines, so four or five tall cards still fit. */
 #partyRound[data-game=noise-complaint]:is([data-phase=vote],[data-phase=result]):not(.dense) article b{font-size:2.8vh}
 #partyRound.dense[data-game=noise-complaint] .story{gap:.25vh;margin-bottom:.5vh}
-#partyRound.dense .story>span{gap:.3vw;min-height:3.1vh;padding:0 .3vw;border-width:.2vh;border-radius:.8vh;font-size:2.1vh;line-height:1;white-space:nowrap}
-#partyRound.dense .story i{width:2.8vh;font-size:2.2vh}
+#partyRound:where([data-game=noise-complaint]).dense .story>span{gap:.3vw;min-height:3.1vh;padding:0 .3vw;border-width:.2vh;border-radius:.8vh;font-size:2.1vh;line-height:1;white-space:nowrap}
+#partyRound:where([data-game=noise-complaint]).dense .story i{width:2.8vh;font-size:2.2vh}
 #partyRound.dense[data-game=noise-complaint] main{gap:1.2vh;padding-block:.5vh 1vh}
 #partyRound.dense[data-game=noise-complaint] article{gap:.3vh;padding:.7vh}
 #partyRound.dense[data-game=noise-complaint] [data-play]{font-size:2.2vh;padding-block:.1vh;box-shadow:none}
 #partyRound.dense[data-game=noise-complaint] article small{font-size:2.1vh;line-height:1.05}
 
 /* The show: one story fills the TV before voting opens. */
-#partyRound.showing main{display:none}
-#partyRound.showing h1{font-size:3.4vh;opacity:.8}
+#partyRound:where([data-game=noise-complaint]).showing main{display:none}
+#partyRound:where([data-game=noise-complaint]).showing h1{font-size:3.4vh;opacity:.8}
 /* An encore keeps the winner's name in lights. */
-#partyRound.showing[data-phase=result] h1{font-size:5.6vh;opacity:1}
+#partyRound:where([data-game=noise-complaint]).showing[data-phase=result] h1{font-size:5.6vh;opacity:1}
 /* The prompt is the star: a big sign before and during writing, and over every story. The vote question repeats it. */
 #partyRound[data-game=noise-complaint]:is([data-phase=brief],[data-phase=write]) h1,#partyRound[data-game=noise-complaint][data-phase=vote]>div:not(#countdown){
   padding:1.4vh 3vw;color:#31162f;background:#fff0d3;border:.6vh solid var(--accent);border-radius:3vh;box-shadow:0 .65vh #170e20;font:6.4vh/1.05 Lilita;text-wrap:balance}
@@ -41,27 +42,27 @@
 #partyRound[data-game=noise-complaint] h1{text-wrap:balance}
 #partyRound[data-game=noise-complaint][data-phase=vote]:not(.showing) .asked+div{display:none}
 #partyRound.dense[data-game=noise-complaint][data-phase=vote]:not(.showing)>div:not(#countdown){font-size:4vh;padding-block:.3vh}
-#partyRound .stage{width:100%;display:grid;gap:3vh;padding:1vh 0 2vh}
-#partyRound .stage header{display:flex;align-items:center;justify-content:center;gap:1.2vw;font:4.4vh/1.1 Lilita}
-#partyRound .stage header b{font-weight:400;color:var(--accent)}
-#partyRound .stage .portrait{width:15vh}
-#partyRound .line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6vw}
-#partyRound .line>span{display:grid;align-content:center;justify-items:center;gap:1.4vh;height:37vh;padding:1.2vh .8vw;color:#31162f;background:#fff0d3;border:.7vh solid #fff0;border-radius:3vh;box-shadow:0 .65vh #170e20;font:4.6vh/1.05 Lilita}
-#partyRound .line i{font-style:normal;font-size:15vh;line-height:1.1}
-#partyRound .line>.on{background:var(--accent);border-color:#fff}
-#partyRound .line>.soon{color:#fff0d3;background:#00000047;box-shadow:none}
-#partyRound .line>.soon>*{display:none}
-#partyRound .line>.soon::before{content:"?";font-size:11vh;opacity:.45}
+#partyRound:where([data-game=noise-complaint]) .stage{width:100%;display:grid;gap:3vh;padding:1vh 0 2vh}
+#partyRound:where([data-game=noise-complaint]) .stage header{display:flex;align-items:center;justify-content:center;gap:1.2vw;font:4.4vh/1.1 Lilita}
+#partyRound:where([data-game=noise-complaint]) .stage header b{font-weight:400;color:var(--accent)}
+#partyRound:where([data-game=noise-complaint]) .stage .portrait{width:15vh}
+#partyRound:where([data-game=noise-complaint]) .line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6vw}
+#partyRound:where([data-game=noise-complaint]) .line>span{display:grid;align-content:center;justify-items:center;gap:1.4vh;height:37vh;padding:1.2vh .8vw;color:#31162f;background:#fff0d3;border:.7vh solid #fff0;border-radius:3vh;box-shadow:0 .65vh #170e20;font:4.6vh/1.05 Lilita}
+#partyRound:where([data-game=noise-complaint]) .line i{font-style:normal;font-size:15vh;line-height:1.1}
+#partyRound:where([data-game=noise-complaint]) .line>.on{background:var(--accent);border-color:#fff}
+#partyRound:where([data-game=noise-complaint]) .line>.soon{color:#fff0d3;background:#00000047;box-shadow:none}
+#partyRound:where([data-game=noise-complaint]) .line>.soon>*{display:none}
+#partyRound:where([data-game=noise-complaint]) .line>.soon::before{content:"?";font-size:11vh;opacity:.45}
 @media(prefers-reduced-motion:no-preference){
-  #partyRound.motion .line>.on{animation:noisePop .35s ease-out}
+  #partyRound:where([data-game=noise-complaint]).motion .line>.on{animation:noisePop .35s ease-out}
   /* The held breath: once the third sound has had its beat, the last question mark wobbles for the 700 ms in player.ts. */
-  #partyRound.motion .line>.on+.soon:last-child{animation:noiseWobble .7s 1s ease-in-out}
+  #partyRound:where([data-game=noise-complaint]).motion .line>.on+.soon:last-child{animation:noiseWobble .7s 1s ease-in-out}
   @keyframes noiseWobble{15%,45%,75%{transform:rotate(-3deg) scale(1.03)}30%,60%,90%{transform:rotate(3deg) scale(1.05)}}
-  #partyRound.motion .line>.on i{animation:noiseHop .5s .1s ease-out}
-  #partyRound.motion .stage header{animation:noiseIn .35s ease-out}
+  #partyRound:where([data-game=noise-complaint]).motion .line>.on i{animation:noiseHop .5s .1s ease-out}
+  #partyRound:where([data-game=noise-complaint]).motion .stage header{animation:noiseIn .35s ease-out}
   @keyframes noisePop{from{transform:scale(.8) rotate(-3deg)}60%{transform:scale(1.07) rotate(1deg)}}
   @keyframes noiseIn{from{opacity:0;transform:translateY(-2vh)}}
-  #partyRound.motion .story>.on i{animation:noiseHop .5s ease-out}
+  #partyRound:where([data-game=noise-complaint]).motion .story>.on i{animation:noiseHop .5s ease-out}
   #partyRound.motion[data-game=noise-complaint] .playing .portrait{animation:noiseSing 1s ease-in-out infinite;transform-origin:50% 90%}
   @keyframes noiseHop{30%{transform:scale(1.35) rotate(-9deg)}65%{transform:scale(.95) rotate(5deg)}}
   @keyframes noiseSing{0%,50%,100%{transform:none}15%{transform:scale(1.14,.92)}30%{transform:scale(.93,1.12) rotate(-4deg)}}

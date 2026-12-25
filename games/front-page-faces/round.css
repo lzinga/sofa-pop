@@ -21,26 +21,26 @@
 #partyRound[data-game=front-page-faces]:not(.dense):is([data-phase=vote],[data-phase=result]) article b{
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2
 }
-#partyRound .frontPage{
+#partyRound:where([data-game=front-page-faces]) .frontPage{
   margin:0;padding:.8vh;background:var(--paper);color:var(--print);display:grid;gap:.6vh;justify-items:center;
   grid-template-columns:minmax(0,1fr);box-shadow:.3vh .4vh #31162f55;outline:1px solid #31162f55
 }
-#partyRound .masthead{
+#partyRound:where([data-game=front-page-faces]) .masthead{
   width:100%;font:900 min(3.2vh,calc(12vh/var(--cols)))/1.1 "Old English Text MT","UnifrakturCook",Georgia,serif;
   border-bottom:.5vh double var(--print);padding-bottom:.3vh;white-space:nowrap
 }
-#partyRound .photo{
+#partyRound:where([data-game=front-page-faces]) .photo{
   --size:min(44vh,calc(141vh/var(--cols)));width:var(--size);height:var(--size);position:relative;
   display:grid;place-items:center;border:.35vh solid var(--print);background:#ffd66b;overflow:hidden
 }
-#partyRound .photo img{display:block;width:100%;height:100%;object-fit:cover}
-#partyRound .face{font-size:calc(var(--size)*.7);line-height:1}
-#partyRound .caption{font:italic 700 2.7vh/1.1 Georgia,serif;overflow-wrap:anywhere;max-width:100%}
-#partyRound .caption.long{font-size:2.3vh}
-#partyRound .caption:empty{display:none}
+#partyRound:where([data-game=front-page-faces]) .photo img{display:block;width:100%;height:100%;object-fit:cover}
+#partyRound:where([data-game=front-page-faces]) .face{font-size:calc(var(--size)*.7);line-height:1}
+#partyRound:where([data-game=front-page-faces]) .caption{font:italic 700 2.7vh/1.1 Georgia,serif;overflow-wrap:anywhere;max-width:100%}
+#partyRound:where([data-game=front-page-faces]) .caption.long{font-size:2.3vh}
+#partyRound:where([data-game=front-page-faces]) .caption:empty{display:none}
 #partyRound[data-game=front-page-faces][data-phase=result] .photo{--size:min(38vh,calc(138vh/var(--cols)))}
 #partyRound[data-game=front-page-faces] article.winner{outline:.6vh solid #fff0d3}
-#partyRound :is(.winner,.extra) .photo::after{
+#partyRound:where([data-game=front-page-faces]) :is(.winner,.extra) .photo::after{
   content:"EXTRA!";position:absolute;right:0;bottom:0;background:#d81f4c;color:#fff;
   font:max(1.9vh,calc(var(--size)*.12))/1.2 Lilita;padding:.2vh .8vh
 }
@@ -50,44 +50,44 @@
 #partyRound.dense[data-game=front-page-faces]:is([data-phase=vote],[data-phase=result]) article b{font-size:2.6vh}
 #partyRound.dense[data-game=front-page-faces]:is([data-phase=vote],[data-phase=result]) .portrait{width:3.6vh}
 #partyRound.dense[data-game=front-page-faces]:is([data-phase=vote],[data-phase=result]) h1{font-size:4vh}
-#partyRound.dense article .frontPage{padding:.5vh;gap:.3vh;grid-template-rows:auto 5vh}
-#partyRound.dense article .masthead{display:none}
-#partyRound.dense article .photo{--size:18.4vh}
-#partyRound.dense[data-phase=result] article .photo{--size:16.6vh}
-#partyRound.dense article .caption{font-size:2.3vh;line-height:1.05;align-self:center}
-#partyRound.dense article .caption.long{font-size:2vh}
+#partyRound:where([data-game=front-page-faces]).dense article .frontPage{padding:.5vh;gap:.3vh;grid-template-rows:auto 5vh}
+#partyRound:where([data-game=front-page-faces]).dense article .masthead{display:none}
+#partyRound:where([data-game=front-page-faces]).dense article .photo{--size:18.4vh}
+#partyRound:where([data-game=front-page-faces]).dense[data-phase=result] article .photo{--size:16.6vh}
+#partyRound:where([data-game=front-page-faces]).dense article .caption{font-size:2.3vh;line-height:1.05;align-self:center}
+#partyRound:where([data-game=front-page-faces]).dense article .caption.long{font-size:2vh}
 #partyRound.dense[data-game=front-page-faces][data-phase=result] article{grid-template-columns:repeat(2,minmax(0,1fr))}
 #partyRound.dense[data-game=front-page-faces][data-phase=result] article>:is(header,div){grid-column:1/-1}
 #partyRound.dense[data-game=front-page-faces][data-phase=result] article small{font-size:2.1vh;white-space:nowrap}
 
 /* Rolled-up papers wait on the doorstep. One after another opens in the middle of the TV. */
-#partyRound .rolled{position:relative}
-#partyRound .rolled .frontPage{visibility:hidden}
-#partyRound .rolled::after{content:"🗞️";position:absolute;inset:18% 0 0;display:grid;place-items:center;font-size:min(16vh,calc(60vh/var(--cols)))}
-#partyRound .doorstep{position:absolute;z-index:4;inset:0;--cols:1;display:grid;place-items:center;background:#21082af0}
+#partyRound:where([data-game=front-page-faces]) .rolled{position:relative}
+#partyRound:where([data-game=front-page-faces]) .rolled .frontPage{visibility:hidden}
+#partyRound:where([data-game=front-page-faces]) .rolled::after{content:"🗞️";position:absolute;inset:18% 0 0;display:grid;place-items:center;font-size:min(16vh,calc(60vh/var(--cols)))}
+#partyRound:where([data-game=front-page-faces]) .doorstep{position:absolute;z-index:4;inset:0;--cols:1;display:grid;place-items:center;background:#21082af0}
 
-#partyRound .doorstep .frontPage{padding:1.2vh 2.4vh;gap:.8vh;box-shadow:0 2vh 6vh #0009;width:min-content;min-width:64vh}
-#partyRound .doorstep .masthead{font-size:5vh}
-#partyRound .doorstep .smallPrint{font:italic 700 2.6vh/1.1 Georgia,"Times New Roman",serif}
-#partyRound .doorstep .headline{font:900 3.6vh/1.05 Georgia,"Times New Roman",serif;max-width:64vh;text-wrap:balance}
-#partyRound .doorstep .photo{--size:51vh!important}
-#partyRound .doorstep .caption{font-size:3.6vh;max-width:64vh}
+#partyRound:where([data-game=front-page-faces]) .doorstep .frontPage{padding:1.2vh 2.4vh;gap:.8vh;box-shadow:0 2vh 6vh #0009;width:min-content;min-width:64vh}
+#partyRound:where([data-game=front-page-faces]) .doorstep .masthead{font-size:5vh}
+#partyRound:where([data-game=front-page-faces]) .doorstep .smallPrint{font:italic 700 2.6vh/1.1 Georgia,"Times New Roman",serif}
+#partyRound:where([data-game=front-page-faces]) .doorstep .headline{font:900 3.6vh/1.05 Georgia,"Times New Roman",serif;max-width:64vh;text-wrap:balance}
+#partyRound:where([data-game=front-page-faces]) .doorstep .photo{--size:51vh!important}
+#partyRound:where([data-game=front-page-faces]) .doorstep .caption{font-size:3.6vh;max-width:64vh}
 /* The old face hangs beside the photo, so it never covers the new one. */
-#partyRound .doorstep .before{position:absolute;left:-13vh;top:22vh;padding:1vh 1vh .5vh;background:#fff;box-shadow:0 .8vh 2vh #0008;transform:rotate(-7deg);font:2.8vh/1.2 Lilita}
-#partyRound .doorstep .before img{display:block;width:20vh;height:20vh}
-#partyRound .doorstep .before span{display:block}
-#partyRound .doorstep .byline{font:3.6vh/1.1 Lilita;overflow-wrap:anywhere}
+#partyRound:where([data-game=front-page-faces]) .doorstep .before{position:absolute;left:-13vh;top:22vh;padding:1vh 1vh .5vh;background:#fff;box-shadow:0 .8vh 2vh #0008;transform:rotate(-7deg);font:2.8vh/1.2 Lilita}
+#partyRound:where([data-game=front-page-faces]) .doorstep .before img{display:block;width:20vh;height:20vh}
+#partyRound:where([data-game=front-page-faces]) .doorstep .before span{display:block}
+#partyRound:where([data-game=front-page-faces]) .doorstep .byline{font:3.6vh/1.1 Lilita;overflow-wrap:anywhere}
 
 /* Stays small while it turns, so a card never leaves the grid. */
 @keyframes toss{0%{opacity:0;transform:translateY(-30vh) rotate(-200deg) scale(.2)}70%{opacity:1;transform:rotate(7deg) scale(.8)}100%{transform:none}}
 @keyframes doorstepIn{from{opacity:0}}
 @keyframes thud{0%{transform:translateY(-70vh) rotate(-24deg) scale(1.25)}60%{transform:rotate(3deg) scale(1.02)}74%{transform:rotate(-2deg) scale(.97)}100%{transform:rotate(-1deg)}}
 @keyframes flashbulb{0%,100%{filter:none}8%,40%{filter:brightness(1.7)}24%{filter:none}}
-#partyRound .doorstep .frontPage{transform:rotate(-1deg)}
+#partyRound:where([data-game=front-page-faces]) .doorstep .frontPage{transform:rotate(-1deg)}
 @media(prefers-reduced-motion:no-preference){
   #partyRound.motion[data-game=front-page-faces][data-phase=vote] article{animation:toss .5s ease-out backwards}
-  #partyRound.motion .doorstep{animation:doorstepIn .2s}
-  #partyRound.motion .doorstep .frontPage{animation:thud .55s ease-out}
+  #partyRound:where([data-game=front-page-faces]).motion .doorstep{animation:doorstepIn .2s}
+  #partyRound:where([data-game=front-page-faces]).motion .doorstep .frontPage{animation:thud .55s ease-out}
   #partyRound.motion[data-game=front-page-faces][data-phase=result] article.winner .frontPage{animation:flashbulb 1s ease-out}
 }
 

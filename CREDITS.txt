@@ -9,7 +9,7 @@ Tone.js licence included in licenses/tone.md.
 CatMeows 1.0.2, University of Milan, Luca Andrea Ludovico, Giorgio Presti, Simona Cannas, Monica Battini and Silvana Mattiello (2020).
 https://doi.org/10.5281/zenodo.4008297 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 Trimmed, faded and peak-normalized as join sounds in games/copycats/audio/joins/.
-The Lucky, Frisky and Pippin join sounds are synthesized by tools/catSounds.ts and do not come from this dataset.
+The Lucky, Frisky and Pippin join sounds are synthesized by games/copycats/audio/catSounds.ts and do not come from this dataset.
 Cut, pitch-shifted, modulated and level-matched versions of the join sounds are in games/copycats/audio/ui/sent-*.mp3.
 The Pepper join sound is also mixed into games/copycats/audio/ui/caught.mp3.
 These 14 recordings were listed for an earlier version of the cast. The present cast uses recorded sounds for

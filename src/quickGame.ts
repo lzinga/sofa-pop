@@ -28,7 +28,7 @@ export function quickScenes(game:LobbyGame, colors:[string,string], sound:QuickS
       this.button(800,419,468,'Play',()=>this.go(game.id+'-lobby','zoom'),parseInt(game.accent.slice(1),16),92,55,{icon:'play'})
       this.button(800,566,468,'How to play',()=>showGuide(this,game,undefined,undefined,announcer),undefined,92,48)
       this.button(800,710,468,'Back to shelf',()=>leave(this),undefined,92,48)
-      this.label(800,835,game.minPlayers+'–10 players   •   One phone each',32,light)
+      this.label(800,835,game.minPlayers+'–'+game.maxPlayers+' players   •   One phone each',32,light)
       this.back(()=>leave(this))
     }
   }

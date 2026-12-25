@@ -5,8 +5,8 @@ import test, { mock } from 'node:test'
 import { Announcer, rest, slug, type Line } from '../core/Announcer'
 import { RoundState } from '../core/RoundState'
 import type { Seat } from '../core/net/room'
-import { games, shelf } from '../src/catalog'
-import recordings from '../src/audio/announcer.json'
+import { games } from '../src/catalog'
+import { voicePacks } from '../src/recordings'
 
 const settle=async()=>{for(let i=0;i<12;i++) await Promise.resolve()}
 /** A pretend speaker and clock. Every clip lasts exactly as long as it says. */
@@ -184,9 +184,12 @@ test('every recorded clip is on disk, short, and reads a question the game reall
   asked('copycats',require('../games/copycats/prompts').challenges.flatMap((c:{questions:string[][]})=>c.questions.flat()))
   asked('front-page-faces',require('../games/front-page-faces/prompts').prompts)
   asked('noise-complaint',require('../games/noise-complaint/sounds').scenes)
-  for(const {id,seconds} of recordings) {
-    const game=shelf.find(g=>id.startsWith(g.id+'-'))
-    assert.ok(fs.existsSync(path.join(__dirname,'..',game?'games/'+game.id:'src','audio/ui',id+'.mp3')),id)
+  const ids=new Set<string>()
+  for(const [folder,lines] of Object.entries(voicePacks)) for(const {id,seconds} of lines) {
+    assert.ok(!ids.has(id),'duplicate recording '+id)
+    ids.add(id)
+    assert.ok(id.startsWith((folder==='src'?'shared':path.basename(folder))+'-'),id)
+    assert.ok(fs.existsSync(path.join(__dirname,'..',folder,'audio/ui',id+'.mp3')),id)
     assert.ok(seconds>.4 && seconds<7,id)
     if(id.includes('-prompt-')) assert.ok(spoken.has(id),id)
   }

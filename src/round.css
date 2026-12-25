@@ -15,13 +15,9 @@
 #partyRound button:focus-visible{outline:4px solid #1fcfbe}
 #partyRound article button{font-size:2.7vh;padding:.6vh 1vw}
 
-#partyRound[data-game=copycats]{background:radial-gradient(#0002 1px,transparent 2px) 0 0/8px 8px,linear-gradient(155deg,#008e88,#003c52)}
-#partyRound[data-game=front-page-faces]{background:repeating-linear-gradient(125deg,#fff0 0 16px,#ffffff04 16px 32px),linear-gradient(160deg,#692355,#331432)}
-#partyRound[data-game=noise-complaint]{background:radial-gradient(ellipse at top,#5537a3,#210e35)}
 #partyRound article header{display:flex;align-items:center;justify-content:center;gap:1vh;min-width:0}
 #partyRound .portrait{width:7vh;aspect-ratio:1;flex-shrink:0}
-#partyRound[data-phase=write] article header,#partyRound[data-game=copycats] article header{flex-direction:column}
-#partyRound[data-phase=write] .portrait,#partyRound[data-game=copycats] .portrait{width:16vh}
+#partyRound[data-phase=write] article header{flex-direction:column}
 #partyRound b{max-width:100%}
 #partyRound.dense{gap:1vh}
 #partyRound.dense h1{font-size:4.6vh}
@@ -30,7 +26,6 @@
 #partyRound.dense article header{flex-direction:row}
 #partyRound.dense article b{font-size:3vh}
 #partyRound.dense article>div{font-size:2.7vh}
-#partyRound.dense article>div>div[role=img],#partyRound.dense article>div>div:has(img){zoom:.75}
 #partyRound article{grid-template-columns:minmax(0,1fr)}
 
 /* Up to five cards have room for a long name on two lines. */
@@ -85,7 +80,6 @@
 #partyRound #brief p{margin:0;padding:2vh 3vw;font:4.9vh/1.15 Lilita;text-wrap:balance;background:#0000004d;border-radius:3vh}
 #partyRound #coach{margin:0;font:3.6vh/1.15 Lilita;color:#ffe9a8;text-wrap:balance;max-width:90vw}
 #partyRound #pause,#partyRound #mute{background:#d9cdf0}
-#partyRound .playing button:disabled{opacity:1}
 @keyframes briefIn{from{opacity:0;transform:translateY(3vh)}}
 @keyframes crownIn{from{opacity:0}}
 @media(prefers-reduced-motion:no-preference){

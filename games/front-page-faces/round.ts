@@ -127,7 +127,8 @@ function note(value?:string) {
 }
 
 export const round:RoundDefinition = {
-  anonymousVote:true,
+  anonymousLabel:'Edition',
+  showLabel:'Front page',
   timeoutMessage:'Time’s up! An emoji took your place. Your photo stayed private.',
   cleanup() {
     album.clear()
