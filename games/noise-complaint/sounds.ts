@@ -1,6 +1,6 @@
 /**
  * The whole noise library. To swap a clip, replace audio/ui/<id>.mp3. To add one, add a row and its mp3.
- * Any total from eight up works, and ids must be unique. Names hint at how the clip really sounds, in 24
+ * Keep at least 20 classics and 10 weird clips per kind. Use unique ids. Names hint at how the clip really sounds, in 24
  * characters or fewer with no word over eight letters, so they fit a phone pad.
  */
 export type Sound = { id:string; emoji:string; name:string; kind:'animal'|'people'|'thing'; weird?:boolean }
@@ -263,43 +263,39 @@ export function shuffle<T>(items:readonly T[]):T[] {
   return out
 }
 
-/** Deal everything once before anything comes back. After a reshuffle the last few items (rest) go to the bottom. */
+/** Deal everything once before anything comes back. Skip recently used items even across reshuffles. */
 export function deck<T>(items:readonly T[],rest = 1) {
   let left:T[] = [], recent:T[] = []
   return () => {
-    if (!left.length) left = [...shuffle(recent),...shuffle(items.filter(item => !recent.includes(item)))]
-    const next = left.pop()!
+    if (!left.length) left = shuffle(items)
+    const index = left.findIndex(item => !recent.includes(item))
+    const [next] = left.splice(Math.max(0,index),1)
     recent = [...recent,next].slice(-rest)
     return next
   }
 }
 
 const kinds = ['animal','people','thing'] as const
-// A round takes at most two from one deck, so resting eight keeps a four-round match free of repeats.
-const decks = kinds.map(kind => [false,true].map(weird => deck(sounds.filter(s => s.kind === kind && !!s.weird === weird),8)))
+// Ten players take at most ten weird and twenty classic sounds per kind in a round.
+const decks = kinds.map(kind => [false,true].map(weird => deck(sounds.filter(s => s.kind === kind && !!s.weird === weird),weird?10:20)))
 const skip = deck(kinds.map((_,i) => i))
-/** Eight sounds for a round: one weird and one classic of each kind, plus two more classics of different kinds. */
+/** Eight sounds per player: one weird and one classic of each kind, plus two more classics of different kinds. */
 export function dealPalette():Sound[] {
   const without = skip()
   return shuffle(decks.flatMap(([classic,weird],i) => i === without ? [weird(),classic()] : [weird(),classic(),classic()]))
 }
 
-/** The round's variant carries its palette, so the TV and every phone read an entry the same way. */
-export const packPalette = (palette:Sound[]) => palette.map(s => s.id).join('.')
-export function readPalette(variant=''):Sound[] {
-  const found = variant.split('.').map(id => sounds.find(s => s.id === id))
-  return found.length === paletteSize && found.every(s => s !== undefined) ? found : sounds.slice(0,paletteSize)
+/** The private prompt is also the TV's key to interpreting this seat's three pad indices. */
+export const packPrompt = (scene:string,palette:Sound[]) => scene+'\n'+palette.map(s=>s.id).join('.')
+const byId=new Map(sounds.map(s=>[s.id,s]))
+export function readPrompt(prompt='') {
+  const [scene,ids]=prompt.split('\n')
+  if(!scene || !ids)return
+  const palette=ids.split('.').map(id=>byId.get(id))
+  if(palette.length===paletteSize && palette.every(s=>s!==undefined) && new Set(palette).size===paletteSize)
+    return {scene,palette}
 }
 
-/** Private to one phone: the scene, then the pad number of the sound that player has to use. */
-export const packPrompt = (scene:string,slot:number) => scene+'\n'+slot
-export function readPrompt(prompt:string) {
-  const [,scene,slot] = /^(.+)\n([0-7])$/.exec(prompt) ?? []
-  return scene ? {scene,slot:Number(slot)} : undefined
-}
-
-/** Four pad numbers, one per beat, with the secret sound somewhere among them. */
 export function validStory(entry:unknown,prompt:string) {
-  const secret = readPrompt(prompt)
-  return typeof entry === 'string' && /^[0-7]{4}$/.test(entry) && !!secret && entry.includes(String(secret.slot))
+  return typeof entry==='string' && /^[0-7]{3}$/.test(entry) && new Set(entry).size===3 && !!readPrompt(prompt)
 }

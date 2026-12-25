@@ -103,10 +103,9 @@ test('one shuffle for the TV and every phone, absent seats removed, late voters 
   assert.equal(r.count(order[1]),1)
 })
 
-test('sound drafts are private and only the most recent valid sequence is sent at expiry',t=>{
+test('sound drafts are private and expiry fills only gaps in the latest arrangement',()=>{
   const {r,wait}=deal('noise-complaint')
-  const beat=(seat:number)=>r.rules.prompt(seat).slice(-1)
-  const latest=beat(1)+'012', original=beat(2)+'456', fallback=beat(2).repeat(4)
+  const latest='012', original='456'
   r.held=true
   assert.ok(r.act(1,'draft:1',latest))
   r.held=false
@@ -115,24 +114,25 @@ test('sound drafts are private and only the most recent valid sequence is sent a
   assert.ok(r.act(7,'draft:1',latest))
   assert.ok(r.act(1,'draft:1','12345'))
   assert.ok(r.act(1,'draft:1','oops'))
-  assert.equal(r.act(1,'draft:1',beat(1)+'765'),undefined)
+  assert.equal(r.act(1,'draft:1','765'),undefined)
   const before=r.view(2)
   assert.equal(r.act(1,'draft:1',latest),undefined)
   assert.deepEqual(r.view(2),before)
   assert.equal(r.act(2,'draft:1',original),undefined)
-  assert.equal(r.act(2,'draft:1','9'),undefined)
+  assert.ok(r.act(2,'draft:1','9'))
+  assert.equal(r.act(2,'draft:1','-4-'),undefined)
   assert.ok(!r.view(1).sent && !r.entries.size)
   for(const {number:n} of r.players.slice(2)){
-    assert.equal(r.act(n,'write:1',beat(n).repeat(4)),undefined)
+    assert.equal(r.act(n,'write:1','123'),undefined)
     assert.ok(r.act(n,'draft:1','0000'))
   }
-  const replacement=t.mock.method(r.game as Required<typeof r.game>,'timeout',()=>fallback)
   wait(45000)
   assert.ok(r.act(1,'draft:1','9999'))
   assert.ok(r.expire())
-  assert.equal(replacement.mock.callCount(),1)
   assert.equal(r.entries.get(1),latest)
-  assert.equal(r.entries.get(2),fallback)
+  const filled=r.entries.get(2)!
+  assert.equal(filled[1],'4')
+  assert.ok(r.game.valid(filled,r.rules.prompt(2)))
   assert.ok(r.advance())
   assert.ok(r.act(1,'draft:1',latest))
   assert.ok(deal().r.act(1,'draft:1','1234'))

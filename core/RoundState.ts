@@ -6,6 +6,7 @@ export type RoundView = {
   id:number
   phase:'write'|'vote'|'result'
   prompt:string
+  role?:string
   variant?:string
   sent:boolean
   /** Whole seconds remaining according to the TV. */
@@ -80,7 +81,7 @@ export class RoundState {
         const prompt=this.rules.prompt(seat)
         const draft=this.drafts.get(seat)
         const answer=draft && this.game.valid(draft,prompt,this.rules.variant) ?
-          draft : this.game.timeout?.(prompt,this.rules.variant)
+          draft : this.game.timeout?.(prompt,this.rules.variant,draft)
         // Keep manual submission open if a game supplies a broken fallback.
         if(typeof answer!=='string' || answer.length>65536 || !this.game.valid(answer,prompt,this.rules.variant)) continue
         this.entries.set(seat,answer)
@@ -147,6 +148,7 @@ export class RoundState {
       seconds:this.seconds, paused:this.timer?.pausedAt!==undefined,
       auto:this.phase==='write' && this.timedOut.has(seat),
       abstained:this.phase==='vote' && this.abstained.has(seat),
+      role:this.phase==='write' && !this.entries.has(seat)?this.rules.role?.(seat):undefined,
       prompt:this.phase==='write'?this.rules.prompt(seat):this.rules.ballot ?? this.rules.question,
       choices:this.phase==='vote'?this.order.filter(n=>this.players.some(p=>p.number===n)):undefined,
       result:this.phase==='result'?this.result():undefined,score:this.score(seat)}

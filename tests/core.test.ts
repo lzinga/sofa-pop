@@ -194,7 +194,7 @@ test('ten-player rounds protect prompts and entries, reject repeat votes and res
     for(let i=0;i<10;i++){
       const token='phone'+i
       const entry:string=title.id==='copycats'?'Item '+i:title.id==='front-page-faces'?'🤩':
-        Array.from({length:8},(_,j)=>String(j).repeat(4)).find(v=>rules.valid(v,state.rules.prompt(i+1)))!
+        '012'
       assert.equal(room.action(token,'write:1',entry),undefined)
       assert.ok(room.action(token,'write:1',entry))
       assert.equal(room.view(token).round?.sent,true)
@@ -244,7 +244,7 @@ test('while the TV has the floor, phones get no prompt, ballot or result and can
     const r=new RoundState(rules,seats,1)
     const match=new Match(1)
     const entry=(seat:number)=>id==='copycats'?'Tuna':id==='front-page-faces'?'🤩':
-      Array.from({length:8},(_,j)=>String(j).repeat(4)).find(v=>rules!.valid(v,r.rules.prompt(seat)))!
+      '012'
     const silent=(phase:string)=>{
       r.held=true
       for(const {number} of seats){

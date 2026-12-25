@@ -1,7 +1,7 @@
 {
   "id": "noise-complaint",
   "title": "Noise Complaint",
-  "hook": "Hide your secret sound in a four-second story.",
+  "hook": "Tell a ridiculous story in three sounds.",
   "minPlayers": 3,
   "maxPlayers": 10,
   "minutes": [
@@ -72,14 +72,14 @@
   "rounds": 4,
   "steps": [
     {
-      "icon": "🤐",
-      "title": "Check your secret sound",
-      "text": "The TV shows a silly prompt. Your phone has one sound you must use."
+      "icon": "🎧",
+      "title": "Meet your sounds",
+      "text": "Everyone gets the same prompt and their own eight sounds."
     },
     {
       "icon": "🎛️",
       "title": "Build a noise story",
-      "text": "Answer the prompt in four sounds. Phones down low, no spoilers!"
+      "text": "Pick three different sounds. Phones down low, no spoilers!"
     },
     {
       "icon": "📺",

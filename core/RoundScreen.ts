@@ -410,7 +410,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       }
       const content=element('div',card)
       if(r.phase==='write') return
-      const made=r.game.card(content,r.entries.get(p.number)!,()=>sound.audio(true),r.rules.variant,listen)
+      const made=r.game.card(content,r.entries.get(p.number)!,()=>sound.audio(true),r.rules.variant,listen,r.rules.prompt(p.number))
       if(made) cards.push({seat:p.number,...typeof made==='function'?{stop:made}:made})
     })
     element('p',root!).id='progress'

@@ -28,7 +28,7 @@ What came up when a family played on a real TV with their own phones, and what s
   - Today: every card on the TV shows the player's name and character.
 - [ ] **End credits.** Finish with a credits scene set to fun music: the newspaper with fake articles and the top-voted and winning pictures.
   - Today: the game ends on the final scores.
-- [ ] **Crop and zoom in the photo editor.**
+- [x] **Crop and zoom in the photo editor.**
   - Today: photos can be stretched and decorated, but not cropped or zoomed.
 - [ ] **"Out of memory" when taking a selfie.** It happened on one Android phone and nobody else's. Choosing a picture from the gallery worked on that phone.
   - Likely cause, not confirmed: Android closes the browser while the camera app is open.
@@ -36,15 +36,15 @@ What came up when a family played on a real TV with their own phones, and what s
 
 ## Noise Complaint (the sound game)
 
-- [ ] **Different sounds for each player.** Everybody's stories used the same sound effects.
+- [x] **Different sounds for each player.** Everybody's stories used the same sound effects.
   - Cause: each round deals one set of eight sounds and gives that same set to every player. Deal each player their own set instead. See `dealPalette` in `games/noise-complaint/sounds.ts` and `variant` in `round.ts`.
-- [ ] **Remove the secret sound.** Let people simply choose the sounds they want.
+- [x] **Remove the secret sound.** Let people simply choose the sounds they want.
   - This also changes the rules, the TV and phone text, the announcer lines and the tests.
-- [ ] **Three sounds per story instead of four.**
+- [x] **Three sounds per story instead of four.**
 
 ## Copycats
 
-- [ ] **Tell the copycat that they are the copycat.**
+- [x] **Tell the copycat that they are the copycat.**
   - Today: nobody knows, not even the copycat, until the real question appears on the TV. The rules and announcer lines say so and need to change too.
   - Keep the phone screens alike at a glance, so a neighbour cannot spot the copycat.
 
@@ -52,6 +52,8 @@ What came up when a family played on a real TV with their own phones, and what s
 
 - The variety of drawing activities went down well.
 
-## To decide
+## Priority 2 decisions
 
-- What should the copycat see: only that they are the copycat, or the real question as well?
+- Copycats shows a private role label above each question. Only the copycat sees the alternate prompt. The common prompt stays off that phone until voting.
+- Noise Complaint deals eight different sounds to each player. Start with three empty slots. A story needs three distinct sounds. Timeout preserves chosen beats and fills the gaps.
+- Front Page Faces lets players frame a photo before decorating and return to crop it again. Drawings and stickers stay in place on the canvas.

@@ -58,20 +58,30 @@ export async function open(url:string) {
 }
 
 /**
- * The middle square of a photo. A tall one keeps a little more of the top, where faces are.
+ * Retain a bounded preview of the full photograph so the crop can move outside the middle square.
  * Drawing decodes it. Calling image.decode() first, or createImageBitmap even with resize options, needs more
  * memory: a 50 megapixel photo peaked at about 225 and 250 MB in desktop Chromium instead of 150.
  */
+function preview(source:CanvasImageSource,w:number,h:number,mirror=false){
+  const scale=Math.min(1,1024/Math.max(w,h))
+  const canvas=document.createElement('canvas')
+  canvas.width=Math.max(1,Math.round(w*scale))
+  canvas.height=Math.max(1,Math.round(h*scale))
+  const c=canvas.getContext('2d')!
+  c.fillStyle='#fff5da'
+  c.fillRect(0,0,canvas.width,canvas.height)
+  if(mirror){c.translate(canvas.width,0);c.scale(-1,1)}
+  c.imageSmoothingQuality='high'
+  c.drawImage(source,0,0,canvas.width,canvas.height)
+  return canvas
+}
+
 export async function openPhoto(file:File) {
   if (file.size > 160*1024*1024 || file.type === 'image/svg+xml') throw Error('Unsupported file')
   const url = URL.createObjectURL(file)
   try {
-    const image = await open(url), canvas = sheet(), c = canvas.getContext('2d')!
-    const {naturalWidth:w, naturalHeight:h} = image, size = Math.min(w,h)
-    c.fillStyle = '#fff5da'
-    c.fillRect(0,0,side,side)
-    c.imageSmoothingQuality = 'high'
-    c.drawImage(image,(w-size)/2,(h-size)*.42,size,size,0,0,side,side)
+    const image = await open(url)
+    const canvas = preview(image,image.naturalWidth,image.naturalHeight)
     image.removeAttribute('src')
     return canvas
   } finally {
@@ -113,11 +123,7 @@ export function selfie(root:HTMLElement, done:(photo?:HTMLCanvasElement,error?:b
   snap.onclick=()=>{
     const w=video.videoWidth,h=video.videoHeight,size=Math.min(w,h)
     if(!size)return finish(undefined,true)
-    const canvas=sheet(), c=canvas.getContext('2d')!
-    c.translate(side,0)
-    c.scale(-1,1)
-    c.drawImage(video,(w-size)/2,(h-size)/2,size,size,0,0,side,side)
-    finish(canvas)
+    finish(preview(video,w,h,true))
   }
   void navigator.mediaDevices.getUserMedia({
     audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:15}}

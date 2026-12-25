@@ -32,6 +32,7 @@ function answer(game, prompt, variant, seat) {
   let entry
   const cleanup = game.round.compose(root, prompt, value => { entry = value }, variant)
   const send = root.querySelector('[data-print],[data-submit],form button')
+  root.querySelector('[data-mix]')?.click()
   root.querySelectorAll('[data-snack]').forEach((b,i) => { if (i === seat%4 || i === 4+seat%4) b.click() })
   root.querySelectorAll('[data-mask]').forEach((b,i) => { if (i === seat%6) b.click() })
   root.querySelectorAll('input[type=range]').forEach(range => { range.value = seat })

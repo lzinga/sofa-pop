@@ -9,7 +9,7 @@ import { games } from '../src/catalog'
 
 const face=games.find(g=>g.id==='front-page-faces')!, cats=games.find(g=>g.id==='copycats')!, noise=games.find(g=>g.id==='noise-complaint')!
 const entry=(r:RoundState,seat:number)=>r.game===cats.round?(r.rules.variant==='drawing'?'[[1,10,10,15,12]]':'Tuna'):r.game===face.round?'🤩':
-  Array.from({length:8},(_,j)=>String(j).repeat(4)).find(v=>r.game.valid(v,r.rules.prompt(seat),r.rules.variant))!
+  '012'
 
 /** A table with a pretend clock. It follows the TV: held first, then released. */
 function table(game:typeof face,size:number){

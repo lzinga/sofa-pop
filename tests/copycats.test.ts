@@ -105,7 +105,7 @@ test('the verdict notices a room that all agrees, and a cat nobody suspected',()
   assert.match(verdict(10,1),/fooled the room/)
 })
 
-test('no phone hears who is odd before the result, and the TV only shows the common question',()=>{
+test('each phone sees its own role and ticket while answering, and only the common question goes on TV',()=>{
   for(let n=1;n<=8;n++){
     const r=new RoundState(round,[1,2,3,4].map(number=>({i:number-1,number,name:'Cat',online:true,local:false})),n)
     const {odd,brief,coach,voteCoach,question,title,prompt,tease,reveal}=r.rules
@@ -114,7 +114,19 @@ test('no phone hears who is odd before the result, and the TV only shows the com
     // The answers come first. The question waits for the discussion, and the odd one for the result.
     for(const line of [tease!,title,...brief!,coach!,voteCoach!]) assert.ok(!line.includes(common),line)
     assert.ok(question.includes(common) && reveal.includes(common) && reveal.includes(prompt(odd!)))
-    const view=JSON.stringify(r.view(odd!))
-    assert.ok(!/odd|copycat/i.test(view.replace(prompt(odd!),'')),view)
+    r.held=true
+    assert.equal(r.view(odd!).role,undefined)
+    r.held=false
+    assert.equal(r.view(99).role,undefined)
+    for(const {number} of r.players){
+      const view=r.view(number)
+      assert.equal(view.role,number===odd?'You’re the copycat':'You’re a regular cat')
+      assert.equal(view.prompt,prompt(number))
+      assert.ok(!JSON.stringify(view).includes(number===odd?common:prompt(odd!)))
+      r.entries.set(number,'test')
+      assert.equal(r.view(number).role,undefined)
+    }
+    assert.ok(r.advance())
+    for(const {number} of r.players)assert.equal(r.view(number).role,undefined)
   }
 })

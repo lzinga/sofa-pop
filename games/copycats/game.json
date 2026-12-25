@@ -99,8 +99,8 @@
   "steps": [
     {
       "icon": "🎟️",
-      "title": "Get a question",
-      "text": "It’s on your phone. One sneaky cat gets a slightly different one!"
+      "title": "Check your role",
+      "text": "Your phone tells you your role. The copycat gets a different question!"
     },
     {
       "icon": "🤫",
@@ -110,7 +110,7 @@
     {
       "icon": "🔎",
       "title": "Compare the clues",
-      "text": "The TV shows every answer. Was your question different? Bluff!"
+      "text": "Compare answers. Copycat, bluff your way to a second dinner!"
     },
     {
       "icon": "🐾",

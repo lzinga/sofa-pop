@@ -4,9 +4,9 @@ import type { RoundDefinition } from '../../core/round'
 import { challenges, deck, type Variant } from './prompts'
 import { graphemes, playerName } from '../../core/net/room'
 
-// What the TV says for each activity. Phones only ever get the question.
+// What the TV says for each activity. Phones show each player their own role and question.
 const words:Record<Variant,{brief:string[]; coach:string; deal:number; patience:number}> = {
-  text:{brief:['🎟️ Your phone has a secret question.','😼 One cat got a slightly different one. Even they don’t know!','🤫 Type a short answer. No peeking, no blabbing!'],
+  text:{brief:['🎟️ Check your role and question on your phone.','😼 One cat gets a different question. Try to blend in!','🤫 Type a short answer. No peeking, no blabbing!'],
     coach:'Answer your secret question. Short and sweet: 24 letters at most.',deal:2,patience:60},
   drawing:{brief:['✏️ Same trick, now with pictures.','😼 One cat has a different question. Draw your answer!','🎨 Artists welcome. Stick cats also welcome.'],
     coach:'Draw your secret answer. No words!',deal:2,patience:120},
@@ -54,12 +54,12 @@ export const round: RoundDefinition = {
         if(seat===odd)return round.caught?0:3
         return round.votes.get(seat)===odd?2:0
       },
+      role:seat=>seat===odd?'You’re the copycat':'You’re a regular cat',
       prompt:seat=>pair[Number(seat===odd)],
       brief:n>challenges.length?['😼 New secret questions. One cat got a different one!',words[variant].coach]:words[variant].brief,
-      recap:['😼 Everybody types a short answer. Even the odd cat doesn’t know who they are!'],
+      recap:['😼 Check your role, then type a short answer. Copycat, blend in!'],
       coach:words[variant].coach,
-      // Seeing the real question is how the odd cat finds out, so everybody hears how to play it.
-      voteCoach:'Talk it over, then vote on your phone! Different question? Bluff!',
+      voteCoach:'Talk it over, then vote on your phone! Copycat, bluff!',
       ballot:'Who’s the copycat?',
       nudge:names=>'Still cooking: '+names+'. No rush, but the soup is getting cold.',
       nudgeAfter:words[variant].patience,
@@ -74,7 +74,13 @@ export const round: RoundDefinition = {
         caught ? cats>4 && votes===cats-1 ? ' was caught! Every single cat smelled the tuna!' : ' was caught! One dinner per cat.' :
         votes ? ' fooled the room and got a second dinner!' : ' fooled every single cat! Second dinner and dessert!') }
   },
-  compose(root,prompt,submit,variant) {
+  compose(root,prompt,submit,variant,_draft,role) {
+    if(role){
+      const ticket=document.createElement('strong')
+      ticket.dataset.role=''
+      ticket.textContent=role
+      root.append(ticket)
+    }
     const question=document.createElement('h2')
     question.textContent=prompt
     root.append(question)

@@ -86,3 +86,13 @@ body:has(#round[data-game=front-page-faces][data-input]:not([hidden])) main{marg
   #round:where([data-game=front-page-faces]) .options button{height:36px}
   #round:where([data-game=front-page-faces]) .easel :is(.quote,.finish) :is(button,input){min-height:36px;height:36px}
 }
+
+#round[data-game=front-page-faces] .cropPanel{display:grid;gap:6px}
+#round[data-game=front-page-faces] .cropPanel label{font:18px Lilita}
+#round[data-game=front-page-faces] .cropPanel input{display:block;width:100%;padding:0;margin:0;accent-color:#a71556;height:40px;min-height:0}
+#round[data-game=front-page-faces] .cropPanel div{display:grid;grid-template-columns:1fr 2fr;gap:6px}
+#round[data-game=front-page-faces] .cropPanel button:last-child{background:#93ead8}
+#round[data-game=front-page-faces] .editor:has(.cropPanel:not([hidden])) :is(.reframe,[data-restart]){display:none}
+#round[data-game=front-page-faces] .editor:has(.cropPanel:not([hidden])) .finish{grid-template-columns:50px minmax(0,1fr)}
+#round[data-game=front-page-faces] .editor:has(.cropPanel[hidden]) .finish:has(.reframe:not([hidden])){grid-template-columns:44px 44px 52px minmax(0,1fr)}
+#round[data-game=front-page-faces] .finish:has(.reframe:not([hidden])) button{font-size:18px}

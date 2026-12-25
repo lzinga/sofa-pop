@@ -121,7 +121,7 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
     // For focus and screen readers. The question itself is the visible heading.
     heading.textContent = 'Your turn'
     heading.classList.add('unseen')
-    if (game.round) cleanup = game.round.compose(body,step.prompt,submit,step.variant,value=>{if(key===active)send('draft:'+step.id,value)})
+    if (game.round) cleanup = game.round.compose(body,step.prompt,submit,step.variant,value=>{if(key===active)send('draft:'+step.id,value)},step.role)
     else roundError('Update this controller by reloading the page.')
   }
   heading.focus({preventScroll:true})
