@@ -188,7 +188,7 @@ async function run() {
     await press(1356,215)
     await wait(', locked')
     // Simulate a TV page being put into the back-forward cache while the room is locked.
-    const token = () => one.evaluate(() => Object.entries(sessionStorage).find(([k]) => k.endsWith(location.hash.slice(1)))?.[1])
+    const token = () => one.evaluate(() => Object.entries(sessionStorage).find(([k]) => k.startsWith('sofapop-phaser-v2-'))?.[1])
     const before = await token()
     assert.ok(before)
     await tv.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})))

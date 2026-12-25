@@ -21,14 +21,17 @@ export function joinPanel(s: PartyScene, x: number, y: number, session: Session)
       void session.connect()
     }
   },gold,51,25)
-  const key = 'qr:'+session.room.code
+  const key = 'lobby-join-qr'
   let last = ''
   const qr = s.add.image(0,-44,'__WHITE').setVisible(false)
   ticket.add(qr)
   s.events.once('shutdown', () => { if (s.textures.exists(key)) s.textures.remove(key) })
   return () => {
     const { room, link } = session
-    code.setText(room.code)
+    const hosted=room.code.length>6
+    code.setText(hosted ? room.code.match(/.{4}/g)!.join(' ') : room.code)
+      .setFontSize(hosted?28:61).setLetterSpacing(hosted?1:5)
+    code.setScale(Math.min(1,370/code.width))
     const ready = session.status === 'ready'
     const waiting = ['connecting','reconnecting'].includes(session.status)
     const full = room.seats.length === room.settings.maxPlayers

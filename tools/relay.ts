@@ -116,7 +116,7 @@ export function relay(limits = relayLimits) {
     upgrade(req: IncomingMessage,socket: Duplex,head: Buffer,tvComputer: boolean,loopback: boolean) {
       const query = new URL(req.url ?? '','http://localhost').searchParams
       const code = query.get('room') ?? '', tv = query.has('tv')
-      if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return false
+      if (!/^[a-f0-9]{64}$/.test(code)) return false
       if (tv && (!tvComputer || !rooms.has(code) && rooms.size >= limits.rooms)) return false
       const address = loopback ? '' : req.socket.remoteAddress ?? 'unknown'
       sockets.handleUpgrade(req,socket,head,ws => {

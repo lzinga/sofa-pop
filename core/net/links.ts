@@ -2,7 +2,7 @@ import { validCode } from './room'
 import QR from 'qrcode-generator'
 export type Config = { mode: 'local' | 'pages'; origin?: string; namespace?: string; controllerId?: string; connectLocal?: (code:string,port:MessagePort)=>void; onRoom?: (code:string)=>void }
 export function joinLink(href: string, config: Config, code: string) {
-  if (!validCode(code)) throw Error('Invalid code')
+  if (!validCode(code,config.mode==='pages'?16:6)) throw Error('Invalid code')
   const base = new URL(config.mode === 'local' ? config.origin || 'invalid' : href)
   const host = base.hostname
   if (

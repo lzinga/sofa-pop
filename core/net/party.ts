@@ -1,3 +1,4 @@
+import { invite, type Invite } from './invite'
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs'
 import { Room, randomKey, validCode } from './room'
 import { type Config } from './links'
@@ -6,7 +7,7 @@ export * from './room'
 export * from './links'
 
 function prefix(config: Config) {
-  return (config.namespace || 'party') + '-v1-'
+  return (config.namespace || 'party') + '-v2-'
 }
 export type LobbyView = ReturnType<Room['view']> & { accepted?: boolean }
 export type Message =
@@ -44,7 +45,9 @@ const stuckTime = 6000
 const directTime = 4000
 
 export function host(room: Room, config: Config, render: () => void, status: (s: string) => void,
-  peer: Peer | undefined = config.onRoom ? undefined : new Peer(prefix(config) + room.code, options(config))) {
+  peer: Peer | undefined = config.onRoom ? undefined : new Peer(prefix(config) + invite(room.code).route, options(config))) {
+  const ticket=invite(room.code)
+  const view=(token:string)=>({...room.view(token),code:ticket.route})
   const links = new Map<string, Wire>()
   const pending = new Set<Wire>()
   const contact = new Map<Wire, number>()
@@ -58,7 +61,7 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
     if (stopped) return
     shown = room.host?.number
     render()
-    for (const [token, c] of links) send(c, { ...room.view(token), accepted: accepted === token })
+    for (const [token, c] of links) send(c, { ...view(token), accepted: accepted === token })
   }
   const resume = () => {
     if (!peer) return !stopped
@@ -135,7 +138,7 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
       if (!token) {
         if (
           m.type !== 'hello' ||
-          m.code !== room.code ||
+          m.code !== ticket.proof ||
           typeof m.token !== 'string' ||
           !/^[A-Z2-9]{32}$/.test(m.token)
         ) {
@@ -149,7 +152,7 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
         links.set(token, c)
         if (previous && previous !== c) previous.close()
         if (room.presence(token, true)) publish()
-        else send(c, room.view(token))
+        else send(c, view(token))
         return
       }
       if (links.get(token) !== c) return
@@ -238,21 +241,26 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
 }
 
 export function controller(
-  code: string,
+  input: string | Invite,
   config: Config,
   receive: (message: Message) => void,
   status: (s: ConnectionState) => void,
 ) {
-  if (!validCode(code)) throw Error('Check your code.')
-  const key = prefix(config) + code + (config.controllerId ? ':'+config.controllerId : '')
+  const code=typeof input==='string'?input:''
+  if(typeof input==='string' && !validCode(input,config.mode==='pages'?16:6)) throw Error('Check your code.')
+  const ticket=typeof input==='string'?invite(input):input
+  if(![ticket.route,ticket.proof].every(v=>/^[a-f0-9]{64}$/.test(v)))throw Error('Invalid invite')
+  const key = prefix(config) + ticket.route + (config.controllerId ? ':'+config.controllerId : '')
   let token = randomKey()
   // The tab owns the seat. A copy on the phone lets a new tab take over when the old one is gone.
   const tab = randomKey(8)
   type Claim = { token: string; tab: string; seen: number }
   const claimed = () => {
+    if(config.mode==='pages')return null
     try { return JSON.parse(localStorage.getItem(key) || 'null') as Claim | null } catch { return null }
   }
   const claim = (seen = Date.now()) => {
+    if(config.mode==='pages')return
     try { localStorage.setItem(key, JSON.stringify({ token, tab, seen })) } catch {}
   }
   /**
@@ -294,7 +302,7 @@ export function controller(
         }
       }
       connectLocal!(code,port2)
-      port.postMessage({type:'hello',token,code})
+      port.postMessage({type:'hello',token,code:ticket.proof})
     }
     open()
     return {stop,retry:open,send(value:unknown){port.postMessage(value);return true}}
@@ -327,13 +335,13 @@ export function controller(
   // The room this phone reached last. A tab from an earlier game stops looking for its TV then.
   const began = Date.now(), latest = prefix(config) + 'latest'
   function reached() {
-    if (relayed && !document.hidden) try { localStorage.setItem(latest, JSON.stringify({ code, at: Date.now() })) } catch {}
+    if (relayed && !document.hidden) try { localStorage.setItem(latest, JSON.stringify({ code:ticket.route, at: Date.now() })) } catch {}
   }
   function outdated() {
     if (!relayed || link?.open || !matchMedia('(pointer: coarse)').matches) return false
     try {
       const now = JSON.parse(localStorage.getItem(latest) || 'null') as { code: string; at: number } | null
-      return !!now && now.code !== code && now.at > began
+      return !!now && now.code !== ticket.route && now.at > began
     } catch { return false }
   }
   /** Another tab took this seat. Two tabs would only keep pushing each other out. */
@@ -385,7 +393,7 @@ export function controller(
       tunnel = undefined
       old?.close()
     }
-    send(c, { type: 'hello', token, code })
+    send(c, { type: 'hello', token, code:ticket.proof })
   }
   function openDirect() {
     const p = (peer = new Peer(options(config)))
@@ -401,7 +409,7 @@ export function controller(
       if (p !== peer || link) return
       let c: DataConnection
       // Some phones have no direct connections at all.
-      try { c = p.connect(prefix(config) + code, { serialization: 'binary', reliable: true }) } catch { return fail() }
+      try { c = p.connect(prefix(config) + ticket.route, { serialization: 'binary', reliable: true }) } catch { return fail() }
       const lost = () => link === c ? retry() : fail()
       c.on('open', () => { if (p === peer && !link) adopt(c) })
       c.on('error', lost)
@@ -437,7 +445,7 @@ export function controller(
     attempts = 0
     if (c === tunnel) detour = true
     if (m.type === 'pong') return
-    if (m.type === 'lobby' && m.code === code) {
+    if (m.type === 'lobby' && m.code === ticket.route) {
       if (!heard) reached()
       heard = true
       status('ready')

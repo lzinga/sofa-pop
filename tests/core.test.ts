@@ -142,7 +142,7 @@ test('names respect grapheme limits and address restrictions',()=>{
 })
 
 test('hosted links keep the project path and local discovery fails closed',()=>{
-  const code='FAM3LY'
+  const code='FAM3LYABCDEFGHJK'
   assert.equal(joinLink('https://family.example/party/index.html?test=1',{mode:'pages'},code),
     'https://family.example/party/phone.html#'+code)
   assert.throws(()=>joinLink('https://'+[10,20,30,40].join('.'),{mode:'pages'},code))
