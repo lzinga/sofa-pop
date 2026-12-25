@@ -30,7 +30,7 @@
   border-bottom:.5vh double var(--print);padding-bottom:.3vh;white-space:nowrap
 }
 #partyRound .photo{
-  --size:min(38vh,calc(136vh/var(--cols)));width:var(--size);height:var(--size);position:relative;
+  --size:min(44vh,calc(141vh/var(--cols)));width:var(--size);height:var(--size);position:relative;
   display:grid;place-items:center;border:.35vh solid var(--print);background:#ffd66b;overflow:hidden
 }
 #partyRound .photo img{display:block;width:100%;height:100%;object-fit:cover}
@@ -38,7 +38,7 @@
 #partyRound .caption{font:italic 700 2.7vh/1.1 Georgia,serif;overflow-wrap:anywhere;max-width:100%}
 #partyRound .caption.long{font-size:2.3vh}
 #partyRound .caption:empty{display:none}
-#partyRound[data-game=front-page-faces][data-phase=result] .photo{--size:min(34vh,calc(130vh/var(--cols)))}
+#partyRound[data-game=front-page-faces][data-phase=result] .photo{--size:min(38vh,calc(138vh/var(--cols)))}
 #partyRound[data-game=front-page-faces] article.winner{outline:.6vh solid #fff0d3}
 #partyRound :is(.winner,.extra) .photo::after{
   content:"EXTRA!";position:absolute;right:0;bottom:0;background:#d81f4c;color:#fff;
@@ -64,13 +64,13 @@
 #partyRound .rolled{position:relative}
 #partyRound .rolled .frontPage{visibility:hidden}
 #partyRound .rolled::after{content:"🗞️";position:absolute;inset:18% 0 0;display:grid;place-items:center;font-size:min(16vh,calc(60vh/var(--cols)))}
-#partyRound .doorstep{position:absolute;z-index:4;inset:0;padding-bottom:11vh;--cols:1;display:grid;place-items:center;background:#21082af0}
-#partyRound:has(.doorstep) footer{position:relative;z-index:5}
+#partyRound .doorstep{position:absolute;z-index:4;inset:0;--cols:1;display:grid;place-items:center;background:#21082af0}
+
 #partyRound .doorstep .frontPage{padding:1.2vh 2.4vh;gap:.8vh;box-shadow:0 2vh 6vh #0009;width:min-content;min-width:64vh}
 #partyRound .doorstep .masthead{font-size:5vh}
 #partyRound .doorstep .smallPrint{font:italic 700 2.6vh/1.1 Georgia,"Times New Roman",serif}
 #partyRound .doorstep .headline{font:900 3.6vh/1.05 Georgia,"Times New Roman",serif;max-width:64vh;text-wrap:balance}
-#partyRound .doorstep .photo{--size:46vh!important}
+#partyRound .doorstep .photo{--size:51vh!important}
 #partyRound .doorstep .caption{font-size:3.6vh;max-width:64vh}
 /* The old face hangs beside the photo, so it never covers the new one. */
 #partyRound .doorstep .before{position:absolute;left:-13vh;top:22vh;padding:1vh 1vh .5vh;background:#fff;box-shadow:0 .8vh 2vh #0008;transform:rotate(-7deg);font:2.8vh/1.2 Lilita}

@@ -34,20 +34,20 @@
 /* An encore keeps the winner's name in lights. */
 #partyRound.showing[data-phase=result] h1{font-size:5.6vh;opacity:1}
 /* The prompt is the star: a big sign before and during writing, and over every story. The vote question repeats it. */
-#partyRound[data-game=noise-complaint]:is([data-phase=brief],[data-phase=write]) h1,#partyRound[data-game=noise-complaint][data-phase=vote]>div{
+#partyRound[data-game=noise-complaint]:is([data-phase=brief],[data-phase=write]) h1,#partyRound[data-game=noise-complaint][data-phase=vote]>div:not(#countdown){
   padding:1.4vh 3vw;color:#31162f;background:#fff0d3;border:.6vh solid var(--accent);border-radius:3vh;box-shadow:0 .65vh #170e20;font:6.4vh/1.05 Lilita;text-wrap:balance}
 #partyRound[data-game=noise-complaint][data-phase=brief] h1{font-size:9vh;padding-block:2.4vh}
 #partyRound.dense[data-game=noise-complaint][data-phase=write] h1{font-size:5.4vh;padding-block:.8vh}
 #partyRound[data-game=noise-complaint] h1{text-wrap:balance}
 #partyRound[data-game=noise-complaint][data-phase=vote]:not(.showing) .asked+div{display:none}
-#partyRound.dense[data-game=noise-complaint][data-phase=vote]:not(.showing)>div{font-size:4vh;padding-block:.3vh}
+#partyRound.dense[data-game=noise-complaint][data-phase=vote]:not(.showing)>div:not(#countdown){font-size:4vh;padding-block:.3vh}
 #partyRound .stage{width:100%;display:grid;gap:3vh;padding:1vh 0 2vh}
 #partyRound .stage header{display:flex;align-items:center;justify-content:center;gap:1.2vw;font:4.4vh/1.1 Lilita}
 #partyRound .stage header b{font-weight:400;color:var(--accent)}
 #partyRound .stage .portrait{width:15vh}
 #partyRound .line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6vw}
-#partyRound .line>span{display:grid;align-content:center;justify-items:center;gap:1.4vh;height:33vh;padding:1.2vh .8vw;color:#31162f;background:#fff0d3;border:.7vh solid #fff0;border-radius:3vh;box-shadow:0 .65vh #170e20;font:4.6vh/1.05 Lilita}
-#partyRound .line i{font-style:normal;font-size:13vh;line-height:1.1}
+#partyRound .line>span{display:grid;align-content:center;justify-items:center;gap:1.4vh;height:37vh;padding:1.2vh .8vw;color:#31162f;background:#fff0d3;border:.7vh solid #fff0;border-radius:3vh;box-shadow:0 .65vh #170e20;font:4.6vh/1.05 Lilita}
+#partyRound .line i{font-style:normal;font-size:15vh;line-height:1.1}
 #partyRound .line>.on{background:var(--accent);border-color:#fff}
 #partyRound .line>.soon{color:#fff0d3;background:#00000047;box-shadow:none}
 #partyRound .line>.soon>*{display:none}

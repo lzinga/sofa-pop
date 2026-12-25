@@ -59,8 +59,8 @@ export function card(root:HTMLElement,entry:string) {
   canvas.dataset.sketch = ''
   canvas.setAttribute('role','img')
   canvas.setAttribute('aria-label','Player drawing')
-  canvas.style.maxWidth = '34.5vh'
-  canvas.style.maxHeight = '23vh'
+  canvas.style.maxWidth = '45vh'
+  canvas.style.maxHeight = '30vh'
   canvas.style.margin = '0 auto'
   paint(lines)
   root.append(canvas)

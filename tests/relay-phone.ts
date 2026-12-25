@@ -105,6 +105,7 @@ async function run() {
     await stage('guide')
     await tv.click('#next')
     await stage('brief')
+    await tv.click('#tvMenu')
     await tv.click('#next')
     await stage('write')
     await nana.locator('#round[data-phase=write] [data-mask]').first().tap()

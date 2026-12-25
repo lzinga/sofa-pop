@@ -237,7 +237,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       return
     }
     if(!root){
-      layer=overlay(scene,game,el=>el.querySelector<HTMLButtonElement>('#return')?.focus())
+      layer=overlay(scene,game,()=>{})
       root=layer.root
       sound.audio(true)
       watch=window.setInterval(lookout,1000)
@@ -278,10 +278,48 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
   }
 
   const sure=()=>match.played?'End this game?':'Discard round?'
+  // Keep the broadcast unobstructed. The host phone can use these same
+  // controls while the tray is closed, including when the TV is on a remote.
+  function tvControls(){
+    const menu=element('button',root!,'•••')
+    menu.id='tvMenu'
+    menu.title='Game controls'
+    menu.setAttribute('aria-label',menu.title)
+    menu.setAttribute('aria-controls','tvControls')
+    menu.setAttribute('aria-expanded','false')
+    const panel=element('footer',root!)
+    panel.id='tvControls'
+    panel.setAttribute('aria-label',menu.title)
+    panel.hidden=true
+    const close=()=>{
+      panel.hidden=true
+      menu.setAttribute('aria-expanded','false')
+      menu.textContent='•••'
+      menu.focus({preventScroll:true})
+    }
+    menu.onclick=()=>{
+      if(!panel.hidden)return close()
+      panel.hidden=false
+      menu.setAttribute('aria-expanded','true')
+      menu.textContent='×'
+      panel.querySelector<HTMLButtonElement>('button:enabled:not([hidden])')?.focus({preventScroll:true})
+    }
+    const outside=(e:Event)=>{
+      if(!panel.hidden && e.target!==menu && !panel.contains(e.target as Node))close()
+    }
+    root!.addEventListener('pointerdown',outside)
+    cleanups.push(()=>root?.removeEventListener('pointerdown',outside))
+    panel.onclick=e=>{
+      const target=e.target as HTMLElement
+      if(panel.isConnected && !panel.hidden && target.tagName==='BUTTON' &&
+        !target.dataset.confirm && target.id!=='extend')close()
+    }
+    return panel
+  }
   function buttons(text:string,done=false){
     label=text
-    const controls=element('footer',root!)
-    const next=element('button',controls,text)
+    const controls=tvControls()
+    const next=element('button',done?root!:controls,text)
     next.id='next'
     // Skip the second half of a double click, and a press that lost a race with the clock.
     next.onclick=e=>{ if(e.detail<2 && performance.now()-stepped>600) go() }
@@ -292,6 +330,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
         toggle()
         mute.textContent=on()?'Sound on':'Sound off'
         cards.forEach(card=>card.volume?.())
+        session.publish()
       }
     }
     if(!done){
@@ -574,7 +613,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     // The clock may be off for a long time, or by accident.
     const still=paused && phase!=='final'
     crown.classList.toggle('paused',still && !waiting)
-    crown.textContent=!waiting?(still?'Paused: press Resume   •   ':'')+crest:few?'Too few players without '+names(who)+'. Wait a bit, or return to the lobby.':
+    crown.textContent=!waiting?(still?'Paused   •   ':'')+crest:few?'Too few players without '+names(who)+'. Wait a bit, or return to the lobby.':
       'Waiting for '+names(who)+'   •   Wake your phone, or open the link again'
     const old=root!.querySelector<HTMLElement>('#skip')
     if(old?.dataset.key===next?.key) return
@@ -631,7 +670,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     const next=button()!
     next.disabled=early || r.held?false:r.phase!=='result'?!ready:(phase==='final' || !r.final) && !absence.canDeal(r)
     relabel()
-    if(!next.disabled && document.activeElement===document.body) next.focus()
+    if(!next.disabled && phase==='final' && document.activeElement===document.body) next.focus()
     root.querySelector('#progress')!.textContent=message(r,ready)
     absent(r)
     if(phase==='write')for(const p of r.players){
@@ -654,6 +693,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       skip:out && {label:out.label,sure:out.sure},
       early,
       extend:r.seconds?'+15 s':undefined,
+      mute:sound.mute?(sound.mute.on()?'Mute TV':'Unmute TV'):undefined,
       pause:done?undefined:paused?'Resume':'Pause',
       back:{label:'Return to lobby',sure:done?'Really leave?':sure()}}
   }

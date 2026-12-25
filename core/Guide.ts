@@ -21,21 +21,24 @@ export function overlay(scene:PartyScene,game:LobbyGame,back:(root:HTMLElement)=
   function navigate(e:KeyboardEvent){
     e.stopImmediatePropagation()
     if(e.type!=='keydown')return
-    const buttons=Array.from(root.querySelectorAll('button:enabled')) as HTMLButtonElement[]
+    const menu=root.querySelector<HTMLButtonElement>('#tvMenu')
+    const drawer=root.querySelector<HTMLElement>('#tvControls:not([hidden])')
+    const buttons=Array.from((drawer ?? root).querySelectorAll<HTMLButtonElement>('button:enabled'))
+      .filter(b=>!b.closest('[hidden]'))
     const i=buttons.indexOf(document.activeElement as HTMLButtonElement)
     if(e.key.startsWith('Arrow')){
       e.preventDefault()
       const delta=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1
       const next=root.querySelector<HTMLButtonElement>('#next:enabled')
-      if(i<0) (next ?? buttons[0])?.focus()
+      if(i<0) (drawer ? buttons[0] : menu ?? next ?? buttons[0])?.focus()
       else buttons[(i+delta+buttons.length)%buttons.length].focus()
     } else if(['OK','Select','Enter',' '].includes(e.key)){
       e.preventDefault()
       // With nothing focused, only the main button may react. OK must never pause or leave by accident.
-      if(!e.repeat) (buttons[i] ?? root.querySelector<HTMLButtonElement>('#next:enabled'))?.click()
+      if(!e.repeat) (buttons[i] ?? (drawer ? menu : root.querySelector<HTMLButtonElement>('#next:enabled') ?? menu))?.click()
     } else if(['Escape','GoBack','BrowserBack'].includes(e.key)){
       e.preventDefault()
-      if(!e.repeat) back(root)
+      if(!e.repeat){if(menu)menu.click();else back(root)}
     }
   }
   window.addEventListener('keydown',navigate,true)

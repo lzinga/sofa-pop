@@ -448,6 +448,7 @@ async function ten(base:string) {
     await tv.locator('#partyRound[data-phase=guide]').waitFor()
     await tv.click('#next')
     await tv.locator('#partyRound[data-phase=brief]').waitFor()
+    await tv.click('#tvMenu')
     await tv.click('#next:enabled')
     for (const [i,phone] of phones.entries()) {
       if (i === 2) {

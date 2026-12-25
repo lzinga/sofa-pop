@@ -20,9 +20,9 @@
 #partyRound[data-game=copycats][data-variant=drawing]:not([data-phase=write]) article header{flex-direction:row}
 #partyRound[data-game=copycats][data-variant=drawing]:not([data-phase=write]) .portrait{width:6vh}
 #partyRound[data-game=copycats] article.sent,#partyRound[data-game=copycats] article.winner{border-color:#fff1b9}
-#partyRound.dense[data-game=copycats] article [data-sketch]{max-width:19.5vh!important;max-height:13vh!important}
+#partyRound.dense[data-game=copycats] article [data-sketch]{max-width:22.5vh!important;max-height:15vh!important}
 /* Both questions need two lines under the results. */
-#partyRound.dense[data-game=copycats][data-phase=result] article [data-sketch]{max-width:17.1vh!important;max-height:11.4vh!important}
+#partyRound.dense[data-game=copycats][data-phase=result] article [data-sketch]{max-width:19.5vh!important;max-height:13vh!important}
 #partyRound.dense[data-game=copycats]{padding:5vh 4vw}
 #partyRound.dense[data-game=copycats] h1{font-size:4vh}
 @keyframes catPop{0%{transform:translateY(1vh) scale(.94)}55%{transform:translateY(-1vh) rotate(-6deg)}100%{transform:none}}
@@ -100,3 +100,6 @@
 #partyRound.motion[data-game=copycats][data-phase=result][style*="--unmask"] article:not(.winner){animation:none!important}
 #partyRound.motion[data-game=copycats][data-phase=result][style*="--unmask"] article.winner{animation:catUnmask .6s ease-out!important}
 @keyframes catVerdict{0%{color:#0000;text-shadow:none}1%{transform:scale(1.25)}100%{transform:none}}
+
+#partyRound:not(.dense)[data-game=copycats]:is([data-phase=vote],[data-phase=result]):not([data-variant=drawing]) .portrait{width:19vh}
+#partyRound:not(.dense)[data-game=copycats] .said{font-size:4.7vh}

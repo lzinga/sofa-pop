@@ -21,7 +21,7 @@ Copycats uses recorded upright bass, piano, electric guitar, trumpet and saxopho
 Before you start, set the screen timeout on every phone to five minutes or longer, or the phones lock themselves while everybody watches the TV. Click once on the TV page so that the browser allows sound.
 
 1. On the TV choose **Host a party**, a game, then **Play**. Everyone scans the QR code and chooses a character.
-2. The first player to join runs the show. Their phone has **Start round**, the main button of every TV screen, **Pause** and **Return to lobby**. During timed input the host can still tap **+15 s** beside the phone timer. The TV buttons and remote always work too. If the host's phone is offline for about ten seconds, the next player takes over until it returns. Ending the room, choosing another game, locking the room and freeing seats stay on the TV.
+2. The first player to join runs the show. Their phone has **Start round**, the main button of every TV screen, **Pause**, **Mute TV** and **Return to lobby**. During timed input the host can still tap **+15 s** beside the phone timer. On the TV open **•••** in the top left for round controls. If the host's phone is offline for about ten seconds, the next player takes over until it returns. Ending the room, choosing another game, locking the room and freeing seats stay on the TV.
 3. **All instructions are on the TV.** Phones show the question, input and remaining time.
 
 | Step | On the TV | Moves on |
@@ -38,7 +38,7 @@ The TV starts the clock after the instructions. Copycats allows 30 seconds for t
 
 At zero, the TV fills missing Copycats answers and uses an emoji for an unfinished photo. Noise Complaint sends the current four pad numbers to the TV as you edit. The TV uses the last arrangement if valid or generates one that includes your secret sound. Late votes abstain. With no votes, nobody earns points. Card order is shuffled once per round. Photo ballots use numbered editions until voting ends.
 
-**Next** always acts at once. **Pause** stops the clock and **Sound on / off** silences the TV, both without leaving the match.
+The TV keeps prompts, entries and the countdown in view. Open **•••** for the current action, extra time, pause, sound and returning to the lobby. Opening the menu leaves the clock running. Tap outside it to close it.
 
 If a phone drops out, wake it, or open the link again in the same browser. Its seat, answer and points are kept. The TV waits only when it needs that phone, so one that locks itself during a show or after its answer holds nobody up. After 30 seconds offline, or a long silence, the host can choose **Go without ...**. The missing player joins the next question when they return. The input deadline continues during a disconnection unless paused. Reloading a phone drops an answer that has not been sent. **Try again**, a lost connection and a swipe back keep it.
 
@@ -56,7 +56,7 @@ A recorded host talks on the TV only. **Settings** in the lobby has volume, soun
 
 Pictures are 480-pixel JPEGs. They stay in the memory of the phone and the TV page, are never written to disk and never go to other phones. Only use pictures of people who are happy to be on TV. The browser and device determine camera availability.
 
-TV round controls support pointer, touch, keyboard and directional remote events. Arrow keys move between controls. Use Enter or OK to activate. Escape focuses the lobby button. Gamepad navigation is limited to the Phaser menus and lobby.
+TV round controls support pointer, touch, keyboard and directional remote events. Arrow keys move between controls. Use Enter or OK to activate. During rounds, Escape or remote Back opens and closes the TV controls. With the controls closed and nothing focused, OK advances when the main action is available. Gamepad navigation is limited to the Phaser menus and lobby.
 
 `core/RoundScreen.ts` runs a match on the TV. `core/RoundState.ts` holds private prompts, one entry per seat, vote validation and results. `core/Absence.ts` decides who is missing and when the host may go on. `core/Announcer.ts` picks spoken lines. Each title supplies its own `round.ts` implementing `core/round.ts`.
 

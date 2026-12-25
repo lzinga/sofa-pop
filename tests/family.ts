@@ -80,8 +80,12 @@ async function run() {
     await tv.waitForTimeout(700)
     // The first player in. Copycats runs entirely from this phone, the other games from the TV.
     let boss=family[0], remote=false
-    const main=()=>remote?boss.locator('#hostNext:enabled').tap():tv.click('#next:enabled')
-    const pause=()=>remote?boss.locator('#hostPause:enabled').tap():tv.click('#pause')
+    const control=async (selector:string)=>{
+      if(await tv.locator('#tvControls[hidden]').count())await tv.click('#tvMenu')
+      await tv.click(selector)
+    }
+    const main=()=>remote?boss.locator('#hostNext:enabled').tap():control('#next:enabled')
+    const pause=()=>remote?boss.locator('#hostPause:enabled').tap():control('#pause')
     /** Only the first player holds the buttons, and never beside a question. */
     async function bar(visible:boolean) {
       if(visible) await boss.locator('#hostBar').waitFor()
@@ -126,7 +130,7 @@ async function run() {
       await boss.goto(seat)
       await boss.locator('#hostBar').waitFor()
       await bar(true)
-      await tv.locator('#next').filter({hasText:/\(\d\)/}).waitFor()
+      await tv.locator('#next').filter({hasText:/\(\d\)/}).waitFor({state:'attached'})
       await tv.locator('#partyRound[data-phase=brief]').waitFor()
       console.log('One round ran on the clock in '+Math.round((Date.now()-began)/1000)+' s and waited for a lost phone.')
     }
@@ -191,8 +195,8 @@ async function run() {
       await tv.locator('#partyRound[data-phase=brief]').waitFor()
       await pause()
       if(remote) await boss.locator('#hostPause').filter({hasText:'Resume'}).waitFor()
-      await tv.locator('#pause').filter({hasText:'Resume'}).waitFor()
-      await tv.locator('strong.paused').filter({hasText:'press Resume'}).waitFor()
+      await tv.locator('#pause').filter({hasText:'Resume'}).waitFor({state:'attached'})
+      await tv.locator('strong.paused').filter({hasText:'Paused'}).waitFor()
       /** The TV has the floor: every phone says so and shows nothing else. */
       async function floor(phase:string,name?:string) {
         await tv.locator('#partyRound[data-phase='+phase+']').waitFor()
@@ -402,7 +406,7 @@ async function run() {
         await tv.locator('#partyRound').waitFor({state:'detached'})
         await boss.locator('#hostNext:enabled').filter({hasText:'Start round'}).waitFor()
       } else {
-        await tv.click('#return')
+        await control('#return')
         await tv.click('#return')
       }
       await screen('4 / 10 joined')
