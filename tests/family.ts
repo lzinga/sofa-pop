@@ -20,6 +20,37 @@ async function run() {
   }
   try {
     const tv=track(await browser.newPage({viewport:{width:1280,height:720}}))
+    // The announcer: what was said, whether it ever talked over a story, and how loud the speakers were.
+    await tv.addInitScript(`(()=>{
+      const said=[],clashes=[],levels={voice:[],band:[]},meters=[],original=AudioNode.prototype.connect
+      AudioNode.prototype.connect=function(...args){
+        if(args[0] instanceof AudioDestinationNode){
+          const meter=this.context.createAnalyser()
+          meters.push(meter)
+          Reflect.apply(original,this,[meter])
+        }
+        return Reflect.apply(original,this,args)
+      }
+      Object.assign(window,{announcer:{said,clashes,levels}})
+      addEventListener('DOMContentLoaded',()=>{
+        let last
+        new MutationObserver(()=>{
+          const now=document.body.dataset.saying, round=document.querySelector('#partyRound')
+          if(now!==last && now) said.push(now+' @'+(round?round.dataset.phase:'lobby'))
+          last=now
+          if(now && document.querySelector('#partyRound article.playing')) clashes.push(now)
+        }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','data-saying']})
+        const data=new Float32Array(2048)
+        setInterval(()=>{
+          const sum=meters.reduce((s,m)=>{m.getFloatTimeDomainData(data);return s+data.reduce((a,v)=>a+v*v,0)/2048},0)
+          if(sum>1e-7) levels[document.body.dataset.saying?'voice':'band'].push(sum)
+        },100)
+      })
+    })()`)
+    const spoken=/\/(?:shared|copycats|front-page-faces|noise-complaint)-[^/]+\.mp3$/
+    // Reading a Copycats question before the vote would give it away.
+    const early:string[]=[]
+    tv.on('request',r=>{ if(/copycats-prompt-/.test(r.url())) void tv.locator('#partyRound').getAttribute('data-phase').then(p=>{ if(p!=='vote' && p!=='result') early.push(r.url()+' '+p) },()=>{}) })
     const screen=async (name:string) => {
       const canvas=tv.locator('canvas[aria-label*="'+name+'"]')
       await canvas.waitFor()
@@ -34,6 +65,8 @@ async function run() {
     const family=await Promise.all(names.map(async (_,i)=>track(await browser.newPage({
       viewport:{width:[390,320,360,412][i],height:680},isMobile:true,hasTouch:true
     }))))
+    const overheard:string[]=[]
+    for(const p of family) p.on('request',r=>{ if(spoken.test(new URL(r.url()).pathname) || r.url().includes('announcer')) overheard.push(r.url()) })
 
     async function snap(page:Page,file:string) {
       if(process.env.SOFA_PREVIEW) await page.screenshot({
@@ -45,6 +78,58 @@ async function run() {
     await press(335,572)
     await screen('Pick a game')
     await tv.waitForTimeout(700)
+    // The first player in. Copycats runs entirely from this phone, the other games from the TV.
+    let boss=family[0], remote=false
+    const main=()=>remote?boss.locator('#hostNext:enabled').tap():tv.click('#next:enabled')
+    const pause=()=>remote?boss.locator('#hostPause:enabled').tap():tv.click('#pause')
+    /** Only the first player holds the buttons, and never beside a question. */
+    async function bar(visible:boolean) {
+      if(visible) await boss.locator('#hostBar').waitFor()
+      for(const p of family) assert.equal(await p.locator('#hostBar').isVisible(),visible && p===boss)
+    }
+    /** A whole round without touching the TV. The clock moves on, but never without a missing player. */
+    async function clockwork() {
+      const began=Date.now()
+      await tv.evaluate(()=>{
+        const played=new Set<string>()
+        Object.assign(window,{played})
+        new MutationObserver(()=>{
+          const seat=document.querySelector<HTMLElement>('#partyRound article.playing')?.dataset.seat
+          if(seat) played.add(seat)
+        }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})
+      })
+      await pause()
+      const all=(selector:string)=>Promise.all(family.map(p=>p.locator(selector).tap({timeout:60000})))
+      await all('#round[data-phase=write] [data-submit]')
+      await all('#round[data-phase=vote] [data-vote]:first-child')
+      assert.equal(await tv.evaluate(()=>(window as unknown as {played:Set<string>}).played.size),4,'Every story plays before the vote')
+      await tv.locator('#result').waitFor()
+      await family[0].locator('#round[data-phase=result]').waitFor()
+      // The winner takes a bow before the result starts counting down.
+      await tv.locator('.stage').waitFor({timeout:6000})
+      await tv.waitForTimeout(3400)
+      await snap(tv,'noise-complaint-encore')
+      assert.equal(await tv.locator('#next').innerText(),'Next round')
+      await tv.locator('.stage').waitFor({state:'detached'})
+      assert.ok(await tv.locator('article.winner').isVisible(),'The scores come back after the encore')
+      const seat=boss.url(), next=family.find(p=>p!==boss)!
+      await boss.goto('about:blank')
+      await tv.locator('strong.waiting').filter({hasText:'Wake your phone, or open the link again'}).waitFor()
+      // The next player in the room takes over after about ten seconds.
+      assert.equal(await next.locator('#hostBar').isVisible(),false)
+      const heirs=family.filter(p=>p!==boss)
+      await tv.waitForTimeout(16000)
+      const shown=await Promise.all(heirs.map(p=>p.locator('#hostBar').isVisible()))
+      assert.equal(shown.filter(Boolean).length,1,'One stand-in host')
+      assert.ok(shown.indexOf(true)===0,'The second player in stands in')
+      assert.ok(await tv.locator('#result').isVisible(),'The TV waits for a missing player')
+      await boss.goto(seat)
+      await boss.locator('#hostBar').waitFor()
+      await bar(true)
+      await tv.locator('#next').filter({hasText:/\(\d\)/}).waitFor()
+      await tv.locator('#partyRound[data-phase=brief]').waitFor()
+      console.log('One round ran on the clock in '+Math.round((Date.now()-began)/1000)+' s and waited for a lost phone.')
+    }
     const used = new Set<string>()
     for (const [index,title] of ['Copycats','Front Page Faces','Noise Complaint'].entries()) {
       const gameSlug=title.toLowerCase().replaceAll(' ','-')
@@ -73,6 +158,10 @@ async function run() {
       if(index===0) await missed.locator('#cast button').filter({hasText:'Mochi'}).tap()
       else await missed.locator('#cast button').nth(1).tap()
       await screen('2 / 10 joined')
+      boss=missed===family[0]?family[1]:family[0]
+      remote=index===0
+      await boss.locator('#hostNext:disabled').filter({hasText:'Start round'}).waitFor()
+      await boss.locator('#hostWhy').filter({hasText:/more to start/}).waitFor({timeout:3000})
       await Promise.all(family.slice(2).map((p,i)=>index===0?
         p.locator('#cast button').filter({hasText:['Butternut','Oregeno'][i]}).tap():
         p.locator('#cast button').nth(2+i).tap()))
@@ -86,14 +175,49 @@ async function run() {
       }))
       console.log(title+' joined with four phones.')
       await snap(tv,gameSlug+'-lobby')
-      await press(884,701)
+      await bar(true)
+      await snap(boss,gameSlug+'-host-lobby')
+      if(remote) await main()
+      else await press(884,701)
       await tv.locator('#partyRound[data-phase=guide]').waitFor()
       assert.ok(await tv.locator('#partyRound article').count()>=3)
+      const lead=await tv.locator('#lead').innerText()
+      assert.ok(names.some(name=>lead.startsWith(name+', tap')),'The rules say who has the button: '+lead)
       await tv.waitForTimeout(900)
       await snap(tv,gameSlug+'-guide')
-      await tv.click('#next')
+      await snap(boss,gameSlug+'-host-guide')
+      await main()
+      // The host drives with the button. One round below runs on the clock instead.
+      await tv.locator('#partyRound[data-phase=brief]').waitFor()
+      await pause()
+      if(remote) await boss.locator('#hostPause').filter({hasText:'Resume'}).waitFor()
+      await tv.locator('#pause').filter({hasText:'Resume'}).waitFor()
+      await tv.locator('strong.paused').filter({hasText:'press Resume'}).waitFor()
+      /** The TV has the floor: every phone says so and shows nothing else. */
+      async function floor(phase:string,name?:string) {
+        await tv.locator('#partyRound[data-phase='+phase+']').waitFor()
+        await Promise.all(family.map(async p=>{
+          await p.locator('#round[data-phase=wait]').waitFor()
+          assert.equal(await p.locator('#roundHeading').innerText(),'Look at the TV!')
+          assert.equal(await p.locator('#roundBody').evaluate(el=>el.childElementCount),0)
+          assert.equal(await p.locator('#roundResult:visible,#roundScore:visible').count(),0)
+        }))
+        if(name) {
+          await tv.waitForTimeout(phase==='brief'?2200:0)
+          await snap(tv,name)
+          if(name===gameSlug+'-brief') await snap(boss,gameSlug+'-host-wait')
+        }
+        await bar(true)
+        await main()
+      }
       const rounds=index===0?[gameSlug,'drawing','snack','meter']:[gameSlug]
       for(const slug of rounds) {
+        assert.ok(await tv.locator('#brief p').count())
+        await floor('brief',slug+'-brief')
+        await tv.locator('#coach').waitFor()
+        await family[0].locator('#round[data-phase=write]').waitFor()
+        await boss.locator('#round[data-phase=write]').waitFor()
+        await bar(false)
         const prompts=await Promise.all(family.map(async (p,i)=>{
           const round=p.locator('#round[data-phase="write"]')
           await round.waitFor()
@@ -102,6 +226,7 @@ async function run() {
             await canvas.scrollIntoViewIfNeeded()
             const box=await canvas.boundingBox()
             assert.ok(box)
+            assert.equal(await canvas.evaluate(c=>c.dispatchEvent(new Event('touchstart',{cancelable:true}))),false,'No magnifier while drawing')
             const stroke=async (points:number[][])=>{
               for(const [j,[x,y]] of points.entries()){
                 await p.mouse.move(box.x+x*box.width,box.y+y*box.height,{steps:2})
@@ -132,6 +257,19 @@ async function run() {
           }
           if(index===2) {
             assert.equal(await round.locator('select[data-beat]').count(),4)
+            if(i===2) {
+              // On a small phone the button stays in sight, and scrolling down uncovers everything above it.
+              const size=p.viewportSize()!
+              await p.setViewportSize({width:375,height:553})
+              const send=async ()=>(await round.locator('[data-submit]').boundingBox())!
+              const first=await send()
+              assert.ok(first.y>0 && first.y+first.height<=553,'Send story is in sight')
+              await p.evaluate(()=>scrollTo(0,document.body.scrollHeight))
+              const tool=(await round.locator('[data-preview]').boundingBox())!, last=await send()
+              assert.ok(tool.y+tool.height<=last.y,'Nothing stays under the button')
+              await p.evaluate(()=>scrollTo(0,0))
+              await p.setViewportSize(size)
+            }
             await round.locator('[data-preview]').tap()
           }
           assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),title+' phone overflow')
@@ -139,7 +277,6 @@ async function run() {
         }))
         if(index===0) {
           assert.equal(new Set(prompts).size,2)
-          if(slug===gameSlug) for(const p of family) await p.getByText('Dinner ticket • Keep it secret').waitFor()
           assert.equal(prompts.filter(q=>prompts.filter(x=>x===q).length===1).length,1)
         }
         await snap(family[0],slug+'-compose')
@@ -147,10 +284,28 @@ async function run() {
         const submit=slug==='drawing'?'button:has-text("Send drawing")':
           slug==='copycats'?'form button':index===1?'[data-print]':'[data-submit]'
         await Promise.all(family.map(p=>p.locator('#round '+submit).tap()))
-        await family[0].locator('#round[data-sent="true"]').waitFor()
-        if(slug===gameSlug) await family[0].reload()
-        await family[0].locator('#round[data-sent="true"]').waitFor()
-        await tv.click('#next:enabled')
+        await boss.locator('#round[data-sent="true"]').waitFor()
+        // The host's phone may reload at any time and keeps the buttons.
+        if(slug===gameSlug) await boss.reload()
+        await boss.locator('#round[data-sent="true"]').waitFor()
+        await bar(true)
+        if(slug===gameSlug) await snap(boss,slug+'-host-sent')
+        await main()
+        if(index===2) assert.equal(await tv.locator('[data-play]:disabled').count(),4)
+        const question=()=>tv.locator('#partyRound h1').innerText()
+        if(index===0) {
+          const tease=await question()
+          assert.ok(prompts.every(p=>!tease.includes(p)),'The question waits for the answers')
+          await snap(tv,slug+'-reveal')
+        }
+        await floor('vote')
+        if(index===0) {
+          await tv.locator('h1.asked').waitFor()
+          await tv.waitForTimeout(600)
+          const asked=await question()
+          const common=prompts.find(q=>prompts.filter(x=>x===q).length>1)!, odd=prompts.find(q=>q!==common)!
+          assert.ok(asked.includes(common) && !asked.includes(odd),'Everybody sees the common question')
+        }
         const votes=await Promise.all(family.map(async p=>{
           const buttons=p.locator('#round[data-phase="vote"] [data-vote]:enabled')
           await buttons.first().waitFor()
@@ -166,11 +321,22 @@ async function run() {
           await play.first().filter({hasText:'■'}).waitFor()
         }
         assert.ok(await tv.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),slug+' TV overflow')
-        assert.ok(await tv.locator('#partyRound main').evaluate(m=>m.scrollWidth<=m.clientWidth+1 && m.scrollHeight<=m.clientHeight+1),slug+' clipped TV cards')
+        const clipped=await tv.locator('#partyRound main').evaluate(m=>m.scrollWidth<=m.clientWidth+1 && m.scrollHeight<=m.clientHeight+1?'':
+          'cards need '+m.scrollWidth+'x'+m.scrollHeight+' in '+m.clientWidth+'x'+m.clientHeight+', moving: '+
+          document.getAnimations().map(a=>(a as CSSAnimation).animationName+' '+a.currentTime).join())
+        if(clipped) await snap(tv,slug+'-clipped')
+        assert.equal(clipped,'',slug+' clipped TV cards')
+        await bar(false)
         await snap(tv,slug+'-vote')
         await snap(family[1],slug+'-ballot')
         await Promise.all(votes.map(v=>v.first().tap()))
-        await tv.click('#next:enabled')
+        await main()
+        if(index) {
+          await tv.locator('#partyRound[data-phase=result]').waitFor()
+          assert.equal(await tv.locator('#result,.winner').count(),0,'The TV must build some suspense')
+          await snap(tv,slug+'-suspense')
+        }
+        await floor('result')
         await tv.locator('#result').waitFor()
         const result=await tv.locator('#result').innerText()
         assert.match(result,index===0?/caught|fooled/:/wins!|tie!/)
@@ -181,24 +347,71 @@ async function run() {
         await snap(tv,slug+'-result')
         await snap(family[0],slug+'-phone-result')
         console.log(slug+' votes and results passed.')
-        await Promise.all(family.map(p=>p.locator('#roundScore').filter({hasText:/points? • \d/}).waitFor()))
-        await tv.click('#next')
+        // The last round keeps totals and places for the TV.
+        const score=slug==='meter'?/^\+\d this round$/:/^\+\d this round • \d+ points? • \d/
+        await Promise.all(family.map(p=>p.locator('#roundScore').filter({hasText:score}).waitFor()))
+        if(slug===gameSlug) await snap(boss,slug+'-host-result')
+        if(index===1) {
+          // A paused result keeps the cards. Once the clock runs, the winner fills the TV again.
+          assert.equal(await tv.locator('.doorstep').count(),0)
+          await pause()
+          await tv.locator('.doorstep.extra').waitFor({timeout:6000})
+          if(process.env.SOFA_PREVIEW) {
+            await tv.waitForTimeout(700)
+            await snap(tv,slug+'-encore')
+          } else assert.equal(await tv.locator('.doorstep').count(),1)
+        }
+        await main()
+        if(index===1) {
+          await tv.locator('#partyRound[data-phase=brief]').waitFor()
+          assert.equal(await tv.locator('.doorstep,.stage,.showing').count(),0,'Next clears the encore')
+        }
         if(slug==='meter') {
           await tv.locator('#champion').waitFor()
           await tv.waitForTimeout(2200)
           await snap(tv,'final')
-          await tv.click('#next')
+          await Promise.all(family.map(p=>p.locator('#roundScore').filter({hasText:/^Final score: \d+ points? • \d/}).waitFor()))
+          await snap(boss,'host-final')
+          // Somebody who came late may pick a character now, and the TV mentions it.
+          await tv.locator('#progress').filter({hasText:'Somebody new?'}).waitFor()
+          const late=track(await browser.newPage({viewport:{width:360,height:680}}))
+          await late.goto(origin+'phone.html#'+code)
+          await late.locator('#cast button:enabled').first().waitFor()
+          await late.close()
+          await main()
+          await tv.getByText('Round 1 of 4').waitFor()
         }
-        await Promise.all(family.map(p=>p.locator('#round[data-phase="write"][data-sent="false"]').waitFor()))
+        await Promise.all(family.map(p=>p.locator('#round[data-phase=wait]').waitFor()))
       }
-      await tv.click('#return')
-      await tv.click('#return')
+      if(index===2) await clockwork()
+      if(remote) {
+        // Everything above ran without one click on the TV. Leaving takes two taps.
+        await boss.locator('#hostBack:enabled').tap()
+        await boss.locator('#hostBack').filter({hasText:/round\?|game\?/}).waitFor()
+        await tv.waitForTimeout(400)
+        assert.ok(await tv.locator('#partyRound').isVisible())
+        await boss.locator('#hostBack').tap()
+        await tv.locator('#partyRound').waitFor({state:'detached'})
+        await boss.locator('#hostNext:enabled').filter({hasText:'Start round'}).waitFor()
+      } else {
+        await tv.click('#return')
+        await tv.click('#return')
+      }
       await screen('4 / 10 joined')
       await press(166,80)
       await press(945,575)
       await screen('Pick a game')
       console.log(title+' submissions, voting, results and room closure passed.')
     }
+    type Heard={said:string[]; clashes:string[]; levels:Record<'voice'|'band',number[]>}
+    const {said,clashes,levels}=await tv.evaluate(()=>(window as unknown as {announcer:Heard}).announcer)
+    const db=(all:number[])=>Math.round(10*Math.log10(all.reduce((a,b)=>a+b,0)/Math.max(1,all.length)))
+    console.log('The announcer said '+said.length+' lines: '+said.join(', '))
+    console.log('Speaker level: '+db(levels.voice)+' dB with the announcer, '+db(levels.band)+' dB without.')
+    assert.ok(said.length>3,'The announcer speaks on the TV')
+    assert.deepEqual(clashes,[],'Nobody talks over a story')
+    assert.deepEqual(overheard,[],'Phones never load the announcer')
+    assert.deepEqual(early,[],'Copycats questions stay secret until the vote')
     assert.deepEqual(errors,[])
   } finally { await browser.close() }
 }

@@ -1,30 +1,41 @@
 # Sofa Pop developer handoff
 
-This repository is a standalone Phaser and TypeScript party game. The TV owns each room. Phones receive private prompts and send actions. The three games are playable prototypes. The default shelf opens the earlier lobby preview, so use **Playtest all three games** to reach rounds.
+This repository is a standalone Phaser and TypeScript party game. The TV owns each room. Phones receive private prompts and send actions. The shelf opens all three games directly.
 
 ## First run
 
 1. Use a current Node.js LTS and run `npm ci`, then `npm start` at the repository root. Keep the server running. Restart it after code changes.
-2. Open [practice](http://localhost:3218/practice.html) for one TV and four virtual controllers. Choose **Host a party → game → Play** and select a separate character per panel. Practice uses browser message channels. All prompts are visible to the person at the monitor.
-3. For actual networking, open [playtest](http://localhost:3218/?playtest) on the TV and scan the QR using phones on the same Wi-Fi. On a single computer, use separate [phone tabs](http://localhost:3218/phone.html) and the TV room code. End the game before switching titles. Each title gets a new room.
+2. Open [practice](http://localhost:3218/practice.html) for one TV and four virtual controllers. Choose **Host a party → game → Play** and select a separate character per panel. Practice uses browser message channels. The first phone to join is the host and has the round buttons. All prompts are visible to the person at the monitor.
+3. For actual networking, open [the TV page](http://localhost:3218) and scan the QR using phones on the same Wi-Fi. On a single computer, use separate [phone tabs](http://localhost:3218/phone.html) and the TV room code. End the game before switching titles. Each title gets a new room.
 
 Read the game guide before editing its rules.
 
 | Guide | What to exercise |
 | --- | --- |
-| [Copycats](games/copycats/README.md) | Four activity types, private alternate prompt, catch and escape |
-| [Front Page Faces](games/front-page-faces/README.md) | Photo crop, emoji fallback and voting |
-| [Noise Complaint](games/noise-complaint/README.md) | Required sound, playback and voting |
+| [Copycats](games/copycats/README.md) | Four activity types, private alternate prompt, answers before the question, catch and escape |
+| [Front Page Faces](games/front-page-faces/README.md) | Photo editor, one-by-one front pages, reworked faces, encore |
+| [Noise Complaint](games/noise-complaint/README.md) | Secret sound, automatic story show, a goal per round, encore |
+
+## How a round runs
+
+Rules (once per lobby visit), brief, write, reveal, vote, result, and final scores after round four. `core/RoundScreen.ts` holds each step and its timing in `pace`. While a round is `held`, only the TV has something to show and phones say "Look at the TV!". The main button always acts at once and a countdown presses it by itself, except in the rules. Writing and voting never time out.
+
+- **Instructions belong on the TV.** Phones show only the question and the input, plus buttons, accessible labels, short errors and a short sent state. Put how-to text in `brief`, `recap`, `coach` and `voteCoach` of the round rules. `recap` replaces the first brief when the rules were just read, so it only says what the rules do not.
+- The longest-seated phone that is online is the host. `core/net/room.ts` hands the role over after ten seconds offline. `src/hostBar.ts` mirrors the TV's own buttons. Ending the room, choosing another game and freeing seats stay on the TV.
+- `core/Absence.ts` decides who is missing and when "Go without ..." appears. Nobody is skipped automatically. The TV waits only for phones it needs right now. A match may start while a phone in the lobby is offline, as long as enough others are online.
+- `core/Announcer.ts` picks spoken lines from `src/audio/announcer.json`. Only the TV loads them, and a missing clip is simply silent.
 
 ## Where to work
 
-- Keep the engine reusable. Shared TV flow lives in `core/LobbyScene.ts`, `core/RoundState.ts` and `core/RoundScreen.ts`. The round contract is in `core/round.ts`. The phone shell lives in `src/phone.ts` and `src/phoneRound.ts`.
+- Keep the engine reusable. Shared TV flow lives in `core/LobbyScene.ts`, `core/Guide.ts`, `core/RoundState.ts` and `core/RoundScreen.ts`. The round contract is in `core/round.ts`. The phone shell lives in `src/phone.ts` and `src/phoneRound.ts`.
 - Keep game rules, prompts, character art and sounds inside each game folder. Read `game.json`, `game.ts`, `scenes.ts` and `round.ts` together. Front Page Faces and Noise Complaint share `src/quickGame.ts`. Use stable character IDs. Change individual sprites and let the build pack the sheets.
-- Run `npm run register` after game registration changes. It writes `src/catalog.ts`, `src/scenes.ts` and `src/tracks.ts`. Keep Phaser out of phone imports.
+- Run `npm run register` after game registration changes. It writes `src/catalog.ts`, `src/scenes.ts` and `src/tracks.ts`. Keep Phaser and Tone out of phone imports.
+- All games' phone styles share one sheet. Scope game rules with `[data-game=...]` or use distinct class names.
+- Add a line to `CREDITS.txt` for every recording. Use only CC0, public domain or CC BY sources.
 - Keep private actions scoped to each seat. Validate on the TV, preserve accepted answers through reconnects and never show numeric network addresses in the UI or QR links. Use synthetic fixtures for tests. Keep personal media, local paths, logs and secrets out of Git.
 
 ## Verification and deployment
 
-Run `npm run build` and `npm run test:core`. Install Chromium with `npx playwright install chromium` or set `SOFA_CHROMIUM` to a local executable. Run `npm run test:practice` for one round and `npm run test:family` for the full three-game flow. Use `npm run test:browser` for ten PeerJS seats and `npm run test:hosted` for simulated static hosting. Browser simulation does not establish physical Wi-Fi discovery, phone camera behavior or public signaling availability.
+Run `npm run build` and `npm run test:rules`. Install Chromium with `npx playwright install chromium` or set `SOFA_CHROMIUM` to a local executable. Run `npm run test:practice` for one round, `npm run test:family` for the full three-game flow, `npm run test:ten` for TV layouts up to ten players, `npm run test:missing` for lost phones, `npm run test:drafts` for unsent work and `npm run test:editor` for the photo editor. `SOFA_GPU=1` makes them much faster on a computer with a graphics chip. `SOFA_GAME=<id>` runs one game in the family, ten-player and missing-player suites. `SOFA_PREVIEW=<folder>` saves screenshots. Use `npm run test:browser` for ten PeerJS seats and `npm run test:hosted` for simulated static hosting. Browser simulation does not establish physical Wi-Fi discovery, phone camera behavior or public signaling availability.
 
 For static hosting, publish only the contents of `dist/` on HTTPS. Keep its license files. See the [README](README.md) for all test commands and controls.

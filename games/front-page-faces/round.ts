@@ -1,162 +1,347 @@
 import type { RoundDefinition } from '../../core/round'
+import { graphemes } from '../../core/net/room'
+import manifest from './game.json'
+import { prompts } from './prompts'
+import { portraits, paintFace } from './portraits'
+import { open, openPhoto, photoLimit, sheet, validPicture } from './picture'
+import { createEditor } from './editor'
+import { side } from './warp'
 
-const masks = new Map([
-  ['😱', 'Horrified'], ['🤩', 'Starstruck'], ['🤨', 'Suspicious'],
-  ['🥸', 'Undercover'], ['😴', 'Asleep'], ['🤯', 'Mind blown'],
+export { photoLimit, prompts, validPicture }
+
+export const masks = new Map([
+  ['😱', 'Horrified'], ['🤩', 'Starstruck'], ['🤨', 'Suspicious'], ['🥸', 'Undercover'],
+  ['😴', 'Asleep'], ['🤯', 'Mind blown'], ['🤪', 'Totally silly'], ['😎', 'Too cool'],
+  ['🥳', 'Party time'], ['🙄', 'Not impressed'], ['😇', 'Innocent'], ['🤢', 'Queasy'],
 ])
-const limit = 32 * 1024
-const headlines = [
-  'Family dog elected mayor after promising longer walks',
-  'Grandma admits she has been winning at hide-and-seek since 1986',
-  'Missing socks found living together in luxury resort',
-  'Mystery guest brings fifty pizzas to family dinner',
-  'Local toddler sells family car for two jelly beans',
-  'Scientists confirm the floor really is lava',
-  'Family group chat accidentally printed in Sunday paper',
-  'Dad’s first pancake spotted over the next town',
-]
+// Each player's card is its own rival paper.
+const papers = ['The Sofa Times','The Daily Giggle','The Couch Chronicle','The Snack Gazette','The Pajama Post',
+  'The Nap Tribune','The Cookie Courier','The Silly Herald','The Sock Bulletin','The Kitchen Star']
+// Small print on the big page. It jokes about the newspaper, never about a person or a face.
+export const smallPrint = ['Experts are baffled.','Weather: sunny, with a chance of giggles.','More on pages 2, 3 and 97.',
+  'The cat declined to comment.','Scientists are taking notes.','Local goose demands answers.','Free sock inside.',
+  'Printed on real pretend paper.','Tomorrow: soup.','This story is still developing. So is the photo.',
+  'Our reporter dropped his sandwich.','Crossword cancelled due to excitement.']
+/** Ten players get ten different lines, and an encore repeats its own. */
+export const printLine = (seat:number,step:number) => smallPrint[(seat-1+step*3)%smallPrint.length]
+const quips = ['I regret nothing.','No comment!','It was the cat.','I was told there’d be cake.','My good side!',
+  'Ask my lawyer. He’s six.','I can explain…','Worth it.','This is my serious face.','I woke up like this.',
+  'Mom, I’m famous!','Nobody saw that, right?','I blame the dog.','Best. Day. Ever.','Send snacks.','Wait, what?']
 
-function valid(entry:string) {
-  if (typeof entry !== 'string' || entry.length > limit) return false
-  if (masks.has(entry)) return true
-  if (!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(entry)) return false
-  // Bound the decoded dimensions too. Canvas encoders write a JPEG frame header before scan data.
-  try {
-    const bytes = atob(entry.slice(entry.indexOf(',')+1))
-    const word = (i:number) => bytes.charCodeAt(i)*256+bytes.charCodeAt(i+1)
-    if (word(bytes.length-2) !== 0xffd9) return false
-    for (let i=2; i+9<bytes.length && bytes.charCodeAt(i) === 255;) {
-      const marker = bytes.charCodeAt(i+1)
-      if (marker === 0xc0 || marker === 0xc2) return word(i+5) === 240 && word(i+7) === 240
-      if (marker !== 0xdb && marker !== 0xc4 && (marker<0xe0 || marker>0xef)) return false
-      i += 2 + word(i+2)
-    }
-  } catch { return false }
-  return false
+export const captionLimit = 40
+
+/** The tidy caption, '' when blank or null when it cannot be printed. Follows the player name rules. */
+export function captionText(value:unknown):string|null {
+  if (typeof value !== 'string' || value.length > 512) return null
+  const clean = value.normalize('NFC').replace(/[\s\u0000-\u001F\u007f-\u009F]+/gu,' ')
+    .replace(/[\u202A-\u202E\u2066-\u2069]/gu,'').trim()
+  if (graphemes(clean).length > captionLimit || clean.length > 320 ||
+    /(?:\d{1,3}\.){3}\d{1,3}|::|(?:[\da-f]{1,4}:){3,}/i.test(clean)) return null
+  // Stacked accents could spill over the rest of the page.
+  return /\p{M}{4}/u.test(clean) ? null : clean
 }
 
-// Re-encode the visible crop locally so neither file metadata nor the full photo leaves the phone.
-async function crop(file: File) {
-  if (file.size > 25 * 1024 * 1024 || file.type === 'image/svg+xml') throw Error('Unsupported file')
-  const image = new Image()
-  const url = URL.createObjectURL(file)
-  try {
-    image.src = url
-    await image.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 240
-    const context = canvas.getContext('2d')!
-    const {naturalWidth:w, naturalHeight:h} = image
-    const size = Math.min(w,h)
-    context.fillStyle = '#fff5da'
-    context.fillRect(0,0,240,240)
-    context.drawImage(image,(w-size)/2,(h-size)/2,size,size,0,0,240,240)
-    for (const quality of [.82,.65,.45]) {
-      const data = canvas.toDataURL('image/jpeg',quality)
-      if (valid(data)) return data
+let deck:number[] = [], last = -1
+/** Shuffled once per page load. Every prompt runs before the deck is dealt again. */
+export function dealPrompt() {
+  if (!deck.length) {
+    deck = prompts.map((_,i) => i)
+    for (let i=deck.length-1;i>0;i--) {
+      const j = Math.floor(Math.random()*(i+1))
+      ;[deck[i],deck[j]] = [deck[j],deck[i]]
     }
-    throw Error('Could not resize photo')
-  } finally {
-    URL.revokeObjectURL(url)
+    if (deck.at(-1) === last) deck.unshift(deck.pop()!)
   }
+  return last = deck.pop()!
 }
 
-function portrait(entry:string) {
-  const frame = document.createElement('div')
-  frame.style.cssText = 'display:grid;place-items:center;margin:4px auto;width:104px;height:104px;background:#ffe4ab;border:3px solid #31162f;box-shadow:4px 4px #ff78ae;transform:rotate(-3deg)'
-  if (masks.has(entry)) {
-    frame.textContent = entry
-    frame.setAttribute('role','img')
-    frame.setAttribute('aria-label',masks.get(entry)!)
-    frame.style.fontSize = '68px'
-  } else if (valid(entry)) {
-    const image = new Image(98,98)
+/**
+ * An entry is a face or JPEG, optionally followed by a line break and a caption.
+ * In the last round a face reworked from round two starts with 2| so the TV can show both.
+ */
+function read(entry:string):[picture:string, caption:string, from:number] {
+  const from = /^[1-9]\|/.test(entry) ? Number(entry[0]) : 0
+  if (from) entry = entry.slice(2)
+  const cut = entry.indexOf('\n')
+  return cut < 0 ? [entry,'',from] : [entry.slice(0,cut),entry.slice(cut+1),from]
+}
+const stepOf = (variant:string) => Number(variant.split('/')[1]) || 1
+
+function valid(entry:string,_prompt:string,variant = '') {
+  if (typeof entry !== 'string' || entry.length > photoLimit+512) return false
+  const [picture,caption,from] = read(entry), step = stepOf(variant)
+  if (from && (step !== manifest.rounds || from >= step)) return false
+  return (masks.has(picture) || validPicture(picture)) && (!entry.includes('\n') || caption !== '' && captionText(caption) === caption)
+}
+
+function make<K extends keyof HTMLElementTagNameMap>(tag:K,name:string,text='') {
+  const el = document.createElement(tag)
+  el.className = name
+  el.textContent = text
+  return el
+}
+function button(label:string,name = '') {
+  const el = make('button',name,label)
+  el.type = 'button'
+  return el
+}
+
+/** One rival newspaper on the TV. The finished face is its front page photo. */
+function frontPage(entry:string,seat:number) {
+  const [picture,quote] = read(entry)
+  const page = make('figure','frontPage'), photo = make('div','photo'), words = make('figcaption','caption')
+  if (masks.has(picture)) {
+    photo.classList.add('face')
+    photo.textContent = picture
+    photo.setAttribute('role','img')
+    photo.setAttribute('aria-label',masks.get(picture)!)
+  } else if (validPicture(picture)) {
+    const image = new Image(side,side)
     image.alt = 'Front page photo'
-    image.src = entry
-    frame.append(image)
+    image.src = picture
+    photo.append(image)
   }
-  return frame
+  words.textContent = quote && '“'+quote+'”'
+  words.classList.toggle('long',quote.length > 22)
+  page.append(make('div','masthead',papers[(seat-1)%papers.length]),photo,words)
+  return page
+}
+
+// The TV's own copy of this match's pictures, by seat and round. A player can only ever call up their own.
+const printed = new Map<string,string>()
+
+// Finished faces from this match, by round. They live in this phone's memory and nowhere else.
+const album = new Map<number,string>()
+let albumRoom = ''
+
+// Some phones throw the page away while the camera is open. This note outlives the page, the photo does not.
+const cameraNote = 'sofapop-camera'
+let shooting = false
+function camera(open:boolean) {
+  shooting = open
+  try { if (open) sessionStorage.setItem(cameraNote,'1'); else sessionStorage.removeItem(cameraNote) } catch {}
+}
+function photoLost() {
+  try { return !shooting && !!sessionStorage.getItem(cameraNote) } catch { return false }
 }
 
 export const round:RoundDefinition = {
   create(_players,n) {
-    const headline = headlines[Math.max(n-1,0) % headlines.length]
+    const index = dealPrompt(), prompt = prompts[index]
+    const step = (n-1)%manifest.rounds+1, final = step === manifest.rounds
+    if (step === 1) printed.clear()
     return {
-      title: headline,
-      prompt: () => headline,
-      question: 'Which reaction belongs on the front page?',
-      reveal: 'The Family Gazette • '+headline,
+      title: prompt,
+      // The phone learns which round of the match this is. The last one offers its earlier faces.
+      variant: index+'/'+step,
+      prompt: () => prompt,
+      brief: n === 1 ? [
+        '🤳 Take a selfie, pick a photo or borrow a famous face.',
+        '🫠 Then stretch it, swirl it, draw on it and dress it up!',
+        '💛 Only use pictures of people who are happy to be on TV.'
+      ] : final ? [
+        '🗞️ Last edition! Start fresh, or rework one of your earlier faces.',
+        '📱 Faces stay on your phone and this TV, and vanish when the pages close.',
+        '💛 Only use pictures of people who are happy to be on TV.'
+      ] : [
+        ['📰 New story! Pull the face that fits.','🎈 Try holding your finger still with Grow, Shrink or Swirl.'],
+        ['📰 Stop the presses! We need another face.','👑 Stickers can be dragged, turned and stretched.']
+      ][step%2],
+      recap: ['💛 Only use pictures of people who are happy to be on TV.'],
+      coach: 'Rub to smudge • Hold to grow, shrink or swirl • Only people who are happy to be on TV',
+      voteCoach: 'Pick your favourite. Not your own, nice try!',
+      suspense: 'And the front page goes to…',
+      nudge: names => 'Holding the presses for '+names+'. Take your time, superstar.',
+      nudgeAfter: 150,
+      question: 'Which face belongs on the front page?',
+      aloud: {write:prompt},
+      reveal: 'In today’s news: '+prompt,
     }
   },
   valid,
-  card(root,entry) { root.append(portrait(entry)) },
-  compose(root,prompt,submit) {
-    const story = document.createElement('h2')
-    story.textContent = prompt
-    story.style.cssText = 'font:bold 24px Georgia,serif;border-block:4px double;padding:10px 0'
-    const guide = document.createElement('p')
-    guide.textContent = 'React to the headline! Pick a face or preview a photo. Only send a picture everyone in it is happy to show on TV.'
-    const masksGrid = document.createElement('div')
-    masksGrid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px'
-    const preview = document.createElement('div')
-    const status = document.createElement('p')
+  card(root,entry,_volume,variant = '') {
+    const card = root.closest<HTMLElement>('[data-seat]'), tv = root.closest<HTMLElement>('#partyRound')
+    const seat = Number(card?.dataset.seat) || 1
+    root.append(frontPage(entry,seat))
+    if (!card || !tv) return
+    // Before the vote every paper lies rolled up on the doorstep, then opens in the middle of the TV.
+    // The winner opens once more after the result.
+    const encore = tv.dataset.phase === 'result', index = parseInt(variant), step = stepOf(variant)
+    const [picture,,from] = read(entry), before = printed.get(seat+'/'+from)
+    if (validPicture(picture)) printed.set(seat+'/'+step,picture)
+    card.classList.toggle('rolled',!encore)
+    let stage:HTMLElement|undefined, timer = 0, done:(() => void)|undefined
+    function stop() {
+      clearTimeout(timer)
+      stage?.remove()
+      card!.classList.remove('rolled')
+      done?.()
+    }
+    return { stop, show:() => new Promise<void>(finish => {
+      done = finish
+      stage = make('div',encore ? 'doorstep extra' : 'doorstep')
+      const page = frontPage(entry,seat)
+      page.querySelector('.masthead')!.after(make('div','smallPrint',printLine(seat,step)),make('div','headline',prompts[index] ?? ''))
+      page.append(make('div','byline',card.querySelector('header b')?.textContent ?? ''))
+      if (from && before) {
+        const snapshot = make('div','before'), old = new Image(side,side)
+        old.src = before
+        old.alt = 'The same face in round '+from
+        snapshot.append(old,make('span','','BEFORE'))
+        page.append(snapshot)
+      }
+      stage.append(page)
+      tv.append(stage)
+      timer = window.setTimeout(stop,tv.classList.contains('dense') && !encore ? 2100 : 3200)
+    }) }
+  },
+  compose(root,prompt,submit,variant = '') {
+    const step = stepOf(variant)
+    if (step === 1 || albumRoom !== location.hash) album.clear()
+    albumRoom = location.hash
+
+    const title = make('h2','headline',prompt)
+    const picker = make('div','picker'), studio = make('div','studio'), quote = make('div','quote'), finish = make('div','finish')
+    const status = make('p','status')
     status.setAttribute('role','status')
-    const print = button('Send to TV')
-    print.dataset.print = ''
-    print.hidden = true
-    let generation = 0
-    let selection = ''
-    function button(label:string) {
-      const el = document.createElement('button')
-      el.type = 'button'
-      el.textContent = label
-      return el
+    const editor = createEditor()
+    // from is the round of the earlier face in the editor, or 0 for a fresh start.
+    let generation = 0, from = 0
+
+    // Pictures to start from
+    function show(editing:boolean) {
+      picker.hidden = editing
+      studio.hidden = print.hidden = !editing
+      root.dataset.step = editing ? 'edit' : 'pick'
+      back.hidden = editing || !editor.ready
+      if (!editing && editor.ready) {
+        back.querySelector('canvas')?.remove()
+        back.prepend(editor.canvas())
+      }
+      scrollTo(0,0)
     }
-    function choose(entry:string) {
+    function edit(source:CanvasImageSource,earlier = 0) {
       generation++
-      selection = entry
-      preview.replaceChildren(...entry ? [portrait(entry)] : [])
-      print.hidden = !entry
-      status.textContent = entry ? 'Ready to print?' : 'Preparing your photo…'
-      for (const el of masksGrid.querySelectorAll('button'))
-        el.setAttribute('aria-pressed',String(el.dataset.mask === entry))
+      camera(false)
+      from = earlier
+      status.textContent = ''
+      editor.load(source)
+      show(true)
+      refresh()
     }
-    for (const [mask,label] of masks) {
-      const pick = button(mask)
-      pick.dataset.mask = mask
-      pick.setAttribute('aria-label',label)
-      pick.setAttribute('aria-pressed','false')
-      pick.style.cssText = 'font-size:32px;width:100%;padding:4px'
-      pick.onclick = () => choose(mask)
-      masksGrid.append(pick)
+    /** Only the latest choice may open the editor. Slow photos must not replace a newer pick. */
+    async function develop(load:Promise<CanvasImageSource>,earlier = 0) {
+      const request = ++generation
+      status.textContent = 'Developing your photo…'
+      try {
+        const source = await load
+        if (request === generation) edit(source,earlier)
+      } catch {
+        if (request === generation) status.textContent = 'That picture won’t open. Try another one.'
+      }
     }
-    root.append(story,guide,masksGrid)
-    for (const camera of [true,false]) {
+    const back = button('Keep this one','keep')
+    back.onclick = () => { generation++; status.textContent = ''; show(true) }
+    const sources = make('div','sources')
+    for (const takesSelfie of [true,false]) {
       const file = document.createElement('input')
       file.type = 'file'
       file.accept = 'image/*'
       file.hidden = true
-      if (camera) file.setAttribute('capture','user')
-      const pick = button(camera ? 'Take selfie' : 'Gallery')
-      pick.style.margin = '12px 4px 4px'
-      pick.onclick = () => file.click()
-      file.onchange = async () => {
+      if (takesSelfie) file.setAttribute('capture','user')
+      const pick = button(takesSelfie ? 'Take selfie' : 'Gallery')
+      pick.onclick = () => { camera(takesSelfie); file.click() }
+      file.addEventListener('cancel',() => camera(false))
+      file.onchange = () => {
+        camera(false)
         const photo = file.files?.[0]
         if (!photo) return
+        // Read it first. Clearing the field lets the same photo be chosen again.
+        void develop(openPhoto(photo))
         file.value = ''
-        choose('')
-        const request = generation
-        try {
-          const jpeg = await crop(photo)
-          if (request === generation) choose(jpeg)
-        } catch {
-          if (request === generation) status.textContent = 'Try a smaller JPEG or PNG, or pick a face above.'
-        }
       }
-      root.append(file,pick)
+      sources.append(file,pick)
     }
-    print.onclick = () => { if (selection) submit(selection) }
-    root.append(status,preview,print)
-    return () => { generation++; selection = ''; preview.replaceChildren() }
+    const earlier = make('div','earlier')
+    if (step === manifest.rounds) for (const [n,face] of album) {
+      const pick = button(''), image = new Image()
+      image.src = face
+      image.alt = ''
+      pick.dataset.earlier = String(n)
+      pick.setAttribute('aria-label','Your face from round '+n)
+      pick.append(image)
+      pick.onclick = () => void develop(open(face),n)
+      earlier.append(pick)
+    }
+    const faces = make('div','faces')
+    for (const [mask,label] of [...portraits.map(p => [p.id,p.label]),...masks]) {
+      const pick = button(masks.has(mask) ? mask : '')
+      pick.dataset.mask = mask
+      pick.setAttribute('aria-label',label)
+      if (!masks.has(mask)) {
+        const thumb = document.createElement('canvas'), c = thumb.getContext('2d')!
+        thumb.width = thumb.height = 180
+        c.scale(180/side,180/side)
+        paintFace(c,mask)
+        pick.append(thumb)
+      }
+      pick.onclick = () => {
+        const canvas = sheet()
+        paintFace(canvas.getContext('2d')!,mask)
+        edit(canvas)
+      }
+      faces.append(pick)
+    }
+    picker.append(back,sources,earlier,faces)
+
+    // Quote and send
+    function refresh() {
+      const words = captionText(field.value)
+      print.disabled = words === null
+      if (words === null) status.textContent = 'Keep the quote to '+captionLimit+' characters, with no network addresses.'
+      else if (editor.ready) status.textContent = ''
+    }
+    const field = document.createElement('input')
+    field.type = 'text'
+    field.autocomplete = 'off'
+    field.placeholder = 'Quote'
+    field.setAttribute('aria-label','Quote under your picture, up to '+captionLimit+' characters')
+    field.setAttribute('enterkeyhint','done')
+    field.oninput = refresh
+    field.onkeydown = e => { if (e.key === 'Enter') field.blur() }
+    const dice = button('🎲')
+    dice.setAttribute('aria-label','Surprise me with a quote')
+    dice.onclick = () => {
+      const fresh = quips.filter(q => q !== field.value)
+      field.value = fresh[Math.floor(Math.random()*fresh.length)]
+      refresh()
+    }
+    quote.append(field,dice)
+    const print = button('Send to TV')
+    print.dataset.print = ''
+    print.onclick = () => {
+      const words = captionText(field.value)
+      if (!editor.ready || words === null) return
+      try {
+        const picture = editor.picture()
+        album.set(step,picture)
+        submit((from ? from+'|' : '')+picture+(words && '\n'+words))
+      } catch { status.textContent = 'That didn’t print. Please try again.' }
+    }
+    const swap = button('🖼️'), restart = button('🔄')
+    swap.setAttribute('aria-label','Choose another picture')
+    swap.dataset.swap = ''
+    swap.onclick = () => show(false)
+    restart.setAttribute('aria-label','Start over')
+    restart.dataset.restart = ''
+    restart.onclick = () => editor.restart()
+    finish.append(swap,restart,print)
+    editor.root.querySelector('.easel')!.append(quote,finish)
+    studio.append(editor.root)
+    show(false)
+    if (photoLost()) status.textContent = 'Photo lost. Try Gallery.'
+    camera(false)
+    root.append(title,picker,studio,status)
+    return () => { generation++; editor.stop(); delete root.dataset.step }
   },
 }

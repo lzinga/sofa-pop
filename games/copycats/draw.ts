@@ -59,8 +59,8 @@ export function card(root:HTMLElement,entry:string) {
   canvas.dataset.sketch = ''
   canvas.setAttribute('role','img')
   canvas.setAttribute('aria-label','Player drawing')
-  canvas.style.maxWidth = '27vh'
-  canvas.style.maxHeight = '18vh'
+  canvas.style.maxWidth = '34.5vh'
+  canvas.style.maxHeight = '23vh'
   canvas.style.margin = '0 auto'
   paint(lines)
   root.append(canvas)
@@ -71,7 +71,11 @@ export function compose(root:HTMLElement, submit:(entry:string)=>void) {
   canvas.dataset.draw = ''
   canvas.setAttribute('aria-label','Draw with your finger, mouse or pen')
   canvas.style.touchAction = 'none'
-  canvas.style.userSelect = 'none'
+  canvas.style.userSelect = canvas.style.webkitUserSelect = 'none'
+  canvas.style.setProperty('-webkit-touch-callout','none')
+  // iPhones need this as well as touch-action, or a long press or double tap brings up the magnifier.
+  for (const name of ['touchstart','touchmove','touchend'])
+    canvas.addEventListener(name,e => { if (e.cancelable) e.preventDefault() },{passive:false})
   canvas.style.cursor = 'crosshair'
   canvas.style.boxShadow = '0 0 0 3px #31162f'
   const lines:number[][] = []

@@ -44,6 +44,95 @@ test('seat ownership, locks and private data are isolated per room',()=>{
   assert.ok(room.act('token-c',join(0)))
 })
 
+/** A room with a pretend TV screen. Each press moves it on. */
+function hosted(phones:number){
+  const room=new Room({...settings,maxPlayers:10},game.cast.map(c=>c.name),{})
+  const pressed:string[]=[]
+  let now=1000, on=true
+  room.clock=()=>now
+  room.desk={
+    menu:()=>({screen:String(pressed.length),next:{label:'Go!',on,why:on?'':'2 more to start'},
+      pause:'Pause',back:{label:'Return to lobby',sure:'End this game?'}}),
+    press:button=>{pressed.push(button)}
+  }
+  for(let i=0;i<phones;i++)room.act('phone'+i,join(i))
+  const menu=(i:number)=>room.view('phone'+i).host
+  return {room,pressed,menu,wait:(ms:number)=>{now+=ms},enable:(yes:boolean)=>{on=yes}}
+}
+
+test('only the first phone gets the host buttons, and only a current press counts',()=>{
+  for(const size of [3,10]){
+    const {room,pressed,menu,wait,enable}=hosted(size)
+    const id=menu(0)!.id
+    for(let i=1;i<size;i++){
+      assert.equal(menu(i),undefined)
+      assert.ok(room.press('phone'+i,'next',id))
+    }
+    assert.equal(room.view('visitor').host,undefined)
+    assert.ok(room.press('visitor','next',id))
+    assert.ok(room.press('phone0','next',id),'a brand new screen ignores the second half of a double tap')
+    wait(600)
+    for(const button of ['back ','press','constructor',7,null,undefined])assert.ok(room.press('phone0',button,id))
+    for(const old of [undefined,null,Number(id),'0','99'])assert.ok(room.press('phone0','next',old))
+    enable(false)
+    assert.equal(room.press('phone0','next',id),'2 more to start')
+    assert.deepEqual(pressed,[])
+    enable(true)
+    assert.equal(room.press('phone0','next',id),undefined)
+    assert.ok(room.press('phone0','next',id),'stale')
+    const second=menu(0)!.id
+    assert.notEqual(second,id)
+    assert.ok(room.press('phone0','next',second),'too fast')
+    wait(600)
+    assert.equal(room.press('phone0','pause',second),undefined)
+    menu(0)
+    wait(600)
+    assert.equal(room.press('phone0','back',menu(0)!.id),undefined)
+    assert.deepEqual(pressed,['next','pause','back'])
+    assert.ok(!JSON.stringify(menu(0)).includes('phone'))
+    room.close()
+    assert.ok(room.press('phone0','next',id))
+  }
+})
+
+test('the host role moves on after ten seconds or a goodbye, and comes back',()=>{
+  const {room,menu,wait}=hosted(3)
+  const host=()=>room.host?.number
+  room.act('tv',join(5),true)
+  assert.equal(host(),1)
+  room.presence('phone0',false)
+  wait(9000)
+  assert.equal(host(),1,'a short dropout changes nothing')
+  assert.ok(room.press('phone0','next',room.view('phone0').host?.id))
+  room.presence('phone0',true)
+  room.presence('phone0',false)
+  wait(9000)
+  assert.equal(host(),1)
+  wait(1500)
+  assert.equal(host(),2)
+  assert.ok(menu(1) && !menu(0) && !menu(2))
+  // The stand-in drops out too. The original host returns before that grace time ends.
+  room.presence('phone1',false)
+  assert.equal(host(),2)
+  room.presence('phone0',true)
+  assert.equal(host(),1)
+  assert.ok(menu(0) && !menu(1))
+  // Leaving hands over at once, and only to somebody who is online.
+  room.act('phone0',{type:'leave'})
+  assert.equal(host(),3)
+  room.presence('phone1',true)
+  assert.equal(host(),2)
+  room.presence('phone1',false)
+  room.presence('phone2',false)
+  wait(20000)
+  assert.equal(host(),2)
+  room.presence('phone2',true)
+  assert.equal(host(),3,'somebody online always gets the job')
+  room.act('phone2',{type:'leave'})
+  room.act('phone1',{type:'leave'})
+  assert.equal(host(),undefined,'the TV player already has the remote')
+})
+
 test('names respect grapheme limits and address restrictions',()=>{
   const family='👩‍👩‍👧‍👦'
   assert.equal(playerName(family.repeat(24)),family.repeat(24))
@@ -148,6 +237,75 @@ test('Second Dinner rotates challenges and validates the specific ticket type on
   }
 })
 
+test('while the TV has the floor, phones get no prompt, ballot or result and cannot act',()=>{
+  const seats=game.cast.slice(0,4).map((actor,i)=>({i,number:i+1,name:actor.name,online:true,local:false}))
+  for(const {id,round:rules} of games){
+    const r=new RoundState(rules!,seats,1)
+    const match=new Match(1)
+    const entry=(seat:number)=>id==='copycats'?'Tuna':id==='front-page-faces'?'🤩':
+      Array.from({length:8},(_,j)=>String(j).repeat(4)).find(v=>rules!.valid(v,r.rules.prompt(seat)))!
+    const silent=(phase:string)=>{
+      r.held=true
+      for(const {number} of seats){
+        const view=r.view(number)
+        assert.ok(view.wait && !view.sent)
+        assert.equal(view.prompt,'')
+        assert.equal(view.result,undefined)
+        assert.equal(view.score,undefined)
+        assert.equal(r.act(number,phase+':1',phase==='vote'?number%4+1:entry(number)),'Look at the TV!')
+      }
+      assert.equal(r.progress.size,phase==='write'?0:phase==='vote'?0:4)
+      r.held=false
+      assert.equal(r.view(1).wait,undefined)
+    }
+    silent('write')
+    for(const {number} of seats)assert.equal(r.act(number,'write:1',entry(number)),undefined)
+    assert.ok(r.advance())
+    silent('vote')
+    assert.equal(r.view(1).prompt,r.rules.ballot ?? r.rules.question)
+    for(const {number} of seats)assert.equal(r.act(number,'vote:1',number%4+1),undefined)
+    assert.ok(r.advance())
+    match.record(r)
+    silent('result')
+    // The last totals belong to the TV until its final scores have landed.
+    assert.deepEqual(r.view(1).score,{points:r.points().get(1),final:false})
+    r.podium=true
+    assert.equal(r.view(1).score?.final,true)
+    assert.equal(r.view(1).score?.place,match.standings().find(s=>s.seat===1)!.place)
+  }
+})
+
+test('the result cheers a clean sweep and a close call, but only at a bigger table',()=>{
+  const face=games.find(g=>g.id==='front-page-faces')!.round!
+  const play=(votes:number[])=>{
+    const r=new RoundState(face,votes.map((_,i)=>({i,number:i+1,name:'Ava',online:true,local:false})),1)
+    votes.forEach((_,i)=>r.act(i+1,'write:1','🤩'))
+    r.advance()
+    votes.forEach((v,i)=>assert.equal(r.act(i+1,'vote:1',v),undefined))
+    assert.ok(r.advance())
+    return r
+  }
+  const sweep=play([2,1,2,2,2]), whisker=play([2,1,2,2,1]), clear=play([2,1,2,2,3,2])
+  assert.equal(sweep.result(),'#2 Ava wins! Every single vote!')
+  assert.deepEqual([...sweep.points().values()],[1,5,0,0,0])
+  assert.equal(whisker.result(),'#2 Ava wins! By a whisker!')
+  assert.deepEqual([...whisker.points().values()],[2,4,0,0,0])
+  assert.equal(clear.result(),'#2 Ava wins!')
+  assert.equal(play([2,1,2,2]).result(),'#2 Ava wins!')
+  assert.match(play([2,1,1,2,3]).result(),/tie!/)
+})
+
+test('every game explains itself on the TV, briefly',()=>{
+  for(const {id,round:rules} of games)for(let n=1;n<=8;n++){
+    const {brief,recap,coach,voteCoach,nudge}=rules!.create([1,2,3,4],n)
+    assert.ok(brief && brief.length>=1 && brief.length<=3,id+' brief '+n)
+    assert.ok(brief.every(line=>line.length<=95),id+' has a long line')
+    assert.ok(recap && recap.length<=2 && recap.every(line=>line.length<=95),id+' recap')
+    assert.ok(coach && voteCoach,id)
+    assert.ok(nudge?.('Sam').includes('Sam'),id)
+  }
+})
+
 test('match scores add up across rounds, share places and end on schedule',()=>{
   const seats=game.cast.slice(0,4).map((actor,i)=>({i,number:i+1,name:actor.name,online:true,local:false}))
   const face=games.find(g=>g.id==='front-page-faces')!
@@ -179,4 +337,31 @@ test('match scores add up across rounds, share places and end on schedule',()=>{
   const escaped=play(game.round,1,'Tuna',()=>[2,1,4,3])
   escaped.advance()
   assert.equal(escaped.points().get(escaped.rules.odd!),3)
+})
+
+test('somebody new may join during the final scores, and only then',()=>{
+  const face=games.find(g=>g.id==='front-page-faces')!
+  const room=new Room({...settings,maxPlayers:4},face.cast.map(c=>c.name))
+  for(let i=0;i<3;i++)room.act('phone'+i,join(i))
+  const r=room.round=new RoundState(face.round!,room.seats,1)
+  const late=()=>room.act('late',join(3))
+  assert.ok(room.view('late').playing && late())
+  for(const {number:n} of room.seats)r.act(n,'write:1','🤩')
+  r.advance()
+  assert.ok(late())
+  for(const {number:n} of room.seats)r.act(n,'vote:1',n%3+1)
+  r.advance()
+  new Match(1).record(r)
+  assert.ok(late(),'the TV is still revealing the places')
+  r.podium=true
+  assert.equal(room.view('late').locked,false)
+  room.locked=true
+  assert.ok(late())
+  room.locked=false
+  assert.equal(late(),undefined)
+  assert.ok(room.act('phone0',{type:'leave'}),'nobody drops off the podium')
+  // The last results are not theirs.
+  assert.deepEqual(room.view('late').round,{id:1,variant:r.rules.variant,phase:'result',sent:false,prompt:'',wait:true})
+  assert.equal(room.view('phone0').round?.wait,undefined)
+  assert.equal(new RoundState(face.round!,room.seats,2).view(4).wait,undefined)
 })

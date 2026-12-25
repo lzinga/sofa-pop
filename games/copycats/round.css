@@ -21,6 +21,8 @@
 #partyRound[data-game=copycats][data-variant=drawing]:not([data-phase=write]) .portrait{width:6vh}
 #partyRound[data-game=copycats] article.sent,#partyRound[data-game=copycats] article.winner{border-color:#fff1b9}
 #partyRound.dense[data-game=copycats] article [data-sketch]{max-width:19.5vh!important;max-height:13vh!important}
+/* Both questions need two lines under the results. */
+#partyRound.dense[data-game=copycats][data-phase=result] article [data-sketch]{max-width:17.1vh!important;max-height:11.4vh!important}
 #partyRound.dense[data-game=copycats]{padding:5vh 4vw}
 #partyRound.dense[data-game=copycats] h1{font-size:4vh}
 @keyframes catPop{0%{transform:translateY(1vh) scale(.94)}55%{transform:translateY(-1vh) rotate(-6deg)}100%{transform:none}}
@@ -30,3 +32,71 @@
   #partyRound.motion[data-game=copycats] article:is(.winner,.sent) .portrait{animation:catPurr 1.8s ease-in-out infinite}
   #partyRound.motion[data-game=copycats] article:nth-child(even) .portrait{animation-delay:-.25s}
 }
+
+/* The TV question is what most cats were asked. The clues and the argument get the room. */
+#partyRound[data-game=copycats][data-phase=vote] h1{width:92vw;white-space:pre-line;text-wrap:balance;line-height:1.12}
+#partyRound[data-game=copycats][data-phase=vote] h1::first-line{font-size:3.4vh;color:#ffe08a}
+#partyRound[data-game=copycats][data-phase=vote] #progress{font:3.5vh/1.15 Lilita;color:#ffe9a8;text-wrap:balance}
+#partyRound[data-game=copycats] .said{font:4.2vh/1.1 Lilita}
+#partyRound.dense[data-game=copycats] .said{font-size:3.1vh}
+#partyRound:not(.dense)[data-game=copycats][data-variant=snack] article>div>div{font:3.7vh/1.25 Lilita}
+#partyRound.dense[data-game=copycats][data-phase=brief] h1{font-size:7vh}
+#partyRound[data-game=copycats] .meow{display:grid;justify-items:center;gap:.8vh;font:8vh/1 Lilita}
+#partyRound[data-game=copycats] .meow i{width:92%;height:2.6vh;border:.4vh solid #31162f;border-radius:2vh;background:linear-gradient(90deg,#ff5c57,#d82945) 0/var(--fill) 100% no-repeat #fff}
+#partyRound.dense[data-game=copycats] .meow{font-size:4.6vh;gap:.5vh}
+#partyRound.dense[data-game=copycats] .meow i{height:1.9vh}
+#partyRound[data-game=copycats][data-phase=guide]{padding-block:6vh}
+
+/* The unmasking. Every suspect wears a question mark, then only one card turns gold.
+   --unmask matches the hit in audio/ui/caught.mp3 and escaped.mp3. Without motion the result shows at once. */
+#partyRound[data-game=copycats][data-phase=result]{--unmask:2s}
+#partyRound[data-game=copycats][data-phase=result] #progress{font:3.3vh/1.25 Lilita;color:#ffe9a8;text-wrap:balance;white-space:pre-line}
+#partyRound[data-game=copycats][data-phase=result] :is(article,h1){position:relative}
+#partyRound[data-game=copycats][data-phase=result] article.winner{box-shadow:0 .8vh #31162f,0 0 .9vh .5vh #ffd84d}
+#partyRound[data-game=copycats][data-phase=result] article.winner::after{
+  content:"Busted!";position:absolute;top:1.2vh;left:.4vh;rotate:-14deg;padding:.2vh 1.2vh;
+  font:3.2vh Lilita;color:#fff0d3;background:#d82945;border:.35vh solid #31162f;border-radius:1vh
+}
+#partyRound[data-game=copycats][data-phase=result][data-verdict=escaped] article.winner::after{content:"Got away!";background:#008074}
+#partyRound[data-game=copycats][data-phase=result][data-variant=drawing] article.winner::after{top:.6vh;font-size:2.1vh;padding:.1vh .7vh}
+/* Ten small cards need their name row, and the headline already carries the verdict. */
+#partyRound.dense[data-game=copycats][data-phase=result] article.winner::after{content:none}
+@keyframes catSweat{0%,100%{filter:none}50%{filter:brightness(.62)}}
+@keyframes catUnmask{0%{transform:none}25%{transform:scale(1.05) rotate(-2deg)}60%{transform:scale(.98) rotate(1.5deg)}100%{transform:none}}
+@keyframes catPlain{from{background:#fff0d3;border-color:#31162f;box-shadow:0 .8vh #31162f}}
+@keyframes catDeal{from{opacity:0;transform:scaleX(.04)}}
+@keyframes catAsked{0%{opacity:0;transform:translateY(-6vh) scale(1.15)}60%{opacity:1;transform:translateY(.6vh)}100%{transform:none}}
+@keyframes catHide{from{opacity:0}}
+@keyframes catStamp{from{opacity:0;transform:scale(2.6)}}
+@keyframes maskFade{0%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@keyframes maskFling{0%{opacity:1;visibility:visible;transform:none}100%{opacity:0;visibility:hidden;transform:translate(9vh,-13vh) rotate(200deg)}}
+@media(prefers-reduced-motion:no-preference){
+  /* The real question lands as the discussion starts. */
+  #partyRound.motion[data-game=copycats] h1.asked{animation:catAsked .45s ease-out}
+  /* Tickets turn over in place, so nothing slides outside the grid. */
+  #partyRound.motion[data-game=copycats][data-phase=vote] article{animation:catDeal .4s ease-out calc(var(--i)*.14s) backwards}
+  #partyRound.motion[data-game=copycats][data-phase=result] article{animation:catSweat .8s ease-in-out calc(var(--i)*.1s) 2}
+  #partyRound.motion[data-game=copycats][data-phase=result] article.winner{
+    animation:catSweat .8s ease-in-out calc(var(--i)*.1s) 2,catPlain .15s var(--unmask) backwards,catUnmask .6s ease-out var(--unmask);z-index:1
+  }
+  #partyRound.motion[data-game=copycats][data-phase=result] article.winner::after{animation:catStamp .3s ease-in calc(var(--unmask) + .35s) backwards}
+  #partyRound.motion[data-game=copycats][data-phase=result] article small{animation:catHide .3s var(--unmask) backwards}
+  #partyRound.motion[data-game=copycats][data-phase=result] #progress{animation:catHide .4s calc(var(--unmask) + .7s) backwards}
+  #partyRound.motion[data-game=copycats][data-phase=result] article .portrait{position:relative;animation:none}
+  #partyRound.motion[data-game=copycats][data-phase=result] article.winner .portrait{animation:catPurr 1.8s ease-in-out calc(var(--unmask) + .6s) infinite}
+  #partyRound.motion[data-game=copycats][data-phase=result] .portrait::after{
+    content:"?";position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;visibility:hidden;opacity:0;
+    font:10vh Lilita;color:#ffce16;background:#31162f;box-shadow:inset 0 0 0 .5vh #ffce16;animation:maskFade .3s var(--unmask) backwards
+  }
+  #partyRound.motion[data-game=copycats][data-phase=result] article.winner .portrait::after{animation:maskFling .6s ease-in var(--unmask) backwards}
+  #partyRound.motion[data-game=copycats][data-phase=result]:is(.dense,[data-variant=drawing]) .portrait::after{font-size:4vh;box-shadow:inset 0 0 0 .3vh #ffce16}
+  #partyRound.motion[data-game=copycats][data-phase=result] h1{animation:catVerdict .35s ease-out var(--unmask) backwards}
+  #partyRound.motion[data-game=copycats][data-phase=result] h1::after{
+    content:"And the copycat is…";position:absolute;left:50%;top:50%;translate:-50% -50%;white-space:nowrap;
+    color:#ffce16;opacity:0;animation:maskFade .1s var(--unmask) backwards
+  }
+}
+/* A host who skips the wait gets the answer at once, without cats still sweating. */
+#partyRound.motion[data-game=copycats][data-phase=result][style*="--unmask"] article:not(.winner){animation:none!important}
+#partyRound.motion[data-game=copycats][data-phase=result][style*="--unmask"] article.winner{animation:catUnmask .6s ease-out!important}
+@keyframes catVerdict{0%{color:#0000;text-shadow:none}1%{transform:scale(1.25)}100%{transform:none}}

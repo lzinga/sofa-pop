@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import layout from '../games/copycats/art/menu/layout.json'
 import QR from 'qrcode-generator'
 import { makeHost } from '../tools/serve'
+import { tracks } from '../src/tracks'
 
 const server = makeHost(false)
 const errors: string[] = []
@@ -35,7 +36,11 @@ async function run() {
     const tv = track(await browser.newPage({viewport:{width:1280,height:720}}))
     const canvas = tv.locator('#stage canvas')
     async function wait(text: string) {
-      await tv.waitForFunction(t => document.querySelector('canvas')?.getAttribute('aria-label')?.includes(t),text)
+      await tv.waitForFunction(t => document.querySelector('canvas')?.getAttribute('aria-label')?.includes(t),text).catch(async e => {
+        // Say where the TV actually was. A bare timeout hides a missed click.
+        const at = await canvas.evaluate(c => (c as HTMLElement).dataset.scene+': '+c.getAttribute('aria-label')).catch(() => 'no canvas')
+        throw Error('Waited for "'+text+'" but the TV showed '+at,{cause:e})
+      })
     }
     async function snap(name: string, p=tv) {
       if (process.env.SOFA_PREVIEW) {
@@ -43,17 +48,25 @@ async function run() {
         await p.screenshot({path:path.join(process.env.SOFA_PREVIEW,name+'.png')})
       }
     }
+    /**
+     * Wait for drawn frames as well as time. Software rendering drops to two frames a second with
+     * ten phones open, and Phaser only accepts clicks on a new screen after its next frames.
+     */
+    async function settle(ms: number, frames: number) {
+      await tv.waitForTimeout(ms)
+      while (frames--) await tv.evaluate(() => new Promise(done => requestAnimationFrame(done)))
+    }
     async function press(x: number, y: number) {
       await tv.mouse.click(x*.8,y*.8)
       await tv.mouse.move(4,4)
-      await tv.waitForTimeout(140)
+      await settle(140,3)
     }
     async function enter() {
       await wait('Pick a game')
-      await tv.waitForTimeout(650)
+      await settle(650,12)
       await press(310,490)
       await wait('Copycats. Play')
-      await tv.waitForTimeout(750) // Let the scene transition finish even without preview export.
+      await settle(750,12) // Let the scene transition finish even without preview export.
       // Sample each illustrated panel in its original coordinates. A stretched first
       // atlas frame can still leave every live button working and pass a click test.
       const shot = PNG.sync.read(await tv.screenshot({
@@ -255,7 +268,7 @@ async function run() {
     await studio.goto(base+'studio.html')
     await studio.locator('#actors button').first().waitFor()
     assert.equal(await studio.locator('#actors button').count(),cast.length)
-    assert.equal(await studio.locator('#tracks button').count(),3)
+    assert.equal(await studio.locator('#tracks button').count(),tracks.length)
     await studio.locator('#tracks button').first().click()
     const preview = studio.waitForResponse(r => r.url().endsWith('/audio/joins/plum.wav'))
     await studio.locator('#preview').click()

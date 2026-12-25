@@ -19,16 +19,12 @@ export function compose(root:HTMLElement,submit:(entry:string)=>void,variant:Mod
     range.max='10'
     range.value='5'
     range.setAttribute('aria-label','Meow Meter')
-    range.style.accentColor='#b02458'
     const score=document.createElement('output')
-    score.style.cssText='display:block;font:42px Lilita'
     const update=()=>{score.value=range.value+' / 10'}
     range.oninput=update
     update()
-    const hint=document.createElement('p')
-    hint.textContent='0 = Not at all   •   10 = Maximum!'
     send.onclick=()=>submit(range.value)
-    root.append(score,range,hint,send)
+    root.append(score,range,send)
     return
   }
   const chosen=new Set<number>()
@@ -59,12 +55,14 @@ export function compose(root:HTMLElement,submit:(entry:string)=>void,variant:Mod
 }
 export function card(root:HTMLElement,entry:string,variant:Mode){
   if(variant==='meter'){
-    const bar=document.createElement('meter')
-    bar.max=10
-    bar.value=Number(entry)
-    bar.style.cssText='display:block;width:90%;margin:auto;height:3vh'
-    bar.setAttribute('aria-label','Meow Meter')
-    root.append(entry+' / 10',bar)
+    const score=document.createElement('span')
+    score.textContent=entry
+    const bar=document.createElement('i')
+    bar.style.setProperty('--fill',Number(entry)*10+'%')
+    root.className='meow'
+    root.setAttribute('aria-label','Meow Meter: '+entry+' out of 10')
+    root.setAttribute('role','img')
+    root.append(score,bar)
   }else{
     for(const choice of entry){
       const food=document.createElement('div')

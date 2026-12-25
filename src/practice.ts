@@ -65,7 +65,7 @@ function practice() {
     code=next
     document.querySelector('#room')!.textContent=code?'Room '+code:'No room yet'
     guide.textContent=code
-      ? 'Pick a different character on each phone. Start the round on the TV, then switch between phones using the numbered buttons.'
+      ? 'Pick a different character on each phone. The first one in can start the round, or use the TV. Then switch between phones using the numbered buttons.'
       : intro
     for (const frame of frames) {
       const url=new URL(frame.src)

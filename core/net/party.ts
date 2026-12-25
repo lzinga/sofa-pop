@@ -10,7 +10,8 @@ function prefix(config: Config) {
 export type LobbyView = ReturnType<Room['view']> & { accepted?: boolean }
 export type Message =
   LobbyView | { type: 'error'; message: string } | { type: 'removed' } | { type: 'received'; action: string }
-export type ConnectionState = 'ready' | 'closed' | 'missing' | 'reconnecting' | 'connecting'
+  | { type: 'host'; issue?: string }
+export type ConnectionState = 'ready' | 'closed' | 'missing' | 'moved' | 'reconnecting' | 'connecting'
 function options(config: Config): PeerOptions {
   return config.mode === 'local'
     ? {
@@ -34,14 +35,25 @@ function send(link: Wire, value: unknown) {
   }
 }
 
-export function host(room: Room, config: Config, render: () => void, status: (s: string) => void) {
-  const peer = config.onRoom ? undefined : new Peer(prefix(config) + room.code, options(config))
+/** A phone that has not said hello by then gives up its place in the queue. Phones retry after 12 seconds. */
+const helloTime = 15000
+/** Signalling that is neither open nor closed for this long is stuck. */
+const stuckTime = 6000
+
+export function host(room: Room, config: Config, render: () => void, status: (s: string) => void,
+  peer: Peer | undefined = config.onRoom ? undefined : new Peer(prefix(config) + room.code, options(config))) {
   const links = new Map<string, Wire>()
   const pending = new Set<Wire>()
   const contact = new Map<Wire, number>()
+  const drops = new Map<Wire, () => void>()
   let stopped = false
+  // The server can take back a returning TV without saying so. Then the peer never opens again.
+  let opened = false
+  let limbo = 0
+  let shown: number | undefined
   function publish(accepted?: string) {
     if (stopped) return
+    shown = room.host?.number
     render()
     for (const [token, c] of links) send(c, { ...room.view(token), accepted: accepted === token })
   }
@@ -52,10 +64,15 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
       status('reconnecting')
       try { peer.reconnect() } catch { status('offline') }
     } else if (peer.open) status('ready')
+    else if (opened) peer.disconnect() // The timer reconnects. The phones keep their channels.
     else return false
     return true
   }
-  peer?.on('open', () => { if (!stopped) status('ready') })
+  peer?.on('open', () => {
+    opened = true
+    limbo = 0
+    if (!stopped) status('ready')
+  })
   peer?.on('disconnected', () => {
     if (!stopped) status('reconnecting')
   })
@@ -93,13 +110,16 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
       lastAction = 0,
       lastGesture = 0
     function drop() {
+      const heard = contact.get(c)
       pending.delete(c)
       contact.delete(c)
+      drops.delete(c)
       if (links.get(token) === c) {
         links.delete(token)
-        if (room.presence(token, false)) publish()
+        if (room.presence(token, false, heard)) publish()
       }
     }
+    drops.set(c, drop)
     c.on('close', drop)
     c.on('error', () => {
       drop()
@@ -142,26 +162,47 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
         send(c, error ? { type: 'error', message: error } : { type: 'received', action: m.action })
         return
       }
+      if (m.type === 'host') {
+        // A press publishes by itself, because it runs the TV's own button.
+        send(c, { type: 'host', issue: room.press(token, m.press, m.id) })
+        return
+      }
       if (Date.now() - lastAction < 100) {
         send(c, { type: 'error', message: 'Give it a moment, then try again.' })
         return
       }
       lastAction = Date.now()
       const problem = room.act(token, data as Parameters<Room['act']>[1])
-      if (problem) send(c, { type: 'error', message: problem })
-      else publish(token)
+      if (problem) {
+        // Nothing changed for the room, so losing a race for a character must not block the next pick.
+        lastAction = 0
+        send(c, { type: 'error', message: problem })
+      } else publish(token)
     })
   }
   const timer = setInterval(() => {
+    // The host has been away for too long, so somebody else takes over.
+    if (room.host?.number !== shown) publish()
     if (peer?.disconnected && !peer.destroyed) {
       try {
         peer.reconnect()
       } catch {
         /* Another reconnect is underway. */
       }
+      limbo = 0
+    } else if (opened && peer && !peer.open && !peer.destroyed) {
+      limbo ||= Date.now()
+      if (Date.now() - limbo > stuckTime) {
+        limbo = 0
+        peer.disconnect()
+      }
     }
     if(!peer)return
-    for (const [c, t] of contact) if (Date.now() - t > (pending.has(c) ? 8000 : 20000)) c.close()
+    for (const [c, t] of contact) if (Date.now() - t > (pending.has(c) ? helloTime : 20000)) {
+      // A connection that never opened does not report that it closed.
+      drops.get(c)?.()
+      c.close()
+    }
   }, 2500)
   return {
     publish, resume,
@@ -182,6 +223,7 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
       window.removeEventListener('message',local)
       if(!peer) for (const c of [...contact.keys()]) c.close()
       contact.clear()
+      drops.clear()
       links.clear()
       pending.clear()
       if (reason === 'end') setTimeout(() => peer?.destroy(),250)
@@ -199,8 +241,31 @@ export function controller(
   if (!validCode(code)) throw Error('Check your code.')
   const key = prefix(config) + code + (config.controllerId ? ':'+config.controllerId : '')
   let token = randomKey()
+  // The tab owns the seat. A copy on the phone lets a new tab take over when the old one is gone.
+  const tab = randomKey(8)
+  type Claim = { token: string; tab: string; seen: number }
+  const claimed = () => {
+    try { return JSON.parse(localStorage.getItem(key) || 'null') as Claim | null } catch { return null }
+  }
+  const claim = (seen = Date.now()) => {
+    try { localStorage.setItem(key, JSON.stringify({ token, tab, seen })) } catch {}
+  }
+  /**
+   * On a phone only the tab on screen holds the seat. Scanning the code again then continues in the new tab.
+   * Several tabs next to each other on a computer stay separate players.
+   */
+  const renew = () => claim(document.hidden && matchMedia('(pointer: coarse)').matches ? 0 : Date.now())
+  const forget = () => {
+    try {
+      sessionStorage.removeItem(key)
+      if (!config.connectLocal && claimed()?.tab === tab) localStorage.removeItem(key)
+    } catch {}
+  }
   try {
-    token = sessionStorage.getItem(key) || token
+    const old = config.connectLocal ? null : claimed()
+    // A tab that is still in use keeps its seat, and this one is somebody else.
+    const free = old && /^[A-Z2-9]{32}$/.test(old.token) && Math.abs(Date.now() - old.seen) > 5000 ? old.token : ''
+    token = sessionStorage.getItem(key) || free || token
     sessionStorage.setItem(key, token)
   } catch {}
   // Same-device practice uses a private port per phone and the same TV rules.
@@ -216,7 +281,7 @@ export function controller(
       port.onmessage=({data})=>{
         if(data.type==='closed'){
           stop()
-          try{sessionStorage.removeItem(key)}catch{}
+          forget()
           status('closed')
         }else{
           if(data.type==='lobby')status('ready')
@@ -240,8 +305,18 @@ export function controller(
     peer = link = undefined
     old?.destroy()
   }
+  /** Another tab took this seat. Two tabs would only keep pushing each other out. */
+  function moved() {
+    const now = claimed()
+    if (!now || now.token !== token || now.tab === tab) return false
+    stop()
+    status('moved')
+    return true
+  }
   function stop() {
     closed = true
+    // Free for the next tab at once.
+    if (claimed()?.tab === tab) claim(0)
     clearInterval(timer)
     disconnect()
     removeEventListener('online', wake)
@@ -276,9 +351,7 @@ export function controller(
         if (link !== c || !data || typeof data !== 'object') return
         const m = data as { type: string; code?: string }
         if (m.type === 'closed') {
-          try {
-            sessionStorage.removeItem(key)
-          } catch {}
+          forget()
           stop()
           status('closed')
           return
@@ -287,17 +360,22 @@ export function controller(
         attempts = 0
         if (m.type === 'pong') return
         if (m.type === 'lobby' && m.code === code) status('ready')
-        if (m.type === 'lobby' || m.type === 'removed' || m.type === 'error' || m.type === 'received')
+        if (m.type === 'lobby' || m.type === 'removed' || m.type === 'error' || m.type === 'received' || m.type === 'host')
           receive(data as Message)
       })
     })
   }
   function wake() {
-    if (closed || document.hidden) return
+    if (closed || moved()) return
+    renew()
+    if (document.hidden) return
     if (!peer || Date.now() - last > 12000) open()
     else if (link?.open) send(link, { type: 'ping' })
   }
+  renew()
   const timer = setInterval(() => {
+    if (moved()) return
+    renew()
     if (!peer) {
       if (Date.now() >= nextTry) open()
       return

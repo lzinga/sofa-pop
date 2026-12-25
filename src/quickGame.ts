@@ -6,7 +6,7 @@ import type { Track } from '../core/audio'
 import type { ButtonSounds, RoundSounds } from '../core/feedback'
 import { showGuide } from '../core/Guide'
 import { connection } from './connection'
-import { duck, entrance, roundEffect, score, scoredRound, settings, soundtrack } from './sound'
+import { announcer, duck, entrance, mute, roundEffect, score, scoredRound, settings, soundtrack } from './sound'
 
 export interface QuickSound { title?:Track; lobby?:Track; buttons?:ButtonSounds; effects?:RoundSounds }
 
@@ -26,14 +26,14 @@ export function quickScenes(game:LobbyGame, colors:[string,string], sound:QuickS
       sparkle(this,550,270,36)
       sparkle(this,1050,270,36)
       this.button(800,419,468,'Play',()=>this.go(game.id+'-lobby','zoom'),parseInt(game.accent.slice(1),16),92,55,{icon:'play'})
-      this.button(800,566,468,'How to play',()=>showGuide(this,game),undefined,92,48)
+      this.button(800,566,468,'How to play',()=>showGuide(this,game,undefined,undefined,announcer),undefined,92,48)
       this.button(800,710,468,'Back to shelf',()=>leave(this),undefined,92,48)
       this.label(800,835,game.minPlayers+'–10 players   •   One phone each',32,light)
       this.back(()=>leave(this))
     }
   }
   return [new Title(),new LobbyScene({manifest:game,connection,poses:{cheer:{y:-65,angle:14}},
-    background:colors,cheer:'cheer',picker:'Pick a '+game.role,roundAudio:scoredRound,duck,
+    background:colors,cheer:'cheer',picker:'Pick a '+game.role,roundAudio:scoredRound,duck,mute,voice:announcer,
     buttonSounds:buttons,effect:event=>roundEffect(event,effects),
     music:()=>soundtrack(lobby),score:lobby && (state=>score(lobby,state)),
     sound:i=>{

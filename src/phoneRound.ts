@@ -29,6 +29,8 @@ export function clearRound() {
   panel.hidden = true
   delete panel.dataset.phase
   delete panel.dataset.sent
+  delete panel.dataset.input
+  heading.classList.remove('unseen')
   body.replaceChildren()
   score.hidden = true
   result.textContent = heading.textContent = ''
@@ -39,7 +41,7 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
   const step = view.round
   if (!step) return
   const action = step.phase+':'+step.id
-  const key = [game.id,view.code,view.mine,step.id,step.phase,step.sent].join('/')
+  const key = [game.id,view.code,view.mine,step.id,step.phase,step.sent,step.wait,step.score?.final].join('/')
   if (active === key) {
     panel.hidden = false
     return
@@ -48,9 +50,12 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
   active = key
   panel.hidden = false
   panel.dataset.game = game.id
-  panel.dataset.phase = step.phase
+  // The TV has the floor, so this phase shows nothing else.
+  panel.dataset.phase = step.wait ? 'wait' : step.phase
   panel.dataset.sent = String(step.sent)
-  get('roundGame').textContent = game.title+' • Round '+step.id
+  // While someone answers, the page holds only the question and the input.
+  if (!step.wait && !step.sent && step.phase !== 'result') panel.dataset.input = ''
+  get('roundGame').textContent = game.title
   window.scrollTo(0,0)
 
   function submit(value:string|number) {
@@ -66,24 +71,26 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
     pending = window.setTimeout(() => roundError('No reply yet. Try again.'),8000)
   }
 
-  result.hidden = step.phase !== 'result'
-  if (step.phase === 'result') {
+  result.hidden = !!step.wait || step.phase !== 'result'
+  if (step.wait) heading.textContent = 'Look at the TV!'
+  else if (step.phase === 'result') {
     heading.textContent = 'Results'
     result.textContent = step.result ?? 'Look at the TV!'
     if (step.score) {
       const {points,total,place,final} = step.score
-      const rank = place+(['st','nd','rd'][place-1] ?? 'th')
       score.hidden = false
-      score.textContent = (final ? 'Final score: ' : '+'+points+' this round • ')+total+(total === 1 ? ' point' : ' points')+' • '+rank+' place'
+      score.textContent = final ? 'Final score: ' : '+'+points+' this round'
+      // The TV reveals the last totals first.
+      if (total !== undefined && place !== undefined)
+        score.textContent += (final ? '' : ' • ')+total+(total === 1 ? ' point' : ' points')+' • '+
+          place+(['st','nd','rd'][place-1] ?? 'th')+' place'
     }
   } else if (step.sent) {
-    heading.textContent = step.phase === 'write' ? 'Entry received!' : 'Vote received!'
-    receipt.hidden = false
-    receipt.textContent = 'Watch the TV for the next step.'
+    heading.textContent = step.phase === 'write' ? 'Sent!' : 'Voted!'
   } else if (step.phase === 'vote') {
     heading.textContent = step.prompt
     for (const seat of view.seats) {
-      if (seat.number === view.mine) continue
+      if (seat.number === view.mine || step.choices && !step.choices.includes(seat.number)) continue
       const vote = document.createElement('button')
       vote.type = 'button'
       vote.dataset.vote = String(seat.number)
@@ -95,7 +102,9 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
       body.append(vote)
     }
   } else {
+    // For focus and screen readers. The question itself is the visible heading.
     heading.textContent = 'Your turn'
+    heading.classList.add('unseen')
     if (game.round) cleanup = game.round.compose(body,step.prompt,submit,step.variant)
     else roundError('Update this controller by reloading the page.')
   }

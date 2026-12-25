@@ -1,8 +1,8 @@
+import { launch } from './launch'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import path from 'node:path'
-import { chromium } from 'playwright'
 import { makeHost } from '../tools/serve'
 
 async function run() {
@@ -10,10 +10,8 @@ async function run() {
   server.listen(0)
   await once(server,'listening')
   const base = 'http://localhost:'+(server.address() as AddressInfo).port+'/'
-  const browser = await chromium.launch({
-    executablePath:process.env.SOFA_CHROMIUM || undefined,
-    args:['--disable-webgl'],
-  })
+  // Canvas rendering keeps five frames bearable without a graphics chip.
+  const browser = await launch(...process.env.SOFA_GPU ? [] : ['--disable-webgl'])
   try {
     const page = await browser.newPage({viewport:{width:1800,height:1000}})
     page.setDefaultTimeout(25000)
@@ -106,9 +104,18 @@ async function run() {
       names.forEach((name,i)=>assert.ok(roster[i].startsWith(name)))
     }
     if (process.env.SOFA_PREVIEW) await page.screenshot({path:path.join(process.env.SOFA_PREVIEW,'practice.png'),fullPage:true})
-    await press(884,701)
+    // The first phone starts the game and closes the rules. Nobody else gets the buttons.
+    for (const [i,phone] of phones.entries()) assert.equal(await phone.locator('#hostBar').isVisible(),i===0)
+    await phones[0].locator('#hostNext:enabled').filter({hasText:'Start round'}).click()
     await tv.locator('#partyRound[data-phase=guide]').waitFor()
-    await tv.locator('#next').click()
+    await phones[0].locator('#hostNext:enabled').filter({hasText:'Let’s play!'}).click()
+    await tv.locator('#pause').click()
+    /** Let the TV finish its moment and hand over to the phones. */
+    async function release() {
+      await Promise.all(phones.map(p=>p.locator('#round[data-phase=wait]').waitFor()))
+      await tv.locator('#next').click()
+    }
+    await release()
     await music()
     const questions = await Promise.all(phones.map(p=>p.locator('#roundBody h2').innerText()))
     assert.equal(new Set(questions).size,2)
@@ -131,6 +138,7 @@ async function run() {
     await page.locator('[data-focus="all"]').click()
     await page.locator('#phone1').waitFor()
     await tv.locator('#next:enabled').click()
+    await release()
     await music()
     for (const [i,phone] of phones.entries()) {
       const votes = phone.locator('#round[data-phase="vote"] [data-vote]')
@@ -140,6 +148,7 @@ async function run() {
       await votes.first().click()
     }
     await tv.locator('#next:enabled').click()
+    await release()
     await music()
     const result = await tv.locator('#result').innerText()
     assert.match(result,/caught|fooled/)
@@ -147,7 +156,10 @@ async function run() {
     for (const instrument of ['contrabass','trumpet','saxophone','piano','guitar-electric'])
       assert.ok(samples.has(instrument),'Missing instrument '+instrument+' from '+[...samples].join(', '))
     console.log('Practice verified four controllers, distinct seats, restored submission, votes, results and score samples.')
+    // A match in progress asks before it is thrown away.
     await tv.locator('#return').click()
+    await tv.locator('#return').filter({hasText:'End this game?'}).click()
+    await tv.locator('#partyRound').waitFor({state:'detached'})
     await screen('4 / 10 joined')
     await press(166,80)
     await press(945,575)

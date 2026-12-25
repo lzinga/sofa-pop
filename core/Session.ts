@@ -8,9 +8,11 @@ export class Session {
   private attempt = 0
   private waiting?: ReturnType<typeof setTimeout>
   private discovery?: AbortController
+  private search?: ReturnType<typeof setTimeout>
 
   private cancelWaiting() {
     clearTimeout(this.waiting)
+    clearTimeout(this.search)
     this.discovery?.abort()
     this.discovery = undefined
   }
@@ -41,6 +43,27 @@ export class Session {
     this.room = new Room(settings, names, lobby.host({ react, refresh: () => this.publish() }))
   }
 
+  /** Ask the local server for the phone address. It has none while the Wi-Fi is down. */
+  private async find(attempt: number) {
+    const discovery = this.discovery = new AbortController()
+    const timeout = setTimeout(()=>discovery.abort(),3000)
+    try {
+      const res=await fetch('/discovery',{cache:'no-store',signal:discovery.signal})
+      const origin=res.ok && (await res.json()).origin
+      if(origin && attempt===this.attempt) this.link=joinLink(location.href,{...this.config,origin},this.room.code)
+    } catch { /* Leave the QR as it is and host local controllers. */ }
+    finally {clearTimeout(timeout)}
+  }
+  /** The server may have restarted, or found the Wi-Fi only now. */
+  private async refresh(attempt: number) {
+    clearTimeout(this.search)
+    const before=this.link
+    await this.find(attempt)
+    if(attempt!==this.attempt || this.room.ended) return
+    if(this.link!==before) this.redraw()
+    if(!this.link) this.search=setTimeout(()=>void this.refresh(attempt),5000)
+  }
+
   async connect() {
     if (this.room.ended) return
     if (this.gateway?.resume()) return
@@ -56,23 +79,13 @@ export class Session {
       if (cfg.mode === 'local') {
         // Discovery is needed for a scannable Wi-Fi link only. Loopback signaling
         // and practice seats work even when mDNS is unavailable.
-        if (!this.practice) {
-          const discovery = this.discovery = new AbortController()
-          const timeout = setTimeout(()=>discovery.abort(),3000)
-          try {
-            const res=await fetch('/discovery',{cache:'no-store',signal:discovery.signal})
-            if(res.ok){
-              cfg.origin=(await res.json()).origin
-              if(attempt===this.attempt && cfg.origin) this.link=joinLink(location.href,cfg,this.room.code)
-            }
-          } catch { /* Leave the QR hidden and host local controllers. */ }
-          finally {clearTimeout(timeout)}
-        }
+        if (!this.practice) await this.find(attempt)
       } else this.link=joinLink(location.href,cfg,this.room.code)
       if (attempt !== this.attempt) return
       this.gateway = host(this.room,cfg,this.redraw,state => {
         if (attempt !== this.attempt) return
         this.update(state)
+        if (state === 'ready' && cfg.mode === 'local' && !this.practice) void this.refresh(attempt)
       })
     } catch {
       if (attempt !== this.attempt) return

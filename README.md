@@ -1,47 +1,68 @@
 # Sofa Pop! • Phaser 4 + TypeScript
 
-New to the project? Start with the [developer handoff](AGENTS.md). Each game has its own rules, code map and playtest checklist.
+New to the project? Start with the [developer handoff](AGENTS.md). Each game has its own rules, code map and checks.
 
 - [Copycats · Operation Second Dinner](games/copycats/README.md)
 - [Front Page Faces](games/front-page-faces/README.md)
 - [Noise Complaint](games/noise-complaint/README.md)
 
-This standalone TypeScript project includes its own art, recordings, networking and build tools. The default shelf preserves the original Copycats lobby preview. Choose **Playtest all three games** at the bottom of the shelf or [open the family playtest](http://localhost:3218/?playtest) after starting the server.
+This standalone TypeScript project includes its own art, recordings, networking and build tools. One TV page and one phone per player. The shelf opens all three games directly.
 
 ## Try it alone on one computer
 
-Run **Start-Phaser.cmd** or **npm start** in this folder and leave the server running. Open [Practice room](http://localhost:3218/practice.html) in a desktop browser. Choose **Host a party → Copycats → Play** on the TV. Pick a different cat in each of the four phone panels, then press **Start round** on the TV. Use the numbered buttons to enlarge one phone for drawing and **All** to switch back. Submit all four answers, reveal them on the TV, vote on each phone and show results.
+Run **Start-Phaser.cmd** or **npm start** in this folder and leave the server running. Open [Practice room](http://localhost:3218/practice.html) in a desktop browser. Choose **Host a party → Copycats → Play** on the TV. Pick a different cat in each of the four phone panels, then press **Start round** on the first phone or on the TV. Use the numbered buttons to enlarge one phone for drawing and **All** to switch back. Answer and vote on each phone. The TV moves on by itself.
 
-Practice uses private browser message channels and the normal game rules. Everyone at the monitor can see the prompts. It does not test Wi-Fi or PeerJS. To exercise PeerJS on one computer, open [the playtest](http://localhost:3218/?playtest) and enter the TV code in separate [phone tabs](http://localhost:3218/phone.html). On physical phones use the TV QR on the same Wi-Fi. Localhost on a phone points to that phone. Guest network isolation or blocked .local discovery may prevent joining.
+Practice uses private browser message channels and the normal game rules. Everyone at the monitor can see the prompts. It does not test Wi-Fi or PeerJS. To exercise PeerJS on one computer, open [the TV](http://localhost:3218) and enter its code in separate [phone tabs](http://localhost:3218/phone.html). On physical phones use the TV QR on the same Wi-Fi. Localhost on a phone points to that phone. Guest network isolation or blocked .local discovery may prevent joining.
 
 Copycats uses recorded upright bass, piano, electric guitar, trumpet and saxophone with synthesized percussion. The score responds to arrivals, writing, completed answers, voting and the outcome. Open **Settings → Sound studio** to preview the title and lobby themes.
 
-## Family playtest
+## Game night
 
-1. Pick **Host a party**, choose a game, then **Play**. Everyone needs a phone for private choices. Scan the QR code on each phone and choose a character. The TV controls the round.
-2. Choose **Start round** on the TV once everyone is in. Wait for every entry, then choose **Reveal entries**. Discuss and vote on the phones. You cannot vote for yourself. The TV shows progress without showing individual votes.
-3. Choose **Show results**. **Play again** changes the prompt with the same seats. **Return to lobby** lets people come and go. During an unfinished round, press it twice to discard that round. **End game** returns to the shelf and closes the room.
-4. If someone disconnects, reopen their original phone tab. Accepted entries and votes stay on the TV. Reloading a phone drops unsent drafts. If someone cannot reconnect, discard the round and free their seat. There is no countdown.
+Before you start, set the screen timeout on every phone to five minutes or longer, or the phones lock themselves while everybody watches the TV. Click once on the TV page so that the browser allows sound.
+
+1. On the TV choose **Host a party**, a game, then **Play**. Everyone scans the QR code and chooses a character.
+2. The first player to join runs the show. Their phone has **Start round**, the main button of every TV screen, **Pause** and **Return to lobby**. The buttons hide while that player still has something to answer. The TV buttons and remote always work too. If the host's phone is offline for about ten seconds, the next player takes over until it returns. Ending the room, choosing another game, locking the room and freeing seats stay on the TV.
+3. **All instructions are on the TV.** Phones show only the question and the input.
+
+| Step | On the TV | Moves on |
+| --- | --- | --- |
+| Rules | Illustrated steps and scoring, once per lobby visit | When the host presses |
+| Brief | What to do this round. Right after the rules it is only a line or two | After about 6 to 15 seconds |
+| Write | Title, reminder and who has sent. A friendly line about slow players | 4 seconds after the last answer. There is no time limit |
+| Reveal | Cards are dealt, front pages open or stories play, one at a time | By itself, then voting opens |
+| Vote | The question and how many have voted. Nobody can vote for themselves | 2 seconds after the last vote |
+| Result | A short suspense, the result, then an encore of the winner. Copycats has no encore, and Noise Complaint skips it above six players | After 12 to 18 seconds |
+| Final scores | Places after four rounds | **New game** keeps the seats |
+
+**Next** always acts at once. **Pause** stops the clock and **Sound on / off** silences the TV, both without leaving the match.
+
+If a phone drops out, wake it, or open the link again in the same browser. Its seat, answer and points are kept. The TV waits only when it needs that phone, so one that locks itself during a show or after its answer holds nobody up. After 30 seconds offline, or a long silence, the host can choose **Go without ...**. The missing player joins the next question when they return. Nobody is ever skipped automatically. Reloading a phone drops an answer that has not been sent. **Try again**, a lost connection and a swipe back keep it.
+
+A match can start while a phone in the lobby is asleep, as long as enough others are awake. It joins the next question. Somebody new can join in the lobby or while the final scores are up.
 
 | Game | Players | Activity |
 | --- | --- | --- |
-| Copycats | 4–10 | In **Operation Second Dinner**, one cat has already eaten and copied a dinner ticket to get extra tuna. The copied ticket has a slightly different question. Everyone gets the same instructions. **Play again** cycles through short answers, drawing, a two-snack pantry raid and a 0–10 Meow Meter. Catch them with a unique highest vote count. A tie lets them escape. |
-| Front Page Faces | 3–10 | React to a family headline with a selfie, gallery image or emoji. Vote for the funniest front page. |
-| Noise Complaint | 3–10 | Pick four sound effects, including your secret sound. Use **Preview** on the phone and **Play story** on the TV. Vote for your favourite. |
+| Copycats | 4–10 | Everybody gets a secret question, but one cat gets a slightly different one. Text, drawing, snacks and a 0 to 10 Meow Meter. The TV shows the answers first and the real question when voting opens. Catch the copycat with a unique highest vote count. A tie lets them escape. |
+| Front Page Faces | 3–10 | Take a selfie, pick a photo or borrow a famous face, then smudge, grow, swirl, draw and add stickers to fit the story. In the last round earlier faces can be reworked. Vote for the best front page. |
+| Noise Complaint | 3–10 | Answer a silly prompt with four sounds, including your secret one. The TV performs every story by itself. Each round is judged another way. |
 
-These are repeatable prototypes. The TV controls the pace. Copycats has 15 cats for up to ten players. A drawing supports five ink colors, undo and clear. It travels as a compact list of strokes and is discarded with the round. Phone photos are cropped to a 240-pixel JPEG before submission. Only send a picture everyone in the room can see. The controller sends it to the TV over the data channel. The app keeps round entries in memory and does not save them to the studio. The browser and device determine camera availability.
+Each vote pays one point and the top card one more, and ties all get it. Copycats pays two points for spotting the copycat and three for escaping.
+
+A recorded host talks on the TV only. **Settings** in the lobby has volume, sound, announcer and motion switches.
+
+Pictures are 480-pixel JPEGs. They stay in the memory of the phone and the TV page, are never written to disk and never go to other phones. Only use pictures of people who are happy to be on TV. The browser and device determine camera availability.
 
 TV round controls support pointer, touch, keyboard and directional remote events. Arrow keys move between controls. Use Enter or OK to activate. Escape focuses the lobby button. Gamepad navigation is limited to the Phaser menus and lobby.
 
-The TV uses `core/RoundState.ts` for private prompts, one entry per seat, vote validation and results. Each title supplies its own `round.ts` implementing `core/round.ts`. The phone renders a step once and reuses it across roster updates. The two playtest titles use cover art for their title scenes. Regenerate their original portraits and join cues with `npx tsx tools/rosters.ts` only when updating that art.
+`core/RoundScreen.ts` runs a match on the TV. `core/RoundState.ts` holds private prompts, one entry per seat, vote validation and results. `core/Absence.ts` decides who is missing and when the host may go on. `core/Announcer.ts` picks spoken lines. Each title supplies its own `round.ts` implementing `core/round.ts`.
 
-## Server and original lobby preview
+## Server and lobby
 
-Use a current Node.js LTS installation. On Windows, double-click **Start-Phaser.cmd** and open [the TV screen](http://localhost:3218). From a terminal run `npm ci` once and `npm start`. Stop the server with Ctrl+C.
+Use a current Node.js LTS installation. On Windows, double-click **Start-Phaser.cmd** and open [the TV screen](http://localhost:3218). From a terminal run `npm ci` once and `npm start`. Stop the server with Ctrl+C. Set `PORT` to use another port than 3218.
 
 1. On the TV choose **Host a party → Copycats → Play**.
-2. Scan the code on the same Wi-Fi. The local host advertises a .local name and runs its own PeerJS signaling server. The network must support local name discovery and communication between devices. **Join here** also works directly on the TV.
-3. Pick a cat, optionally enter a name and try a reaction. Reload the same phone tab to get the same seat back.
+2. Scan the code on the same Wi-Fi. The local host advertises a .local name, follows the computer to another network and runs its own PeerJS signaling server. The network must support local name discovery and communication between devices. The name is kept in `tv-name.local`, which Git ignores, so open phone pages and the code still work after the server restarts. Delete the file for a new name. **Join here** also works directly on the TV.
+3. Pick a cat, optionally enter a name and try a reaction. Reload the same phone tab to get the same seat back. A new tab in the same browser takes over the seat when the old one is closed, or on a phone when it is in the background.
 4. On the TV choose **Join here → Use a custom name** to open the on-screen keyboard. Use the arrows and OK, click the keys, or type directly. Choose **Done**, then pick a character. To change a TV player’s name, select their seat and choose **Rename**. Clear the field to restore the character name. Phone players edit their own names.
 5. Use **Lock room** to pause new players or select a seat to free it. **End game** closes the room and returns to the shelf. The next lobby gets a fresh code. Waiting phones show the picker automatically when the room is unlocked and has space.
 
@@ -65,7 +86,7 @@ Use **Settings** to set TV volume, mute and motion preferences. **Sound studio**
 | `core/net/` | PeerJS transport, QR links, private room views, actions and seat recovery |
 | `src/` | Pack menus and soundtrack, catalog, TV boot, phone shell and sound studio |
 | `games/copycats/` | Copycats roster, host and phone rules, title and lobby scenes, poses, art, music and sounds |
-| `games/front-page-faces/`, `games/noise-complaint/` | Playtest rules, cover art, character rosters and join sounds |
+| `games/front-page-faces/`, `games/noise-complaint/` | Rules, phone input, cover art, character rosters, music and sounds |
 | `tools/` | Sprite packing, web build and optional LAN signaling and discovery |
 | `dist/` | Generated static website. Edit source files and rebuild instead of changing this directory. |
 
@@ -85,7 +106,7 @@ The shared lobby assumes a character picker, a ten-seat maximum and game-specifi
 
 The pack supplies a shared PeerJS namespace through `src/connection.ts`. Keep it identical on the TV and phone. The local server uses HTTP on localhost or a .local hostname. Hosted HTTPS builds keep the current site path, including a GitHub Pages project prefix. Local discovery requires a usable hostname. The TV never falls back to displaying a numeric address.
 
-Create one `Session` for each game and keep the TV tab open. The TV owns the room in memory. Use `suspend()` and then `connect()` to replace the connection while preserving seats and the room lock. Use `close()` when leaving the game. Reloading the TV loses the room. Reloading the same phone tab can restore its seat while that room is active.
+Create one `Session` for each game and keep the TV tab open. The TV owns the room in memory. Use `suspend()` and then `connect()` to replace the connection while preserving seats and the room lock. Use `close()` when leaving the game. Reloading the TV loses the room. Reloading or reopening a phone page can restore its seat while that room is active. If two tabs share a seat, the newer one keeps it.
 
 Game-specific actions belong in the game's lobby module. Validate them on the host and send each controller only its own view. The Copycats reaction handler and `tests/core.test.ts` demonstrate how to check the sender's seat and allowed actions.
 
@@ -114,7 +135,7 @@ export const buttons: ButtonSounds = {
 
 Notes are MIDI pitches. Timing values are seconds. The mixer creates the tones in Web Audio and sends them through the same volume and mute controls as the music. If a browser blocks autoplay, the first press unlocks sound. Hovering alone never requests an unlock.
 
-For a recording, put a WAV, MP3, OGG or M4A in `games/<id>/audio/ui/` and use `{ sample: 'games/<id>/audio/ui/click.wav', level: 0.4 }`. Pack-wide recordings go in `src/audio/ui/`. Both current themes use synthesized feedback.
+For a recording, put a WAV, MP3, OGG or M4A in `games/<id>/audio/ui/` and use `{ sample: 'games/<id>/audio/ui/click.wav', level: 0.4 }`. Pack-wide recordings go in `src/audio/ui/`. Keep both folders flat, because the build skips subfolders, and add a line to `CREDITS.txt` for every recording.
 
 ## Build, test and host
 
@@ -124,12 +145,26 @@ For a recording, put a WAV, MP3, OGG or M4A in `games/<id>/audio/ui/` and use `{
 - `npm run test:browser` runs the local server and Playwright test. Install a browser with `npx playwright install chromium` or set `SOFA_CHROMIUM` to an existing Chromium executable. The test maps the .local hostname in Chromium, compares the actual TV QR pattern with the phone link and exercises ten real PeerJS connections. It also checks failed cover recovery, title artwork, manual code entry, long names, room capacity, locked-room reconnection and fresh rooms. Set `SOFA_PREVIEW` to save screenshots.
 - `npm run test:hosted` rebuilds the release and serves it in Chromium at a simulated HTTPS project path. It checks the TV, shelf, title, phone entry and studio recording without publishing or connecting to PeerJS cloud.
 - `npm run test:buttons` checks touch, keyboard, release cancellation, distinct menu chimes, mute and reduced motion using the same browser setup.
+- `npm run test:rules` runs every unit test, including rules, scoring, missing players and the announcer.
 - `npm run test:core` exercises networking, privacy and ten-seat voting without a browser.
-- `npm run test:family` runs one TV and four independent phone contexts across all three games. It plays all four Copycats activities and tests contested seats, duplicate names, private prompts, a gallery upload, sound controls, mid-round reload, results, replay and fresh codes. Set `SOFA_PREVIEW` to a local folder to save screenshots.
+- `npm run test:family` runs one TV and four independent phone contexts across all three games. It plays a full four-round Copycats match from the host's phone, and tests contested seats, private prompts, reloads, a Noise Complaint round on the clock, the announcer, results and fresh codes.
+- `npm run test:ten` checks that every TV screen fits 1280x720 with small, medium and ten-player tables.
+- `npm run test:missing` closes a phone in the middle of each game, goes on without it and takes it back. It needs about four minutes.
+- `npm run test:drafts` starts a match without a sleeping phone and checks that unsent work survives a swipe back and a lost connection, and that the code appears once the Wi-Fi is up.
+- `npm run test:sleepy` covers phones that lock themselves during the rules or after an answer, reopened links and duplicate tabs.
+- `npm run test:editor` drives the photo editor with simulated touches and sends pictures from ten phones.
 - `npm run test:sprites` checks a live portrait swap and restoration against a disposable copy of the source sprites.
 - `npm run test:practice` checks a four-controller round, seat restoration, a fresh second game, instrument downloads and TV audio output across all four phases.
 - `npm run test:audio` uses Chromium to check studio preview, invalid audio rejection, saved pitch and clip settings, mute and reset.
 
-The browser tests simulate devices. For a game-night check, scan the QR from a physical phone, put it to sleep and reopen the same tab. Verify seat recovery, TV sound, the remote or controller you intend to use, and a new room code on replay.
+Three variables help with the browser suites. In PowerShell set them with `$env:SOFA_GPU='1'` first.
+
+| Variable | Effect |
+| --- | --- |
+| `SOFA_GPU=1` | Uses the graphics chip instead of software rendering. Much faster on a laptop. |
+| `SOFA_GAME=copycats` | Runs only that game in the family, ten-player and missing-player suites. |
+| `SOFA_PREVIEW=<folder>` | Saves screenshots there. |
+
+The browser tests simulate devices. For a game-night check, scan the QR from a physical phone, put it to sleep and reopen the same tab. Verify seat recovery, the camera, TV sound, the remote or controller you intend to use, and a new room code on replay.
 
 For a source-only move, omit `node_modules`, `dist` and `test-results`, then run `npm ci`. Keep `CREDITS.txt` and `licenses/` with the project.

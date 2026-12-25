@@ -61,8 +61,27 @@ button[aria-disabled=true]{opacity:.55;cursor:default;transform:none}
 #round[data-game=copycats] #roundHeading{font-size:24px}
 body:has(#round[data-game=copycats]:not([hidden])) main{border-top:10px dashed #e96758}
 
-#rules{margin-top:18px;padding-top:12px;border-top:2px dashed #cda885;text-align:left}
-#rules summary{font:19px Lilita;cursor:pointer;min-height:34px}
-#rules ul{list-style:none;margin:0;padding:0}
-#rules li{margin:8px 0;line-height:1.35}
 #roundScore{font:20px Lilita;background:var(--accent);border-radius:12px;padding:8px 12px}
+/* Read out, never seen. */
+.unseen{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* While someone answers, only the question and the input are on the page. */
+body:has(#round[data-input]:not([hidden]))>header,#round[data-input] #roundGame{display:none}
+body:has(#round[data-input]:not([hidden])) main{margin-top:14px}
+#round:is([data-phase=wait],[data-sent=true]:not([data-phase=result])) #roundHeading{font-size:clamp(38px,12vw,56px);margin:14vh auto}
+/* The TV has already told the story by the time a phone hears about it. */
+#round #roundResult,#round #roundScore{animation:none!important}
+
+/* The host's copy of the TV buttons. It never shares the page with a question. */
+#hostBar{position:fixed;z-index:3;inset:auto 0 0;padding:9px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--ink);color:var(--cream);border-top:4px solid var(--accent)}
+#hostBar>*{max-width:540px;margin-inline:auto}
+#hostBar button{margin:0;padding:6px 8px;color:var(--ink);box-shadow:none}
+#hostNext{display:block;width:100%;min-height:54px;font-size:24px}
+#hostSkip{display:block;width:100%;min-height:46px;margin-top:9px!important;background:#ffb9a3;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hostSkip[hidden]{display:none}
+#hostWhy{display:block;float:none;font:18px Lilita;margin-top:5px}
+#hostWhy:empty,#hostBar div:not(:has(button:not([hidden]))){display:none}
+#hostBar div{display:flex;gap:8px;margin-top:9px}
+#hostBar div button{flex:1 1 0;background:var(--cream);font-size:18px}
+body:has(#hostBar:not([hidden])){padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body:has(#hostBar:not([hidden]) #hostSkip:not([hidden])){padding-bottom:calc(210px + env(safe-area-inset-bottom))}
+#roundHeading:focus,#greeting:focus{outline:none}

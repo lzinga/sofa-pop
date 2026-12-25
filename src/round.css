@@ -33,6 +33,9 @@
 #partyRound.dense article>div>div[role=img],#partyRound.dense article>div>div:has(img){zoom:.75}
 #partyRound article{grid-template-columns:minmax(0,1fr)}
 
+/* Up to five cards have room for a long name on two lines. */
+#partyRound:not(.dense) article b{font:3.3vh/1.05 Lilita;white-space:normal;overflow-wrap:anywhere}
+
 /* Rules, scores and reveals shared by every game */
 #partyRound .score{opacity:.75;font-size:2.4vh}
 #partyRound .icon{font-size:7vh;line-height:1}
@@ -40,10 +43,61 @@
 #partyRound[data-phase=guide] main{max-width:84vw}
 #partyRound[data-phase=guide] article{align-content:start;padding:2vh}
 #partyRound[data-phase=guide] article b{white-space:normal}
+/* The announcer is reading this card out loud. */
+#partyRound[data-phase=guide] article.telling{background:#fffaf0;outline:.6vh solid var(--accent);outline-offset:.3vh}
+
+/* Final scores: medals, a glowing champion and falling confetti */
+#partyRound[data-phase=final] h1{font-size:7.4vh;color:#ffdf5d;text-shadow:0 .5vh #301331}
+#partyRound[data-phase=final] main{align-items:end;overflow:visible;padding-top:2.4vh}
+#partyRound[data-phase=final] article{position:relative;gap:.6vh;border:.5vh solid #0000}
 #partyRound[data-phase=final] article header{flex-direction:column}
-#partyRound[data-phase=final] article>div{font-size:6vh;line-height:1.1}
+#partyRound[data-phase=final] article>div{font:4.4vh/1 Lilita;opacity:.8}
+#partyRound[data-phase=final] article:is([data-place="1"],[data-place="2"],[data-place="3"])>div{font-size:7.4vh;opacity:1}
+#partyRound[data-phase=final] article small{justify-self:center;background:#31162f;color:#fff0d3;border-radius:3vh;padding:.3vh 1.6vh;white-space:nowrap}
+#partyRound[data-phase=final] article[data-place="1"]{background:linear-gradient(#ffe66b,#ffb81c);border-color:#fff6c9;padding-block:3.4vh;box-shadow:0 .65vh #170e20,0 0 5vh .6vh #ffd84daa}
+#partyRound[data-phase=final] article[data-place="2"]{background:linear-gradient(#fbfdff,#c3ccda);padding-block:2.4vh}
+#partyRound[data-phase=final] article[data-place="3"]{background:linear-gradient(#ffdcb4,#e19a5b)}
+#partyRound[data-phase=final]:not(.dense) .portrait{width:15vh}
+#partyRound[data-phase=final]:not(.dense) article[data-place="1"] .portrait{width:20vh}
+#partyRound.dense[data-phase=final] h1{font-size:5.6vh}
+#partyRound.dense[data-phase=final] main{align-items:stretch}
+#partyRound.dense[data-phase=final] article{padding-block:.8vh}
+#partyRound.dense[data-phase=final] article header{flex-direction:row}
+#partyRound.dense[data-phase=final] article:is([data-place="1"],[data-place="2"],[data-place="3"])>div{font-size:5vh}
+/* On the heading so a game can still decorate the panel's own ::before and ::after. */
+#partyRound[data-phase=final] #champion::before{
+  content:"";position:fixed;z-index:-1;inset:-60vh 0 0;pointer-events:none;opacity:.8;
+  background:0 0/60vh 60vh url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='%23ffce16'%3E%3Cpath d='m5 6 2 .6-.7 2.2-2-.6zM33 21l1 2-2 1-1-2zM51 47l2-.6.6 2-2 .6z'/%3E%3Ccircle cx='21' cy='52' r='.9'/%3E%3C/g%3E%3Cg fill='%23ff6d8a'%3E%3Cpath d='m17 13 2.4-1 .5 1.4-2.4 1zM45 9l1 2.2-1.4.6-1-2.2zM9 40l2 1-.8 1.6-2-1z'/%3E%3Ccircle cx='38' cy='37' r='.9'/%3E%3C/g%3E%3Cg fill='%2358e0cd'%3E%3Cpath d='m26 4 1.8 1.2-1 1.4L25 5.4zM55 27l.4 2.4-1.6.3-.4-2.4zM23 33l2.2-.4.3 1.6-2.2.4z'/%3E%3Ccircle cx='7' cy='23' r='.9'/%3E%3C/g%3E%3Cg fill='%23fff4d6'%3E%3Cpath d='m42 55 1-2 1.6.8-1 2zM14 25l2 .5-.4 1.6-2-.5zM47 33l1.6 1.4-1 1.2-1.6-1.4z'/%3E%3C/g%3E%3C/svg%3E")
+}
+@keyframes confetti{from{transform:none}to{transform:translateY(60vh)}}
 @keyframes cardIn{0%{opacity:0;transform:translateY(5vh) rotate(-3deg) scale(.86)}65%{transform:translateY(-1vh) rotate(1deg) scale(1.03)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference){
-  #partyRound.motion:is([data-phase=guide],[data-phase=vote]) article{animation:cardIn .42s ease-out backwards;animation-delay:calc(var(--i,0)*.14s)}
+  #partyRound.motion:is([data-phase=guide],[data-phase=vote]) article{animation:cardIn .42s ease-out backwards;animation-delay:calc(var(--i,0)*var(--deal,.14s))}
   #partyRound.motion[data-phase=final] article{animation:cardIn .5s ease-out backwards;animation-delay:calc(var(--i,0)*.35s)}
+  #partyRound.motion.dense[data-phase=final] article{animation-delay:calc(var(--i,0)*.18s)}
+  #partyRound.motion[data-phase=final] #champion::before{animation:confetti 9s linear infinite}
 }
+
+/* Instructions live here, never on the phones: a brief before each round and a coach line while writing. */
+#partyRound[data-phase=brief]{gap:3vh}
+#partyRound[data-phase=brief] h1{font-size:7vh}
+#partyRound #brief{grid-template-columns:minmax(0,1fr);max-width:82vw;gap:2.4vh;overflow:visible}
+#partyRound #brief p{margin:0;padding:2vh 3vw;font:4.9vh/1.15 Lilita;text-wrap:balance;background:#0000004d;border-radius:3vh}
+#partyRound #coach{margin:0;font:3.6vh/1.15 Lilita;color:#ffe9a8;text-wrap:balance;max-width:90vw}
+#partyRound #pause,#partyRound #mute{background:#d9cdf0}
+#partyRound .playing button:disabled{opacity:1}
+@keyframes briefIn{from{opacity:0;transform:translateY(3vh)}}
+@keyframes crownIn{from{opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+  #partyRound.motion #brief p{animation:briefIn .4s ease-out calc(.3s + var(--i,0)*.7s) backwards}
+  /* One card at a time before the vote. Game styles choose the move, the TV sets the tempo. */
+  #partyRound.motion[data-phase=vote] main article{animation-delay:calc(var(--i,0)*var(--deal,.14s))!important}
+  #partyRound.motion[data-phase=final] #champion{animation:crownIn .3s var(--crown,0s) backwards}
+}
+
+/* Somebody dropped out. The heading makes room for it, so the cards never move. */
+#partyRound[data-game] strong.waiting{background:#fff0d3;color:#a5182f;border-radius:2vh;padding:.3vh 2vh;font-size:3.2vh;max-width:92vw}
+#partyRound #skip{background:#ffb9a3}
+#partyRound[data-game] strong.paused{background:#d9cdf0;color:#31162f;border-radius:2vh;padding:.3vh 2vh;font-size:3.2vh}
+#partyRound #lead{font:3.4vh/1.15 Lilita;color:#ffe9a8;max-width:90vw}
+#partyRound #lead:empty{display:none}

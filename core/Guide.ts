@@ -1,4 +1,5 @@
 import type { LobbyGame } from './game'
+import type { Announcer } from './Announcer'
 import { preferences, type PartyScene } from './PartyScene'
 import { portrait } from './portrait'
 
@@ -25,10 +26,13 @@ export function overlay(scene:PartyScene,game:LobbyGame,back:(root:HTMLElement)=
     if(e.key.startsWith('Arrow')){
       e.preventDefault()
       const delta=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1
-      buttons[i<0?0:(i+delta+buttons.length)%buttons.length]?.focus()
+      const next=root.querySelector<HTMLButtonElement>('#next:enabled')
+      if(i<0) (next ?? buttons[0])?.focus()
+      else buttons[(i+delta+buttons.length)%buttons.length].focus()
     } else if(['OK','Select','Enter',' '].includes(e.key)){
       e.preventDefault()
-      if(!e.repeat) buttons[Math.max(0,i)]?.click()
+      // With nothing focused, only the main button may react. OK must never pause or leave by accident.
+      if(!e.repeat) (buttons[i] ?? root.querySelector<HTMLButtonElement>('#next:enabled'))?.click()
     } else if(['Escape','GoBack','BrowserBack'].includes(e.key)){
       e.preventDefault()
       if(!e.repeat) back(root)
@@ -48,14 +52,17 @@ export function overlay(scene:PartyScene,game:LobbyGame,back:(root:HTMLElement)=
 }
 
 /** Illustrated rules. Pass start to offer the first round, or omit it for a plain help screen. */
-export function showGuide(scene:PartyScene,game:LobbyGame,start?:()=>void) {
-  const {root,close}=overlay(scene,game,()=>close())
+export function showGuide(scene:PartyScene,game:LobbyGame,start?:()=>void,cancelled?:()=>void,voice?:Announcer) {
+  voice?.stop()
+  const cancel=()=>{voice?.stop();close();cancelled?.()}
+  const {root,close}=overlay(scene,game,cancel)
   scene.events.once('shutdown',close)
   root.dataset.phase='guide'
   element('strong',root,game.title+'   •   How to play')
   element('h1',root,game.hook)
   const list=element('main',root)
   list.style.setProperty('--cols',String(game.steps.length))
+  voice?.say(game.id,'rules-intro',{delay:.5,fresh:60})
   game.steps.forEach((step,i)=>{
     const card=element('article',list)
     card.style.setProperty('--i',String(i))
@@ -66,16 +73,23 @@ export function showGuide(scene:PartyScene,game:LobbyGame,start?:()=>void) {
     icon.setAttribute('aria-hidden','true')
     element('b',card,(i+1)+'. '+step.title)
     element('div',card,step.text)
+    // The card being read out steps forward.
+    voice?.say(game.id,'rules-step-'+(i+1),{delay:.5,fresh:60,start:()=>{
+      list.querySelector('.telling')?.classList.remove('telling')
+      card.classList.add('telling')
+    }})
   })
   element('p',root,game.rounds+' rounds   •   '+game.scoring)
+  // The round screen names the player who has the button.
+  if(start) element('p',root).id='lead'
   const controls=element('footer',root)
   const next=element('button',controls,start?'Let’s play!':'Got it!')
   next.id='next'
-  next.onclick=()=>{close();start?.()}
+  next.onclick=()=>{voice?.stop();close();start?.()}
   if(start){
     const back=element('button',controls,'Back to lobby')
     back.id='return'
-    back.onclick=close
+    back.onclick=cancel
   }
   next.focus()
   return close

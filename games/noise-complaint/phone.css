@@ -1,0 +1,40 @@
+/* Noise Complaint composer: a four-beat strip over eight sound pads. */
+#round[data-game=noise-complaint] .scene{margin:2px auto 8px;font-size:25px;text-wrap:balance}
+#round[data-game=noise-complaint] #roundHeading{font-size:20px;margin:6px auto 2px}
+#round .secret{margin:0 auto 8px;padding:6px 10px 8px;background:#31162f;color:#fff0d3;border-radius:14px;font-size:16px;line-height:1.2}
+#round .secret b{display:block;font:22px/1.1 Lilita;color:var(--accent)}
+#round :is(.beats,.pads){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#round .beats{background:#5537a3;border-radius:16px;padding:8px;margin:8px 0}
+#round :is(.beats,.pads) button{display:grid;align-content:center;justify-items:center;gap:3px;margin:0;padding:5px 1px;width:100%;min-width:0;min-height:74px;background:#fffbf3;font:15px/1 Lilita;overflow-wrap:normal}
+#round :is(.beats,.pads) i{font-style:normal;font-size:29px;line-height:1}
+/* Pads are two wide, so the longest name still reads at a glance on a small phone. */
+#round .pads{grid-template-columns:repeat(2,minmax(0,1fr))}
+#round .pads button{grid-template-columns:32px minmax(0,1fr);justify-items:start;align-items:center;gap:6px;min-height:52px;padding:4px 6px;font-size:17px;text-align:left}
+#round .pads i{justify-self:center;font-size:26px}
+#round .beats button{border-radius:10px;box-shadow:none;border-color:#fff0}
+#round .beats button[aria-pressed=true]{border:3px dashed #31162f;background:#ffe27a}
+#round .mine{position:relative;background:#e2ffc0}
+#round .mine::after{content:"🤫";position:absolute;top:-7px;right:-4px;font-size:17px}
+#round :is(.beats,.pads) button.on{background:var(--accent);box-shadow:0 0 0 4px #ff6d8a}
+#round .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+#round .tools button{margin:0;padding:8px 4px;background:#fff9e9}
+#round[data-game=noise-complaint] [data-submit]{width:100%;font-size:23px;min-height:54px;position:sticky;z-index:2;bottom:max(10px,env(safe-area-inset-bottom))}
+#round .menus{text-align:left}
+/* For keyboards and screen readers. It appears when it gets the focus and takes no room before that. */
+#round .menus:not([open],:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#round .menus summary{min-height:44px;padding:10px 0;cursor:pointer;text-decoration:underline;font-size:16px}
+#round .menus[open]{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#round .menus select{display:block;width:100%;min-height:44px;padding:6px;font:16px Nunito,sans-serif;color:inherit;background:#fff;border:2px solid var(--ink);border-radius:12px}
+/* The smallest phones: eight-letter words still fit a beat, and names wrap less. */
+@media(max-width:350px){
+  #round .beats{gap:4px;padding:6px 4px}
+  #round .beats button{padding-inline:0;font-size:13px}
+  #round .pads button{grid-template-columns:27px minmax(0,1fr);gap:4px;padding-inline:3px;font-size:15px}
+  #round .pads i{font-size:23px}
+  #round .secret b{font-size:19px}
+  #round .tools button{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #round .on i{animation:padHop .35s ease-out}
+  @keyframes padHop{40%{transform:translateY(-6px) scale(1.25) rotate(-8deg)}}
+}
