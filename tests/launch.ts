@@ -9,6 +9,6 @@ export function launch(...args:string[]):Promise<Browser> {
   return chromium.launch({
     executablePath: process.env.SOFA_CHROMIUM || undefined,
     channel: gpu && !process.env.SOFA_CHROMIUM ? 'chromium' : undefined,
-    args: [...args,...gpu ? ['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader']]
+    args: [...args,...gpu ? ['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist'] : process.env.SOFA_CANVAS?['--disable-webgl']:['--enable-unsafe-swiftshader']]
   })
 }

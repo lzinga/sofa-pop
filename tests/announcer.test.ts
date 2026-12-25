@@ -37,6 +37,38 @@ function studio(lines:Line[],missing:string[]=[],slow=0) {
 }
 const pool=(name:string,n:number,seconds=2):Line[]=>Array.from({length:n},(_,i)=>({id:name+'-'+(i+1),seconds}))
 
+test('deadline speech never queues, overlaps a host or survives mute and extensions',async()=>{
+  const s=studio(pool('cats-a',1))
+  let calls=0, stops=0
+  const warn=()=>s.voice.warn(()=>{
+    calls++
+    let end=()=>{}
+    const over=new Promise<void>(done=>{end=done})
+    setTimeout(end,900)
+    return {over,stop(){stops++;end()}}
+  })
+  try{
+    s.voice.say('cats','a')
+    assert.equal(warn(),false)
+    await s.wait(3)
+    assert.equal(calls,0)
+    assert.ok(warn())
+    assert.ok(s.ducked)
+    assert.equal(warn(),false)
+    s.voice.cancelWarning()
+    assert.equal(stops,1)
+    assert.ok(!s.ducked)
+    assert.ok(warn())
+    s.voice.on=false
+    assert.equal(stops,2)
+    assert.equal(warn(),false)
+    s.voice.on=true
+    assert.ok(warn())
+    await s.wait(1)
+    assert.ok(!s.ducked && !s.voice.talking)
+  }finally{mock.timers.reset()}
+})
+
 test('lines wait their turn, the important one goes first and stale ones are dropped',async()=>{
   const s=studio([...pool('cats-a',1),...pool('cats-b',1),...pool('cats-c',1),...pool('cats-d',1)])
   s.voice.say('cats','a')

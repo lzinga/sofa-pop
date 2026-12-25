@@ -22,6 +22,7 @@ export function roundError(message:string) {
 }
 
 export function clearRound() {
+  get('phoneTimer').hidden=true
   active = ''
   cleanup?.()
   cleanup = undefined
@@ -42,12 +43,21 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
   if (!step) return
   const action = step.phase+':'+step.id
   const key = [game.id,view.code,view.mine,step.id,step.phase,step.sent,step.wait,step.score?.final].join('/')
+  function clock(){
+    const timer=get('phoneTimer'), left=step?.seconds
+    timer.hidden=left===undefined
+    if(left===undefined)return
+    timer.classList.toggle('urgent',left<=10)
+    timer.querySelector('span')!.textContent=(step?.paused?'Paused · ':'')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
+  }
   if (active === key) {
+    clock()
     panel.hidden = false
     return
   }
   clearRound()
   active = key
+  clock()
   panel.hidden = false
   panel.dataset.game = game.id
   // The TV has the floor, so this phase shows nothing else.
@@ -86,18 +96,21 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
           place+(['st','nd','rd'][place-1] ?? 'th')+' place'
     }
   } else if (step.sent) {
-    heading.textContent = step.phase === 'write' ? 'Sent!' : 'Voted!'
+    heading.textContent = step.auto?(game.round?.timeoutMessage ?? 'Time’s up! Auto entry.'):step.abstained?'Voting closed':step.phase === 'write' ? 'Sent!' : 'Voted!'
   } else if (step.phase === 'vote') {
     heading.textContent = step.prompt
-    for (const seat of view.seats) {
+    const order=step.choices ?? view.seats.map(p=>p.number)
+    for (const [index,id] of order.entries()) {
+      const seat=view.seats.find(p=>p.number===id)
+      if(!seat)continue
       if (seat.number === view.mine || step.choices && !step.choices.includes(seat.number)) continue
       const vote = document.createElement('button')
       vote.type = 'button'
       vote.dataset.vote = String(seat.number)
-      vote.textContent = '#'+seat.number+' '+seat.name
+      vote.textContent = game.round?.anonymousVote?'Edition '+(index+1):'#'+seat.number+' '+seat.name
       const character = document.createElement('small')
       character.textContent = game.cast[seat.i].name
-      vote.append(character)
+      if(!game.round?.anonymousVote)vote.append(character)
       vote.onclick = () => submit(seat.number)
       body.append(vote)
     }
@@ -105,7 +118,7 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
     // For focus and screen readers. The question itself is the visible heading.
     heading.textContent = 'Your turn'
     heading.classList.add('unseen')
-    if (game.round) cleanup = game.round.compose(body,step.prompt,submit,step.variant)
+    if (game.round) cleanup = game.round.compose(body,step.prompt,submit,step.variant,value=>{if(key===active)send('draft:'+step.id,value)})
     else roundError('Update this controller by reloading the page.')
   }
   heading.focus({preventScroll:true})

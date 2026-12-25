@@ -85,3 +85,8 @@ body:has(#round[data-input]:not([hidden])) main{margin-top:14px}
 body:has(#hostBar:not([hidden])){padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 body:has(#hostBar:not([hidden]) #hostSkip:not([hidden])){padding-bottom:calc(210px + env(safe-area-inset-bottom))}
 #roundHeading:focus,#greeting:focus{outline:none}
+
+#phoneTimer:not([hidden]){display:flex;align-items:center;justify-content:center;gap:10px;position:sticky;top:0;z-index:2;margin:0 auto 6px;width:fit-content;background:var(--ink);border-radius:22px;padding:4px 12px;color:var(--cream);font:22px Lilita}
+#phoneTimer.urgent{background:#a61636;color:white}
+#phoneTimer #moreTime{width:auto;min-height:36px;font:18px Lilita;padding:4px 12px;margin:0;background:#8cebd7;box-shadow:none}
+#phoneTimer #moreTime[hidden]{display:none}

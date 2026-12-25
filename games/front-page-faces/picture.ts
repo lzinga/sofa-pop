@@ -78,3 +78,55 @@ export async function openPhoto(file:File) {
     URL.revokeObjectURL(url)
   }
 }
+
+/** Keep the browser in the foreground and take just one small still. */
+export function selfie(root:HTMLElement, done:(photo?:HTMLCanvasElement,error?:boolean)=>void){
+  const panel=document.createElement('div'), video=document.createElement('video')
+  const snap=document.createElement('button'), cancel=document.createElement('button')
+  panel.className='selfie'
+  video.muted=true
+  video.playsInline=true
+  video.setAttribute('aria-label','Selfie preview')
+  snap.type=cancel.type='button'
+  snap.textContent='Take photo'
+  cancel.textContent='Cancel'
+  snap.disabled=true
+  panel.append(video,snap,cancel)
+  root.append(panel)
+  let closed=false, live:MediaStream|undefined
+  function hidden(){if(document.hidden)finish()}
+  function finish(photo?:HTMLCanvasElement,error=false){
+    if(closed)return
+    closed=true
+    document.removeEventListener('visibilitychange',hidden)
+    window.removeEventListener('pagehide',cancelCamera)
+    live?.getTracks().forEach(track=>track.stop())
+    video.srcObject=null
+    panel.remove()
+    done(photo,error)
+  }
+  function cancelCamera(){finish()}
+  cancel.onclick=cancelCamera
+  document.addEventListener('visibilitychange',hidden)
+  window.addEventListener('pagehide',cancelCamera)
+  video.onloadeddata=()=>{snap.disabled=false}
+  snap.onclick=()=>{
+    const w=video.videoWidth,h=video.videoHeight,size=Math.min(w,h)
+    if(!size)return finish(undefined,true)
+    const canvas=sheet(), c=canvas.getContext('2d')!
+    c.translate(side,0)
+    c.scale(-1,1)
+    c.drawImage(video,(w-size)/2,(h-size)/2,size,size,0,0,side,side)
+    finish(canvas)
+  }
+  void navigator.mediaDevices.getUserMedia({
+    audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:15}}
+  }).then(stream=>{
+    if(closed){stream.getTracks().forEach(track=>track.stop());return}
+    live=stream
+    stream.getVideoTracks()[0].onended=()=>finish(undefined,true)
+    video.srcObject=stream
+    return video.play()
+  }).catch(()=>finish(undefined,true))
+  return cancelCamera
+}

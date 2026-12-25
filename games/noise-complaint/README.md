@@ -17,11 +17,11 @@ A game is four rounds. Instructions appear on the TV only. Phones show the promp
 | Results | A short drumroll, votes and points, then the winning story once more | Your points |
 
 - Each round judges the prompt another way: the funniest take, the best surprise ending, the most drama, then whoever nailed it. It changes only the vote question. Any story with the secret sound counts.
-- With three or more tied stories there is no encore. With more than six players there is none either, so the round does not drag. **Next round** skips it.
+- With tied stories there is no encore. With more than six players there is none either, so the round does not drag. **Next round** skips it.
 - Tap a beat, then a pad. The pad plays its sound, fills that beat and selects the next one.
 - A story already contains the secret sound when it is dealt. If a player replaces it, the send button asks for it back. Sounds may repeat.
 - Voting opens after the last story. The host can skip the rest of the show with **Start voting**, and **Pause** waits after the current story.
-- There is no time limit for writing or voting. The TV moves on once everyone is in.
+- The host can add 15 seconds at a time. After 45 seconds the TV uses your latest mix if valid, otherwise it fills in a story with your secret sound. Only the four pad indices travel as a draft. Voting lasts up to 25 seconds. Missed votes abstain. No votes means no points. Results last six seconds including the encore.
 
 **Scoring:** 1 point for each vote, plus 1 for the top story. Tied top stories all get the extra point.
 

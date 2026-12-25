@@ -6,7 +6,7 @@ import type { Track } from '../core/audio'
 import type { ButtonSounds, RoundSounds } from '../core/feedback'
 import { showGuide } from '../core/Guide'
 import { connection } from './connection'
-import { announcer, duck, entrance, mute, roundEffect, score, scoredRound, settings, soundtrack } from './sound'
+import { countdown, announcer, duck, entrance, mute, roundEffect, score, scoredRound, settings, soundtrack } from './sound'
 
 export interface QuickSound { title?:Track; lobby?:Track; buttons?:ButtonSounds; effects?:RoundSounds }
 
@@ -33,7 +33,7 @@ export function quickScenes(game:LobbyGame, colors:[string,string], sound:QuickS
     }
   }
   return [new Title(),new LobbyScene({manifest:game,connection,poses:{cheer:{y:-65,angle:14}},
-    background:colors,cheer:'cheer',picker:'Pick a '+game.role,roundAudio:scoredRound,duck,mute,voice:announcer,
+    background:colors,cheer:'cheer',picker:'Pick a '+game.role,roundAudio:scoredRound,duck,mute,voice:announcer,countdown,
     buttonSounds:buttons,effect:event=>roundEffect(event,effects),
     music:()=>soundtrack(lobby),score:lobby && (state=>score(lobby,state)),
     sound:i=>{

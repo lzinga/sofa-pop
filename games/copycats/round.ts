@@ -21,6 +21,26 @@ const decks=challenges.map(c=>deck(c.questions))
 export const round: RoundDefinition = {
   // Two cats would know at once who is odd.
   fewest:3,
+  timeoutMessage:'Time’s up! Auto entry. The cat walked on the keyboard.',
+  timeout(_prompt,variant){
+    const random=(n:number)=>Math.floor(Math.random()*n)
+    if(variant==='meter')return String(random(11))
+    if(variant==='snack'){
+      const first=random(8)
+      return [first,(first+1+random(7))%8].sort().join('')
+    }
+    if(variant==='drawing'){
+      const ink=random(5)
+      const cat=[[ink,60,76,56,24,96,49,144,49,184,24,180,76,176,109,143,133,97,133,64,109,60,76],
+        [ink,92,78,93,78],[ink,148,78,149,78],[ink,110,96,120,104,130,96,110,96],
+        [ink,80,99,24,88],[ink,80,106,24,117],[ink,160,99,216,88],[ink,160,106,216,117]]
+      const fish=[[ink,24,45,79,80,24,115,24,45],[ink,79,80,115,45,164,42,215,80,164,118,115,115,79,80],
+        [ink,171,66,173,66],[ink,142,45,134,21,111,48],[ink,147,65,140,83,147,99]]
+      return JSON.stringify(random(2)?cat:fish)
+    }
+    const answers=['Emergency tuna','The forbidden ham','A very guilty paw','One suspicious sock','A midnight zoomie','Two dinners, please']
+    return answers[random(answers.length)]
+  },
   redeal:'🔄 The kitchen mixed up the orders. New secret questions for everybody!',
   create(players,n) {
     const turn=(n-1)%challenges.length
@@ -29,7 +49,7 @@ export const round: RoundDefinition = {
     // Either side can be the odd question, so knowing a pair never gives it away.
     if(Math.random()<.5) pair.reverse()
     const odd=players[Math.floor(Math.random()*players.length)]
-    return { title, variant, odd, oddLabel:'Copycat',
+    return { title, variant, seconds:{text:30,drawing:60,snack:20,meter:15}[variant], odd, oddLabel:'Copycat',
       prompt:seat=>pair[Number(seat===odd)],
       brief:n>challenges.length?['😼 New secret questions. One cat got a different one!',words[variant].coach]:words[variant].brief,
       recap:['😼 Everybody types a short answer. Even the odd cat doesn’t know who they are!'],

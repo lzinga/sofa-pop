@@ -10,11 +10,13 @@ Run `npm start`, open the TV page and choose **Host a party → Copycats → Pla
 | --- | --- | --- | --- |
 | Rules, once per lobby visit | Four illustrated steps and the scoring | Lobby | When the host is ready |
 | Brief | What to do this round, and that one cat has a different question | Look at the TV! | By itself, after enough time to read |
-| Answer | One reminder line and who has sent | The private question and its input | 3 seconds after the last answer. No time limit |
+| Answer | One reminder line and who has sent | The private question and its input | Text 30 s, drawing 60 s, snacks 20 s, meter 15 s |
 | Clues | One answer at a time. The question stays secret | Look at the TV! | After the last card |
-| Discuss and vote | The question most cats got. “Talk it over, then vote on your phone!” | Who’s the copycat? | 2 seconds after the last vote. No time limit |
+| Discuss and vote | The question most cats got. “Talk it over, then vote on your phone!” | Who’s the copycat? | 25 seconds or when everyone votes |
 | Unmasking | Every suspect sweats behind a question mark for 2 seconds | Look at the TV! | After 3 seconds |
-| Result | The copycat, both questions, votes and points | Own points | After 12 seconds, or 18 above five players |
+| Result | The copycat, both questions, votes and points | Own points | After 6 seconds |
+
+After round one the next question opens on phones during the brief. The timer starts once the brief ends. The host can add 15 seconds per tap. At zero the TV supplies a random valid answer or a cartoon sketch, marked Auto after voting. Missing votes abstain. No votes means no points.
 
 The host can press the main button to move on sooner, or **Pause** to stop the clock. The odd cat finds out when the TV shows a question they never saw. That is the fun part, so give the table time to argue. To show the question before the answers instead, delete the `tease` line in `round.ts`.
 
@@ -24,7 +26,7 @@ A match is four rounds: a text answer, a drawing, two pantry snacks and the Meow
 
 ## When somebody drops out
 
-The TV waits, and a returning phone gets its seat and question back. Once everybody else has answered, the host sees **Go without …** on the TV and on their phone. It appears after 30 seconds offline, or about a minute after the reminder line for a phone that is online but silent, and takes a second tap. Nobody is skipped automatically.
+The TV waits, and a returning phone gets its seat and question back. Once everybody else has answered, the host sees **Go without …** on the TV and on their phone. It appears after 30 seconds offline, or about a minute after the reminder line for a phone that is online but silent, and takes a second tap. The input clock keeps running unless paused.
 
 - A skipped writer gets no card, but may still vote if they are back in time. They are dealt into the next question and keep their points.
 - If the skipped writer is the odd cat, or fewer than three answers are left, the TV deals a new pair for the same activity. It never says why. Before phones have shown a question, it always deals again.

@@ -15,7 +15,10 @@ let waiting = false
 let settling: number | undefined, reply: number | undefined, asks: number | undefined
 
 function draw() {
-  bar.hidden = !menu
+  const more=get('moreTime')
+  more.hidden=!menu?.extend
+  more.disabled=waiting || Date.now()<ready
+  bar.hidden = !menu || !menu.early && document.querySelector('#round[data-input]')!==null
   if (!menu) return
   const off = waiting || Date.now() < ready
   const label = (button:HTMLButtonElement,text = '') => {
@@ -73,6 +76,7 @@ function press(button:HostButton) {
   reply = window.setTimeout(hostReply,4000)
   draw()
 }
+get('moreTime').onclick = () => press('extend')
 next.onclick = () => press('next')
 pause.onclick = () => press('pause')
 /** Leaving the round and leaving somebody out both take a second tap. */

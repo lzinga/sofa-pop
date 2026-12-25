@@ -8,6 +8,11 @@ export type RoundView = {
   prompt:string
   variant?:string
   sent:boolean
+  /** Whole seconds remaining according to the TV. */
+  seconds?:number
+  paused?:boolean
+  auto?:boolean
+  abstained?:boolean
   /** The TV has something to show, so there is nothing to do on the phone. */
   wait?:boolean
   /** The seats on the ballot. Players without an entry are not on it. */
@@ -30,12 +35,79 @@ export class RoundState {
   readonly rules:ReturnType<RoundDefinition['create']>
   /** Nobody waits for these seats in this round. They may still vote if they are back in time. */
   readonly excused=new Set<number>()
+  readonly timedOut=new Set<number>()
+  readonly abstained=new Set<number>()
+  private drafts=new Map<number,string>()
+  /** One shuffle per deal, shared by TV and ballots. Seat identity never changes. */
+  readonly order:number[]
+  private timer?:{end:number; duration:number; pausedAt?:number}
+  /** A monotonic deadline also handles slow frames and throttled TV tabs. */
+  clock=()=>performance.now()
+  get duration(){ return this.timer?.duration ?? 0 }
+  get seconds(){
+    const t=this.timer
+    if(!t || this.ready || this.held) return
+    return Math.max(0,Math.ceil((t.end-(t.pausedAt ?? this.clock()))/1000))
+  }
+  startTimer(){
+    if(this.timer || this.held || this.ready || this.phase==='result') return
+    if(this.phase==='write' && !this.game.timeout) return
+    const duration=this.phase==='write'?(this.rules.seconds ?? 30):25
+    this.timer={end:this.clock()+duration*1000,duration}
+  }
+  pauseTimer(paused:boolean){
+    const t=this.timer
+    if(!t || !this.seconds || paused===(t.pausedAt!==undefined)) return false
+    if(paused) t.pausedAt=this.clock()
+    else {
+      t.end+=this.clock()-t.pausedAt!
+      t.pausedAt=undefined
+    }
+    return true
+  }
+  extend(seconds=15){
+    if(!this.timer || !this.seconds || !Number.isSafeInteger(seconds) || seconds<1) return false
+    this.timer.end+=seconds*1000
+    this.timer.duration+=seconds
+    return true
+  }
+  /** Called by the TV. A missed vote must never become a vote for a random opponent. */
+  expire(){
+    if(this.seconds!==0) return false
+    this.timer=undefined
+    if(this.phase==='write'){
+      for(const {number:seat} of this.pending){
+        const prompt=this.rules.prompt(seat)
+        const draft=this.drafts.get(seat)
+        const answer=draft && this.game.valid(draft,prompt,this.rules.variant) ?
+          draft : this.game.timeout?.(prompt,this.rules.variant)
+        // Keep manual submission open if a game supplies a broken fallback.
+        if(typeof answer!=='string' || answer.length>65536 || !this.game.valid(answer,prompt,this.rules.variant)) continue
+        this.entries.set(seat,answer)
+        this.timedOut.add(seat)
+      }
+      this.drafts.clear()
+    }else{
+      for(const {number:seat} of this.pending){
+        this.abstained.add(seat)
+        this.excused.add(seat)
+      }
+    }
+    return true
+  }
   /**
    * players were dealt in and get a card. seated is everybody in the room, whether they play this round or not.
    * A new deal of the same round has a new id but keeps its turn.
    */
   constructor(readonly game:RoundDefinition, public players:Seat[],readonly id:number,readonly turn=id,readonly seated=players) {
     this.rules=game.create(players.map(p=>p.number),turn)
+    this.order=players.map(p=>p.number)
+    for(let i=this.order.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1))
+      const swap=this.order[i]
+      this.order[i]=this.order[j]
+      this.order[j]=swap
+    }
     for(const p of seated) if(!players.includes(p)) this.excused.add(p.number)
   }
   get progress(){ return this.phase==='write'?this.entries:this.votes }
@@ -71,17 +143,28 @@ export class RoundState {
     // Somebody who joined during the final scores was not in this round.
     const crew=this.phase==='write'?this.players:this.seated
     if(this.held || !crew.some(p=>p.number===seat)) return {id:this.id,variant:this.rules.variant,phase:this.phase,sent:false,prompt:'',wait:true}
-    return {id:this.id, variant:this.rules.variant, phase:this.phase, sent:this.progress.has(seat),
+    return {id:this.id, variant:this.rules.variant, phase:this.phase, sent:this.progress.has(seat) || this.abstained.has(seat),
+      seconds:this.seconds, paused:this.timer?.pausedAt!==undefined,
+      auto:this.phase==='write' && this.timedOut.has(seat),
+      abstained:this.phase==='vote' && this.abstained.has(seat),
       prompt:this.phase==='write'?this.rules.prompt(seat):this.rules.ballot ?? this.rules.question,
-      choices:this.phase==='vote'?this.players.map(p=>p.number):undefined,
+      choices:this.phase==='vote'?this.order.filter(n=>this.players.some(p=>p.number===n)):undefined,
       result:this.phase==='result'?this.result():undefined,score:this.score(seat)}
   }
   act(seat:number, action:unknown, value:unknown) {
     const crew=this.phase==='write'?this.players:this.seated
-    if (!crew.some(p=>p.number===seat) || action!==this.phase+':'+this.id)
+    const draft=this.phase==='write' && this.game.drafts && action==='draft:'+this.id
+    if (!crew.some(p=>p.number===seat) || !draft && action!==this.phase+':'+this.id)
       return 'That step has ended.'
     if (this.held) return 'Look at the TV!'
+    if (this.seconds===0 || this.abstained.size) return 'Time is up.'
     if (this.progress.has(seat)) return 'Already received.'
+    if (draft) {
+      // Even an incomplete sequence supersedes the previous draft.
+      if(typeof value!=='string' || !/^[0-9]{0,4}$/.test(value)) return 'Please check your choice.'
+      this.drafts.set(seat,value)
+      return
+    }
     if (this.phase==='write' && typeof value==='string' && value.length<=65536 &&
       this.game.valid(value,this.rules.prompt(seat),this.rules.variant)) this.entries.set(seat,value)
     else if (this.phase==='vote' && typeof value==='number' && value!==seat && this.entries.has(value))
@@ -90,6 +173,8 @@ export class RoundState {
   }
   advance() {
     if (!this.ready || this.phase==='result') return false
+    this.timer=undefined
+    this.drafts.clear()
     this.phase=this.phase==='write'?'vote':'result'
     return true
   }
@@ -105,7 +190,7 @@ export class RoundState {
     const high=Math.max(...this.players.map(p=>this.count(p.number)))
     // Somebody without a card can still spot the odd one out.
     const scoring=this.seated.filter(p=>this.players.includes(p) || this.votes.has(p.number))
-    return new Map(scoring.map(({number:n}):[number,number]=>[n,odd
+    return new Map(scoring.map(({number:n}):[number,number]=>[n,!this.votes.size?0:odd
       ? n===odd ? (this.caught?0:3) : (this.votes.get(n)===odd?2:0)
       : this.count(n)+Number(high>0 && this.count(n)===high)]))
   }
@@ -113,12 +198,12 @@ export class RoundState {
   name(n:number) {return '#'+n+' '+this.seated.find(p=>p.number===n)!.name}
   get caught() {
     const odd=this.rules.odd
-    if(!odd || this.phase!=='result')return undefined
+    if(!odd || this.phase!=='result' || !this.votes.size)return undefined
     return this.players.every(p=>p.number===odd || this.count(p.number)<this.count(odd))
   }
   /** The kind of ending the result line describes, for the announcer. */
   get ending():'caught'|'escaped'|'nobody-spotted'|'clean-sweep'|'tie'|'winner'|undefined {
-    if(this.phase!=='result') return
+    if(this.phase!=='result' || !this.votes.size) return
     const odd=this.rules.odd, counts=this.players.map(p=>this.count(p.number)), high=Math.max(...counts)
     const seat=odd ?? this.players[counts.indexOf(high)].number
     const votes=this.count(seat), others=this.votes.size-Number(this.votes.has(seat))
@@ -128,6 +213,7 @@ export class RoundState {
     return tied?this.players.length===2?undefined:'tie':sweep?'clean-sweep':'winner'
   }
   result() {
+    if(!this.votes.size) return 'No votes this round. No points awarded.'
     /** Everybody who could have voted for this card, and its owner. */
     const table=(seat:number)=>this.votes.size+Number(!this.votes.has(seat))
     if(this.rules.odd) {

@@ -18,9 +18,9 @@ Planned changes from the first family playtest are in [PLAYTEST.md](PLAYTEST.md)
 
 ## How a round runs
 
-Rules (once per lobby visit), brief, write, reveal, vote, result, and final scores after round four. `core/RoundScreen.ts` holds each step and its timing in `pace`. While a round is `held`, only the TV has something to show and phones say "Look at the TV!". The main button always acts at once and a countdown presses it by itself, except in the rules. Writing and voting never time out.
+Rules (once per lobby visit), brief, write, reveal, vote, result, and final scores after round four. `core/RoundScreen.ts` holds each step and its timing in `pace`. While a round is `held`, only the TV has something to show and phones say "Look at the TV!". The main button always acts at once and a countdown presses it by itself, except in the rules. RoundState owns deadlines, pauses, extensions and automatic entries. The host can add 15 seconds repeatedly. Phones open during subsequent briefs and the clock starts after the brief.
 
-- **Instructions belong on the TV.** Phones show only the question and the input, plus buttons, accessible labels, short errors and a short sent state. Put how-to text in `brief`, `recap`, `coach` and `voteCoach` of the round rules. `recap` replaces the first brief when the rules were just read, so it only says what the rules do not.
+- **Instructions belong on the TV.** Phones show the countdown, question and input, plus buttons, accessible labels, short errors and a short sent state. Put how-to text in `brief`, `recap`, `coach` and `voteCoach` of the round rules. `recap` replaces the first brief when the rules were just read, so it only says what the rules do not.
 - The longest-seated phone that is online is the host. `core/net/room.ts` hands the role over after ten seconds offline. `src/hostBar.ts` mirrors the TV's own buttons. Ending the room, choosing another game and freeing seats stay on the TV.
 - `core/Absence.ts` decides who is missing and when "Go without ..." appears. Nobody is skipped automatically. The TV waits only for phones it needs right now. A match may start while a phone in the lobby is offline, as long as enough others are online.
 - `core/Announcer.ts` picks spoken lines from `src/audio/announcer.json`. Only the TV loads them, and a missing clip is simply silent.
