@@ -1,3 +1,4 @@
+import { invite, type Invite } from '../core/net/invite'
 import { controller, playerName, validCode, type ConnectionState, type LobbyView, type Message } from '../core/net'
 import { portrait } from './portrait'
 import { connection as config } from './connection'
@@ -8,6 +9,22 @@ import { clearRound, roundError, showRound } from './phoneRound'
 const get = (id: string) => document.getElementById(id)!
 const name = get('name') as HTMLInputElement
 const entry = get('entry') as HTMLInputElement
+const hosted=config().mode==='pages'
+const length=hosted?16:6
+const ticketKey='sofa-pop:resume:'+location.pathname
+let active:Invite|undefined
+entry.maxLength=hosted?19:6
+function clearTicket(){
+  active=undefined
+  try {sessionStorage.removeItem(ticketKey)}catch{}
+}
+function readTicket(){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(ticketKey)||'null')
+    if(saved?.expires>Date.now())return saved.ticket as Invite
+  }catch{}
+  clearTicket()
+}
 let link: ReturnType<typeof controller> | undefined
 let snapshot: LobbyView | undefined
 let editing = false
@@ -56,12 +73,13 @@ function connection(state: ConnectionState | 'manual' | 'failed') {
   get('connect').hidden = state === 'ready'
   if (state === 'ready') return
   if (state === 'closed') {
+    if(hosted)clearTicket()
     reset()
     history.replaceState(null,'',location.pathname)
     get('code').textContent = ''
   }
   const [title,hint] = {
-    manual:['Join a game','Enter the six characters on the TV.'],
+    manual:['Join a game',hosted?'Scan the TV QR or enter the four groups of characters.':'Enter the six characters on the TV.'],
     connecting:['Joining…',''],
     reconnecting:['Reconnecting…','Looking for your seat on the TV.'],
     missing:['Can’t find the TV','Check your Wi-Fi or scan the new code.'],
@@ -102,8 +120,21 @@ function start() {
   link?.stop()
   reset()
   const code = location.hash.slice(1).toUpperCase()
+  if(hosted && location.hash)history.replaceState(null,'',location.pathname)
   entry.value = ''
   get('code').textContent = ''
+  if(hosted){
+    if(code){
+      clearTicket()
+      if(validCode(code,length))active=invite(code)
+    }
+    if(!active)return connection('manual')
+    try{
+      try {sessionStorage.setItem(ticketKey,JSON.stringify({ticket:active,expires:Date.now()+7200000}))}catch{}
+      link=controller(active,config(),receive,connection)
+    }catch{clearTicket();connection('failed')}
+    return
+  }
   if (!validCode(code)) return connection('manual')
   get('code').textContent = code
   try { link = controller(code,config(),receive,connection) }
@@ -279,14 +310,15 @@ function draw() {
 
 get('manual').onsubmit = e => {
   e.preventDefault()
-  const code = entry.value.trim().toUpperCase()
-  if (!validCode(code)) { get('hint').textContent = 'Check the six characters on the TV.'; return }
+  const code = entry.value.replace(/[\s-]/g,'').toUpperCase()
+  if (!validCode(code,length)) { get('hint').textContent = hosted?'Check the four groups on the TV.':'Check the six characters on the TV.'; return }
   // Back leaves the page instead of the room.
-  history.replaceState(null,'','#'+code)
+  if(hosted){clearTicket();active=invite(code)}
+  else history.replaceState(null,'','#'+code)
   start()
 }
 get('retry').onclick = again
-get('change').onclick = () => { location.hash = '' }
+get('change').onclick = () => { if(hosted){clearTicket();start()}else location.hash = '' }
 get('options').onsubmit = e => { e.preventDefault(); if (editing) submit('rename') }
 get('edit').onclick = () => {
   editing = true
@@ -313,4 +345,5 @@ addEventListener('hashchange',start)
 addEventListener('popstate',guard)
 addEventListener('pagehide',() => { link?.stop(); reset() })
 addEventListener('pageshow',e => { if (e.persisted) start() })
+if(hosted && !location.hash && performance.getEntriesByType('navigation').some(e=>(e as PerformanceNavigationTiming).type==='reload'))active=readTicket()
 start()

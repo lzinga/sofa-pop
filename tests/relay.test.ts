@@ -1,3 +1,4 @@
+import { invite } from '../core/net/invite'
 import assert from 'node:assert/strict'
 import { EventEmitter, once } from 'node:events'
 import type { AddressInfo } from 'node:net'
@@ -27,6 +28,7 @@ async function setup() {
   const phoneHost=new URL(origin).host, tvHost='localhost:'+port
   const made:WebSocket[]=[]
   const dial=(path:string,name:string,origin='http://'+name,localAddress?:string)=>{
+    path=path.replace(/room=([A-Z]{6})(?=&|$)/,(_,code)=>'room='+invite(code).route)
     const ws=new WebSocket('ws://127.0.0.1:'+port+path,{origin,headers:{host:name},localAddress} as ClientOptions)
     ws.on('error',()=>{})
     made.push(ws)
@@ -145,7 +147,7 @@ test('a phone keeps its seat on the relay through a dropped network and a restar
         const ready=await new Promise<boolean>(done=>{link.on('open',()=>done(true));link.on('close',()=>done(false))})
         if(ready) {
           link.on('data',v=>seen.push(v as Record<string,unknown>))
-          link.send({type:'hello',token,code:room.code})
+          link.send({type:'hello',token,code:invite(room.code).proof})
           await until('the lobby',()=>seen.length)
           return link
         }

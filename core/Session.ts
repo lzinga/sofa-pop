@@ -40,7 +40,7 @@ export class Session {
     private redraw: () => void,
     react: (seat: number, motion: string) => void
   ) {
-    this.room = new Room(settings, names, lobby.host({ react, refresh: () => this.publish() }))
+    this.room = new Room(settings, names, lobby.host({ react, refresh: () => this.publish() }),config.mode==='pages'?16:6)
   }
 
   /** Ask the local server for the phone address. It has none while the Wi-Fi is down. */

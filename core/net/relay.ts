@@ -1,10 +1,11 @@
+import { invite } from './invite'
 import { util } from 'peerjs'
 
 /**
  * Local mode only. A phone that cannot reach the TV directly talks to it through the server that both
  * have loaded the page from. Messages are packed like on a direct connection.
  */
-const address = (code: string,tv: boolean) => 'ws://'+location.host+'/relay?room='+code+(tv ? '&tv=1' : '')
+const address = (code: string,tv: boolean) => 'ws://'+location.host+'/relay?room='+invite(code).route+(tv ? '&tv=1' : '')
 type Handler = (value?: unknown) => void
 
 /** Looks like a PeerJS connection to both ends. */

@@ -1,3 +1,4 @@
+import { invite } from '../core/net/invite'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import test, { mock } from 'node:test'
@@ -33,7 +34,7 @@ function tv(){
   peer.up()
   return {room,peer,said,gate,
     phone(){const c=new Wire();peer.emit('connection',c);return c},
-    hello(c:Wire,token:string){c.open=true;c.emit('data',{type:'hello',token,code:room.code})},
+    hello(c:Wire,token:string){c.open=true;c.emit('data',{type:'hello',token,code:invite(room.code).proof})},
     done(){gate.close('replace');mock.timers.reset()}}
 }
 
@@ -75,4 +76,19 @@ test('signalling that comes back without a greeting is restarted and phones stay
   assert.equal(t.gate.resume(),true)
   assert.ok(peer.disconnected && !peer.destroyed && !c.closed)
   t.done()
+})
+
+test('a public signaling ID is not a join credential and snapshots omit the invite',()=>{
+  const t=tv()
+  try {
+    const ticket=invite(t.room.code)
+    const bad=t.phone()
+    bad.open=true
+    bad.emit('data',{type:'hello',token:randomKey(),code:ticket.route})
+    assert.ok(bad.closed && !bad.got.length)
+    const good=t.phone()
+    t.hello(good,randomKey())
+    assert.ok(good.got.length && !JSON.stringify(good.got).includes(t.room.code))
+    assert.ok(!JSON.stringify(good.got).includes(ticket.proof))
+  } finally { t.done() }
 })

@@ -102,6 +102,18 @@ The build packs the menu and cast sheets and checks the title and lobby file lis
 
 The shared lobby assumes a character picker, a ten-seat maximum and game-specific reaction buttons. Other gameplay can use `PartyScene` and `Session` directly. The catalog, TV and sound studio have separate entry points so phones only load their controller and art.
 
+## GitHub Pages and room privacy
+
+Open [the TV](https://lzinga.github.io/sofa-pop/) and have each player scan the QR. For manual entry, use [the phone page](https://lzinga.github.io/sofa-pop/phone.html) and type all four groups. Only share the TV screen with intended players. Lock the room after everyone joins. Anyone who sees the QR or code can try to join. End the game to retire the invite.
+
+Hosted codes use 16 random characters. The QR carries the code in a URL fragment, which the hosted phone clears on startup. Manual entry stays out of the URL. The app sends a separate derived routing ID to PeerJS and checks a distinct credential over the game channel. There is no app analytics or error reporting. GitHub and network providers can still observe ordinary connection metadata. Browser or QR scanner history and screenshots are outside the app's control.
+
+A hosted phone keeps a derived credential and seat token in tab session storage for reloads. Resume checks a two-hour expiry and the phone clears the current credential on a received room closure. Use the same tab. Treat browser storage as private. Other projects on the same Pages origin can share storage. Use a dedicated origin if hosting alongside untrusted apps. A display name may be remembered locally.
+
+Local rooms use shorter six-character codes on a trusted network. Local HTTP and the fallback WebSocket relay do not provide HTTPS transport security. Practice stays on one computer.
+
+The Pages workflow runs on main, tests the rules, builds the project and deploys only the generated dist directory. The build job has read-only repository access. The deploy job receives Pages and identity permissions. Keep Pages configured for GitHub Actions and HTTPS.
+
 ## Room lifecycle
 
 The pack supplies a shared PeerJS namespace through `src/connection.ts`. Keep it identical on the TV and phone. The local server uses HTTP on localhost or a .local hostname. Hosted HTTPS builds keep the current site path, including a GitHub Pages project prefix. Local discovery requires a usable hostname. The TV never falls back to displaying a numeric address.

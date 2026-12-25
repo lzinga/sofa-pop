@@ -62,8 +62,8 @@ export const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export function randomKey(size = 32) {
   return Array.from(crypto.getRandomValues(new Uint8Array(size)), (x) => alphabet[x % alphabet.length]).join('')
 }
-export function validCode(code: string) {
-  return code.length === 6 && [...code].every((c) => alphabet.includes(c))
+export function validCode(code: string, size=6) {
+  return code.length === size && [...code].every((c) => alphabet.includes(c))
 }
 export class Room {
   private owners: Owner[] = []
@@ -77,16 +77,17 @@ export class Room {
   private screen = ''
   private screens = 0
   private since = -Infinity
-  private roomCode = randomKey(6)
+  private roomCode: string
   get code() { return this.roomCode }
   newCode() {
-    if (!this.ended && !this.seats.some(seat => !seat.local)) this.roomCode = randomKey(6)
+    if (!this.ended && !this.seats.some(seat => !seat.local)) this.roomCode = randomKey(this.roomCode.length)
   }
   constructor(
     readonly settings: Settings,
     private names: string[],
     private hooks: RoomHooks = {},
-  ) {}
+    codeLength = 6,
+  ) { this.roomCode=randomKey(codeLength) }
   get seats() {
     return this.owners.map((o) => o.seat).sort((a, b) => a.number - b.number)
   }

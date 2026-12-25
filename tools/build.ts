@@ -97,6 +97,7 @@ export function build(dest: string, live=false) {
     copy(dir, 'files/' + face + '-latin-' + weight + '-normal.woff2', 'fonts/' + name + '.woff2')
     copy(dir, 'LICENSE', 'fonts/' + name + '-license.txt')
   }
+  copy(root,'node_modules/@noble/hashes/LICENSE','hashes-license.txt')
   copy(root, 'node_modules/phaser/LICENSE.md', 'phaser-license.md')
   for (const page of ['tv','phone','studio','grid','practice']) {
     const entry = page === 'tv' ? path.join(root, 'src/main.ts') : path.join(root,'src',page+'.ts')
@@ -117,7 +118,9 @@ export function build(dest: string, live=false) {
     emit(bundle,bytes)
     const html = page==='tv'?'index.html':page+'.html'
     const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16)
-    emit(html,Buffer.from(fs.readFileSync(path.join(root,html),'utf8').replace(bundle,bundle+'?v='+hash)))
+    const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    const privacy='<meta name="referrer" content="no-referrer">'+(live?'':'<meta http-equiv="Content-Security-Policy" content="'+policy+'">')
+    emit(html,Buffer.from(fs.readFileSync(path.join(root,html),'utf8').replace('<head>','<head>'+privacy).replace(bundle,bundle+'?v='+hash)))
   }
 }
 
