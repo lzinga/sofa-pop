@@ -45,7 +45,7 @@ export function encode(canvas:HTMLCanvasElement) {
   throw Error('Could not shrink the picture')
 }
 
-/** Decode a picture. The browser turns phone photos the right way up. */
+/** Load a picture. The browser turns phone photos the right way up. */
 export async function open(url:string) {
   const image = new Image()
   await new Promise((done,failed) => {
@@ -53,15 +53,17 @@ export async function open(url:string) {
     image.onerror = () => failed(Error('Not a picture'))
     image.src = url
   })
-  // Some phones refuse this for huge photos, yet can still draw them.
-  await image.decode?.().catch(() => {})
   if (!image.naturalWidth) throw Error('Empty picture')
   return image
 }
 
-/** The middle square of a photo. A tall one keeps a little more of the top, where faces are. */
+/**
+ * The middle square of a photo. A tall one keeps a little more of the top, where faces are.
+ * Drawing decodes it. Calling image.decode() first, or createImageBitmap even with resize options, needs more
+ * memory: a 50 megapixel photo peaked at about 225 and 250 MB in desktop Chromium instead of 150.
+ */
 export async function openPhoto(file:File) {
-  if (file.size > 60*1024*1024 || file.type === 'image/svg+xml') throw Error('Unsupported file')
+  if (file.size > 160*1024*1024 || file.type === 'image/svg+xml') throw Error('Unsupported file')
   const url = URL.createObjectURL(file)
   try {
     const image = await open(url), canvas = sheet(), c = canvas.getContext('2d')!
@@ -70,6 +72,7 @@ export async function openPhoto(file:File) {
     c.fillRect(0,0,side,side)
     c.imageSmoothingQuality = 'high'
     c.drawImage(image,(w-size)/2,(h-size)*.42,size,size,0,0,side,side)
+    image.removeAttribute('src')
     return canvas
   } finally {
     URL.revokeObjectURL(url)

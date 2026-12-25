@@ -66,11 +66,15 @@ async function run() {
     console.log('The code appeared after the Wi-Fi came up.')
     const join=async (i:number,name:string)=>{
       const p=await open(360,680,true)
-      // Lets the test cut the direct connection to the TV.
+      // Lets the test cut the direct connection to the TV, and the way through the server.
       await p.addInitScript(()=>{
         const lines:RTCPeerConnection[]=[], Real=RTCPeerConnection
         Object.assign(window,{lines})
         window.RTCPeerConnection=class extends Real { constructor(...a:ConstructorParameters<typeof Real>){super(...a);lines.push(this)} }
+        const Socket=WebSocket
+        window.WebSocket=class extends Socket {
+          constructor(url:string|URL,protocols?:string|string[]){super('cut' in window && String(url).includes('/relay')?String(url).replace('/relay','/cut'):url,protocols)}
+        }
       })
       await p.goto(link)
       await p.fill('#name',name)
@@ -116,11 +120,13 @@ async function run() {
     console.log('A swipe back keeps the draft.')
 
     await sam.route('**/signal/**',route=>route.abort())
+    await sam.evaluate(()=>{Object.assign(window,{cut:true})})
     await sam.evaluate(()=>(window as unknown as {lines:RTCPeerConnection[]}).lines.forEach(l=>l.close()))
     await sam.getByText('Can’t find the TV').waitFor({timeout:40000})
     await sam.locator('#retry').tap()
     await sam.getByText('Can’t find the TV').waitFor()
     await sam.unroute('**/signal/**')
+    await sam.evaluate(()=>{delete (window as unknown as {cut?:boolean}).cut})
     await sam.locator('#retry').tap()
     await kept('Try again keeps the draft')
     console.log('Try again keeps the draft.')
@@ -130,11 +136,29 @@ async function run() {
     await kid.getByText('Take selfie').tap()
     await chooser
     assert.equal(await kid.getByText('Photo lost').count(),0)
+    const question=await kid.locator('.headline').textContent()
+    // A browser that Android closed may come back without the tab's own storage.
+    await kid.evaluate(()=>addEventListener('pagehide',()=>sessionStorage.clear()))
     await kid.reload()
-    await kid.getByText('Photo lost. Try Gallery.').waitFor()
+    const lost=kid.getByText('Photo lost. Use your camera app, then Gallery.')
+    await lost.waitFor()
+    assert.ok((await lost.boundingBox())!.y<400,'The message is on the first screen')
+    assert.equal(await kid.locator('.headline').textContent(),question)
+    assert.deepEqual(await kid.locator('.sources button').allTextContents(),['Gallery','Take selfie'])
+    await snap(kid,'photo-lost')
     await kid.reload()
     await kid.locator('[data-mask]').first().waitFor()
     assert.equal(await kid.getByText('Photo lost').count(),0,'It is only said once')
+    assert.equal(await kid.locator('.sources button').first().textContent(),'Gallery','Gallery stays first')
+    // Opening the photo needs memory as well, so the page may also be thrown away after the camera closed.
+    await kid.route('**/held',()=>{})
+    await kid.evaluate(()=>{URL.createObjectURL=()=>'/held'})
+    const again=kid.waitForEvent('filechooser')
+    await kid.getByText('Take selfie').tap()
+    await (await again).setFiles({name:'selfie.png',mimeType:'image/png',buffer:Buffer.from('held')})
+    await kid.getByText('Developing your photo').waitFor()
+    await kid.reload()
+    await lost.waitFor()
     console.log('A lost photo is explained.')
 
     await boss.locator('[data-mask]').first().tap()

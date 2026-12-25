@@ -25,7 +25,8 @@ class Signal extends EventEmitter {
 }
 function tv(){
   mock.timers.enable({apis:['setInterval','setTimeout','Date'],now:1e6})
-  Object.assign(globalThis,{window:{removeEventListener(){}}})
+  // The way through the server stays shut here. relay.test.ts covers it.
+  Object.assign(globalThis,{window:{removeEventListener(){}},location:{host:'localhost'},WebSocket:class { close(){} }})
   const room=new Room({id:'demo',maxPlayers:4},['One','Two','Three','Four'])
   const peer=new Signal(), said:string[]=[]
   const gate=host(room,{mode:'local'},()=>{},s=>said.push(s),peer as unknown as Peer)

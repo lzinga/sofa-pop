@@ -87,7 +87,7 @@ Use **Settings** to set TV volume, mute and motion preferences. **Sound studio**
 | `src/` | Pack menus and soundtrack, catalog, TV boot, phone shell and sound studio |
 | `games/copycats/` | Copycats roster, host and phone rules, title and lobby scenes, poses, art, music and sounds |
 | `games/front-page-faces/`, `games/noise-complaint/` | Rules, phone input, cover art, character rosters, music and sounds |
-| `tools/` | Sprite packing, web build and optional LAN signaling and discovery |
+| `tools/` | Sprite packing, web build and optional LAN signaling, relay and discovery |
 | `dist/` | Generated static website. Edit source files and rebuild instead of changing this directory. |
 
 ## Update a game
@@ -105,6 +105,8 @@ The shared lobby assumes a character picker, a ten-seat maximum and game-specifi
 ## Room lifecycle
 
 The pack supplies a shared PeerJS namespace through `src/connection.ts`. Keep it identical on the TV and phone. The local server uses HTTP on localhost or a .local hostname. Hosted HTTPS builds keep the current site path, including a GitHub Pages project prefix. Local discovery requires a usable hostname. The TV never falls back to displaying a numeric address.
+
+With the local server, a phone whose direct connection has not opened after four seconds talks to the TV through the server instead. `tools/relay.ts` passes the packed messages on and `core/net/relay.ts` makes both ends look like PeerJS connections, so `host()` treats all phones alike. Only `localhost` on the computer that runs the server can register as the TV of a room. Hosted and practice mode have no relay.
 
 Create one `Session` for each game and keep the TV tab open. The TV owns the room in memory. Use `suspend()` and then `connect()` to replace the connection while preserving seats and the room lock. Use `close()` when leaving the game. Reloading the TV loses the room. Reloading or reopening a phone page can restore its seat while that room is active. If two tabs share a seat, the newer one keeps it.
 
@@ -145,6 +147,7 @@ For a recording, put a WAV, MP3, OGG or M4A in `games/<id>/audio/ui/` and use `{
 - `npm run test:browser` runs the local server and Playwright test. Install a browser with `npx playwright install chromium` or set `SOFA_CHROMIUM` to an existing Chromium executable. The test maps the .local hostname in Chromium, compares the actual TV QR pattern with the phone link and exercises ten real PeerJS connections. It also checks failed cover recovery, title artwork, manual code entry, long names, room capacity, locked-room reconnection and fresh rooms. Set `SOFA_PREVIEW` to save screenshots.
 - `npm run test:hosted` rebuilds the release and serves it in Chromium at a simulated HTTPS project path. It checks the TV, shelf, title, phone entry and studio recording without publishing or connecting to PeerJS cloud.
 - `npm run test:buttons` checks touch, keyboard, release cancellation, distinct menu chimes, mute and reduced motion using the same browser setup.
+- `npm run test:relay` plays a round with phones that cannot open a direct connection, and restarts the server.
 - `npm run test:rules` runs every unit test, including rules, scoring, missing players and the announcer.
 - `npm run test:core` exercises networking, privacy and ten-seat voting without a browser.
 - `npm run test:family` runs one TV and four independent phone contexts across all three games. It plays a full four-round Copycats match from the host's phone, and tests contested seats, private prompts, reloads, a Noise Complaint round on the clock, the announcer, results and fresh codes.

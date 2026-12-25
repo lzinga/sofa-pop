@@ -114,15 +114,18 @@ const printed = new Map<string,string>()
 const album = new Map<number,string>()
 let albumRoom = ''
 
-// Some phones throw the page away while the camera is open. This note outlives the page, the photo does not.
-const cameraNote = 'sofapop-camera'
+// Android may close the whole browser while the camera is open, and the new page starts from nothing.
+// This note says which question was open, then 'lost'. It never holds the photo. It is in localStorage,
+// like the seat, because a restarted browser does not have to bring sessionStorage back.
 let shooting = false
-function camera(open:boolean) {
-  shooting = open
-  try { if (open) sessionStorage.setItem(cameraNote,'1'); else sessionStorage.removeItem(cameraNote) } catch {}
-}
-function photoLost() {
-  try { return !shooting && !!sessionStorage.getItem(cameraNote) } catch { return false }
+function note(value?:string) {
+  try {
+    // Practice shows several phones in one browser. Each has its own note.
+    const cameraNote = 'sofapop-camera'+(new URLSearchParams(location.search).get('practice') ?? '')
+    if (value === undefined) return localStorage.getItem(cameraNote) ?? ''
+    if (value) localStorage.setItem(cameraNote,value); else localStorage.removeItem(cameraNote)
+  } catch {}
+  return ''
 }
 
 export const round:RoundDefinition = {
@@ -148,7 +151,7 @@ export const round:RoundDefinition = {
         ['📰 Stop the presses! We need another face.','👑 Stickers can be dragged, turned and stretched.']
       ][step%2],
       recap: ['💛 Only use pictures of people who are happy to be on TV.'],
-      coach: 'Rub to smudge • Hold to grow, shrink or swirl • Only people who are happy to be on TV',
+      coach: 'Rub to smudge • Hold to grow, shrink or swirl • Only people who are happy to be on TV • Camera trouble? Use your camera app, then Gallery',
       voteCoach: 'Pick your favourite. Not your own, nice try!',
       suspense: 'And the front page goes to…',
       nudge: names => 'Holding the presses for '+names+'. Take your time, superstar.',
@@ -207,6 +210,15 @@ export const round:RoundDefinition = {
     const editor = createEditor()
     // from is the round of the earlier face in the editor, or 0 for a fresh start.
     let generation = 0, from = 0
+    // A phone that lost a photo to its camera gets Gallery first from then on, until a selfie works.
+    const question = location.hash+'/'+variant, left = shooting ? '' : note()
+    let weak = !!left
+    if (weak) note('lost')
+    function camera(open:boolean) {
+      if (!open && !shooting) return
+      shooting = open
+      note(open ? question : weak ? 'lost' : '')
+    }
 
     // Pictures to start from
     function show(editing:boolean) {
@@ -218,6 +230,8 @@ export const round:RoundDefinition = {
         back.querySelector('canvas')?.remove()
         back.prepend(editor.canvas())
       }
+      // Next to the buttons it is about, and never above the picture, which would move under the finger.
+      if (editing) root.append(status); else title.after(status)
       scrollTo(0,0)
     }
     function edit(source:CanvasImageSource,earlier = 0) {
@@ -230,34 +244,45 @@ export const round:RoundDefinition = {
       refresh()
     }
     /** Only the latest choice may open the editor. Slow photos must not replace a newer pick. */
-    async function develop(load:Promise<CanvasImageSource>,earlier = 0) {
+    async function develop(load:Promise<CanvasImageSource>,earlier = 0,heic = false) {
       const request = ++generation
       status.textContent = 'Developing your photo…'
       try {
         const source = await load
         if (request === generation) edit(source,earlier)
+        return true
       } catch {
-        if (request === generation) status.textContent = 'That picture won’t open. Try another one.'
+        if (request === generation) status.textContent = heic ? 'This photo type won’t open. Try a screenshot of it.' :
+          'That picture won’t open. Try another one.'
       }
     }
     const back = button('Keep this one','keep')
     back.onclick = () => { generation++; status.textContent = ''; show(true) }
     const sources = make('div','sources')
-    for (const takesSelfie of [true,false]) {
+    for (const takesSelfie of weak ? [false,true] : [true,false]) {
       const file = document.createElement('input')
       file.type = 'file'
       file.accept = 'image/*'
       file.hidden = true
       if (takesSelfie) file.setAttribute('capture','user')
       const pick = button(takesSelfie ? 'Take selfie' : 'Gallery')
-      pick.onclick = () => { camera(takesSelfie); file.click() }
+      if (weak && takesSelfie) pick.dataset.second = ''
+      pick.onclick = () => {
+        camera(takesSelfie)
+        if (takesSelfie) editor.rest()
+        file.click()
+      }
       file.addEventListener('cancel',() => camera(false))
       file.onchange = () => {
-        camera(false)
         const photo = file.files?.[0]
-        if (!photo) return
+        if (!photo) return camera(false)
         // Read it first. Clearing the field lets the same photo be chosen again.
-        void develop(openPhoto(photo))
+        // Opening a selfie takes memory too, so the note stays until that is over.
+        void develop(openPhoto(photo),0,/hei[cf]/i.test(photo.type+photo.name)).then(opened => {
+          camera(false)
+          // The camera works on this phone after all.
+          if (opened && takesSelfie && weak) { weak = false; note('') }
+        })
         file.value = ''
       }
       sources.append(file,pick)
@@ -338,10 +363,9 @@ export const round:RoundDefinition = {
     finish.append(swap,restart,print)
     editor.root.querySelector('.easel')!.append(quote,finish)
     studio.append(editor.root)
+    root.append(title,picker,studio)
     show(false)
-    if (photoLost()) status.textContent = 'Photo lost. Try Gallery.'
-    camera(false)
-    root.append(title,picker,studio,status)
+    if (left === question) status.textContent = 'Photo lost. Use your camera app, then Gallery.'
     return () => { generation++; editor.stop(); delete root.dataset.step }
   },
 }
