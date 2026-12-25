@@ -8,7 +8,7 @@ This repository is a standalone Phaser and TypeScript party game. The TV owns ea
 2. Open [practice](http://localhost:3218/practice.html) for one TV and four virtual controllers. Choose **Host a party → game → Play** and select a separate character per panel. Practice uses browser message channels. The first phone to join is the host and has the round buttons. All prompts are visible to the person at the monitor.
 3. For actual networking, open [the TV page](http://localhost:3218) and scan the QR using phones on the same Wi-Fi. On a single computer, use separate [phone tabs](http://localhost:3218/phone.html) and the TV room code. End the game before switching titles. Each title gets a new room.
 
-Read the game guide before editing its rules.
+Planned changes from the first family playtest are in [PLAYTEST.md](PLAYTEST.md). Read the game guide before editing its rules.
 
 | Guide | What to exercise |
 | --- | --- |
