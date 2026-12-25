@@ -244,12 +244,13 @@ export const round:RoundDefinition = {
       if (editing) root.append(status); else title.after(status)
       scrollTo(0,0)
     }
-    function edit(source:CanvasImageSource,earlier = 0) {
+    function edit(source:CanvasImageSource,earlier = 0,isPhoto=false) {
       generation++
       camera(false)
       from = earlier
       status.textContent = ''
-      editor.load(source)
+      editor.load(source,isPhoto)
+      crop.hidden=!isPhoto
       show(true)
       refresh()
     }
@@ -259,7 +260,7 @@ export const round:RoundDefinition = {
       status.textContent = 'Developing your photo…'
       try {
         const source = await load
-        if (request === generation) edit(source,earlier)
+        if (request === generation) edit(source,earlier,earlier===0)
         return true
       } catch {
         if (request === generation) status.textContent = heic ? 'This photo type won’t open. Try a screenshot of it.' :
@@ -290,7 +291,7 @@ export const round:RoundDefinition = {
             stopCamera=undefined
             picker.hidden=false
             camera(false)
-            if(canvas){ weak=false; note(''); edit(canvas) }
+            if(canvas){ weak=false; note(''); edit(canvas,0,true) }
             else if(error)status.textContent='Camera unavailable. Use your camera app, then Gallery.'
           })
           return
@@ -385,7 +386,9 @@ export const round:RoundDefinition = {
     restart.setAttribute('aria-label','Start over')
     restart.dataset.restart = ''
     restart.onclick = () => editor.restart()
-    finish.append(swap,restart,print)
+    const crop=button('Crop','reframe')
+    crop.onclick=editor.reframe
+    finish.append(swap,restart,crop,print)
     editor.root.querySelector('.easel')!.append(quote,finish)
     studio.append(editor.root)
     root.append(title,picker,studio)

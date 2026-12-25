@@ -1,3 +1,4 @@
+import { framing, type Crop } from './crop'
 import { blankField, copyField, dab, distort, drag, join, render, side, whole,
   type Box, type Brush, type Effect, type Field, type Pixels } from './warp'
 import { stamps, stick, type Stamp, type Sticker } from './stickers'
@@ -8,6 +9,7 @@ interface State {
   from:Pixels        // what the current run of warps started with
   field?:Field       // and how far it has been warped
   pixels:Pixels      // the result
+  ink?:Pixels
   stickers:Sticker[] // still loose on top
 }
 type Tool = Brush|'draw'|'sticker'|'magic'
@@ -51,7 +53,7 @@ export function createEditor() {
   const screen = view.getContext('2d')!, page = paper.getContext('2d',{willReadFrequently:true})!
   screen.lineJoin = screen.lineCap = page.lineJoin = page.lineCap = 'round'
 
-  let now:State|undefined, first:State|undefined, history:State[] = []
+  let now:State|undefined, first:State|undefined, history:{state:State;position?:Crop;first?:State}[] = []
   let tool:Tool = 'smudge', wide = true, color = inks[2][0], stamp:Stamp = stamps[0]
   let chosen = -1 // the loose sticker with handles
   let ticket = 0
@@ -115,13 +117,56 @@ export function createEditor() {
     paint()
   }
 
+  const cropPanel=el('div','cropPanel',panel)
+  cropPanel.hidden=true
+  let photo:HTMLCanvasElement|undefined,position:Crop|undefined
+  // Real photos keep ink and stickers in screen coordinates. Only the photo underneath moves.
+  let ink:CanvasRenderingContext2D|undefined
+  function decorations(c:CanvasRenderingContext2D){
+    if(ink)c.drawImage(ink.canvas,0,0)
+    for(const s of now?.stickers ?? [])stick(c,s)
+  }
+  function restore(){
+    if(!now)return
+    page.putImageData(image(now.pixels),0,0)
+    if(now.ink)ink!.putImageData(image(now.ink),0,0)
+    else ink?.clearRect(0,0,side,side)
+    chosen=-1
+    paint()
+  }
+  const crop=framing(view,cropPanel,()=>{
+    if(now?.field){
+      const base=screen.getImageData(0,0,side,side).data as Pixels
+      const warped=screen.createImageData(side,side)
+      render(base,warped.data as Pixels,now.field,whole)
+      screen.putImageData(warped,0,0)
+    }
+    decorations(screen)
+  },()=>{
+    if(position)save()
+    position=crop.close()
+    page.drawImage(view,0,0)
+    const pixels=page.getImageData(0,0,side,side).data as Pixels
+    first={from:pixels,pixels,stickers:[]}
+    now={...now!,from:pixels,pixels:now?.field ? pixels.slice() : pixels}
+    show(whole)
+    bar.hidden=options.hidden=false
+    pick('smudge')
+  })
+  function reframe(){
+    if(!photo)return
+    lift()
+    bar.hidden=options.hidden=true
+    crop.start(photo,position)
+  }
+
   const image = (pixels:Pixels) => new ImageData(pixels,side,side)
   function save() {
     if (!now) return
-    history.push(now)
-    if (history.length > undoSteps) history.shift()
+    history.push({state:now,first,position})
+    if (history.length > (photo ? 5 : undoSteps)) history.shift()
     // Offsets are large. Older steps keep only their picture, which restores just as exactly.
-    const old = history.at(-5)
+    const old = !photo ? history.at(-5)?.state : undefined
     if (old?.field) { old.from = old.pixels; old.field = undefined }
     buttons.get('undo')!.disabled = false
   }
@@ -129,11 +174,11 @@ export function createEditor() {
     lift()
     const before = history.pop()
     if (!before) return
-    now = before
-    chosen = -1
+    now=before.state
+    first=before.first
+    position=before.position
     buttons.get('undo')!.disabled = !history.length
-    page.putImageData(image(now.pixels),0,0)
-    paint()
+    restore()
   }
   /** Press the loose stickers into the picture, so they stretch and smudge with everything else. */
   function flat(state:State):Pixels {
@@ -142,12 +187,14 @@ export function createEditor() {
     return page.getImageData(0,0,side,side).data as Pixels
   }
   function warpable(state:State):State {
+    if(photo)return {...state,field:state.field ? copyField(state.field) : blankField(),pixels:state.pixels.slice()}
     if (state.field && !state.stickers.length)
       return {...state,field:copyField(state.field),pixels:state.pixels.slice()}
     const from = flat(state)
     return {from,field:blankField(),pixels:from.slice(),stickers:[]}
   }
   function drawable(state:State):State {
+    if(photo)return {...state}
     const pixels = flat(state)
     return {from:pixels,pixels,stickers:[]}
   }
@@ -162,7 +209,7 @@ export function createEditor() {
   function paint(cursor?:Point) {
     screen.drawImage(paper,0,0)
     if (!now) return
-    for (const s of now.stickers) stick(screen,s)
+    decorations(screen)
     const s = now.stickers[chosen]
     if (tool === 'sticker' && s) {
       const [turn,bin] = handles(s)
@@ -231,7 +278,10 @@ export function createEditor() {
     if (!now) return
     change(loose)
     // Plenty for one face. The oldest ones become part of the picture.
-    if (now.stickers.length >= 24) now = {...drawable(now),stickers:[]}
+    if (now.stickers.length >= 24) {
+      if(photo)now.stickers.shift()
+      else now = {...drawable(now),stickers:[]}
+    }
     now.stickers.push({stamp,x,y,scale:1,angle:0})
     chosen = now.stickers.length-1
   }
@@ -279,12 +329,17 @@ export function createEditor() {
     page.putImageData(image(now.pixels),0,0,box.left,box.top,box.right-box.left,box.bottom-box.top)
   }
   function line(a:Point,b:Point) {
-    page.lineWidth = pen[wide ? 'big' : 'small']
-    page.strokeStyle = color
-    page.beginPath()
-    page.moveTo(a.x,a.y)
-    page.lineTo(b.x,b.y+.01)
-    page.stroke()
+    if(photo && !ink){
+      ink=sheet().getContext('2d')!
+      ink.lineJoin=ink.lineCap='round'
+    }
+    const target=ink ?? page
+    target.lineWidth = pen[wide ? 'big' : 'small']
+    target.strokeStyle = color
+    target.beginPath()
+    target.moveTo(a.x,a.y)
+    target.lineTo(b.x,b.y+.01)
+    target.stroke()
   }
   function step(time:number) {
     if (!touch || !now) return
@@ -319,8 +374,10 @@ export function createEditor() {
     if (!touch) return
     cancelAnimationFrame(ticket)
     step(touch.time)
-    if (tool === 'draw' && now && touch.saved)
-      now.from = now.pixels = page.getImageData(0,0,side,side).data as Pixels
+    if (tool === 'draw' && now && touch.saved){
+      if(ink)now.ink=ink.getImageData(0,0,side,side).data as Pixels
+      else now.from = now.pixels = page.getImageData(0,0,side,side).data as Pixels
+    }
     touch = undefined
     paint()
   }
@@ -345,8 +402,9 @@ export function createEditor() {
     if (!now || touch || e.button) return
     e.preventDefault()
     if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
-    if (tool === 'magic') return
+    if (!crop.active && tool === 'magic') return
     try { view.setPointerCapture(e.pointerId) } catch { /* The finger has already gone. */ }
+    if(crop.active)return crop.down(e.pointerId,where(e))
     const at = where(e), kind = brush()
     touch = {id:e.pointerId,at,queue:[],saved:false,time:performance.now()}
     if (tool === 'draw') { change(drawable); line(at,at) }
@@ -359,8 +417,8 @@ export function createEditor() {
     paint(at)
     ticket = requestAnimationFrame(tick)
   }
-  view.onpointermove = e => { if (e.pointerId === touch?.id) touch.queue.push(where(e)) }
-  view.onpointerup = view.onpointercancel = view.onlostpointercapture = e => { if (e.pointerId === touch?.id) lift() }
+  view.onpointermove = e => { if(crop.active)return crop.move(e.pointerId,where(e)); if (e.pointerId === touch?.id) touch.queue.push(where(e)) }
+  view.onpointerup = view.onpointercancel = view.onlostpointercapture = e => { crop.up(e.pointerId); if (e.pointerId === touch?.id) lift() }
   view.oncontextmenu = e => e.preventDefault()
   // iPhones need this as well as touch-action, or the page scrolls, zooms or refreshes under the finger.
   for (const name of ['touchstart','touchmove','touchend'])
@@ -370,7 +428,13 @@ export function createEditor() {
   return {
     root,
     /** Start with a new picture. This forgets the undo list. */
-    load(source:CanvasImageSource) {
+    reframe,
+    load(source:CanvasImageSource,isPhoto=false) {
+      crop.close()
+      position=undefined
+      ink=undefined
+      photo=isPhoto && source instanceof HTMLCanvasElement ? source : undefined
+      bar.hidden=options.hidden=false
       touch = undefined
       cancelAnimationFrame(ticket)
       page.drawImage(source,0,0,side,side)
@@ -382,38 +446,41 @@ export function createEditor() {
       wide = true
       buttons.get('undo')!.disabled = true
       menu()
-      paint()
+      if(photo)reframe()
+      else paint()
     },
     /** Back to the untouched picture. Undo brings the edits back. */
     restart() {
       if (!now || !first || !history.length && now === first) return
       lift()
-      if (now.pixels === first.pixels && !now.stickers.length) return
+      if (now.pixels === first.pixels && !now.stickers.length && !now.ink) return
       save()
       now = {from:first.pixels,pixels:first.pixels,stickers:[]}
-      chosen = -1
-      page.putImageData(image(now.pixels),0,0)
-      paint()
+      restore()
     },
     /** Give memory back before the camera opens. The picture stays, the undo list does not. */
     rest() {
       lift()
       history = []
       buttons.get('undo')!.disabled = true
-      if (now) now = {from:now.pixels,pixels:now.pixels,stickers:now.stickers}
+      if (now && !photo) now = {from:now.pixels,pixels:now.pixels,stickers:now.stickers}
     },
     /** The picture as the player sees it, without handles. */
     canvas() {
       lift()
       const out = sheet(), c = out.getContext('2d')!
+      if(crop.active){c.drawImage(view,0,0);return out}
       c.drawImage(paper,0,0)
       c.lineJoin = c.lineCap = 'round'
-      for (const s of now?.stickers ?? []) stick(c,s)
+      decorations(c)
       return out
     },
     picture() { return encode(this.canvas()) },
     get ready() { return !!now },
     stop() {
+      photo=undefined
+      ink=undefined
+      crop.close()
       cancelAnimationFrame(ticket)
       touch = now = first = undefined
       history = []

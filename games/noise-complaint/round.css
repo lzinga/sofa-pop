@@ -46,7 +46,7 @@
 #partyRound:where([data-game=noise-complaint]) .stage header{display:flex;align-items:center;justify-content:center;gap:1.2vw;font:4.4vh/1.1 Lilita}
 #partyRound:where([data-game=noise-complaint]) .stage header b{font-weight:400;color:var(--accent)}
 #partyRound:where([data-game=noise-complaint]) .stage .portrait{width:15vh}
-#partyRound:where([data-game=noise-complaint]) .line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6vw}
+#partyRound:where([data-game=noise-complaint]) .line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6vw}
 #partyRound:where([data-game=noise-complaint]) .line>span{display:grid;align-content:center;justify-items:center;gap:1.4vh;height:37vh;padding:1.2vh .8vw;color:#31162f;background:#fff0d3;border:.7vh solid #fff0;border-radius:3vh;box-shadow:0 .65vh #170e20;font:4.6vh/1.05 Lilita}
 #partyRound:where([data-game=noise-complaint]) .line i{font-style:normal;font-size:15vh;line-height:1.1}
 #partyRound:where([data-game=noise-complaint]) .line>.on{background:var(--accent);border-color:#fff}

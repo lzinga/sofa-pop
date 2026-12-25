@@ -38,7 +38,7 @@ Watch the paw ring empty in Copycats, read the print deadline in Front Page Face
 
 The TV starts the clock after the instructions. Copycats allows 30 seconds for text, 60 for sketches, 20 for snacks and 15 for the meter. Front Page Faces gives 90 seconds. Noise Complaint gives 45. The TV and host phone can add 15 seconds repeatedly. During the last ten seconds the clocks turn red and the TV ticks faster. With narration on, an available local English voice warns at ten seconds or at five if the narrator was busy.
 
-At zero, the TV fills missing Copycats answers and uses an emoji for an unfinished photo. Noise Complaint sends the current four pad numbers to the TV as you edit. The TV uses the last arrangement if valid or generates one that includes your secret sound. Late votes abstain. With no votes, nobody earns points. Card order is shuffled once per round. Photo ballots use numbered editions until voting ends.
+At zero, the TV fills missing Copycats answers and uses an emoji for an unfinished photo. Noise Complaint sends three beat positions to the TV as you edit. When time runs out, your chosen sounds stay in place and the TV fills any gaps with different sounds from your eight pads. Late votes abstain. With no votes, nobody earns points. Card order is shuffled once per round. Photo ballots use numbered editions until voting ends.
 
 The TV keeps prompts, entries and the countdown in view. Open **•••** for the current action, extra time, pause, sound and returning to the lobby. Opening the menu leaves the clock running. Tap outside it to close it.
 
@@ -48,9 +48,9 @@ A match can start while a phone in the lobby is asleep, as long as enough others
 
 | Game | Players | Activity |
 | --- | --- | --- |
-| Copycats | 4–10 | Everybody gets a secret question, but one cat gets a slightly different one. Text, drawing, snacks and a 0 to 10 Meow Meter. The TV shows the answers first and the real question when voting opens. Catch the copycat with a unique highest vote count. A tie lets them escape. |
-| Front Page Faces | 3–10 | Take a selfie, pick a photo or borrow a famous face, then smudge, grow, swirl, draw and add stickers to fit the story. In the last round earlier faces can be reworked. Vote for the best front page. |
-| Noise Complaint | 3–10 | Answer a silly prompt with four sounds, including your secret one. The TV performs every story by itself. Each round is judged another way. |
+| Copycats | 4–10 | Your phone shows your role. Only the copycat gets the alternate question, and they must bluff. Text, drawing, snacks and a 0 to 10 Meow Meter. The TV shows the answers first and the real question when voting opens. Catch the copycat with a unique highest vote count. A tie lets them escape. |
+| Front Page Faces | 3–10 | Take a selfie, pick a photo or borrow a famous face. Crop and zoom your photo, then smudge, grow, swirl, draw and add stickers to fit the story. In the last round earlier faces can be reworked. Vote for the best front page. |
+| Noise Complaint | 3–10 | Choose three distinct sounds from eight personal pads to answer a silly prompt. The TV performs every story by itself. Each round is judged another way. |
 
 Each vote pays one point and the top card one more, and ties all get it. Copycats pays two points for spotting the copycat and three for escaping.
 

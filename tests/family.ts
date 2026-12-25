@@ -104,6 +104,7 @@ async function run() {
       })
       await pause()
       const all=(selector:string)=>Promise.all(family.map(p=>p.locator(selector).tap({timeout:60000})))
+      await all('#round[data-phase=write] [data-mix]')
       await all('#round[data-phase=write] [data-submit]')
       await all('#round[data-phase=vote] [data-vote]:first-child')
       assert.equal(await tv.evaluate(()=>(window as unknown as {played:Set<string>}).played.size),4,'Every story plays before the vote')
@@ -177,6 +178,7 @@ async function run() {
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
         if(index===0) await p.locator('#reactions button').first().tap()
       }))
+      const seats=await Promise.all(family.map(async p=>(await p.locator('#badge').innerText()).match(/[0-9]+/)![0]))
       console.log(title+' joined with four phones.')
       await snap(tv,gameSlug+'-lobby')
       await bar(true)
@@ -226,6 +228,7 @@ async function run() {
         await family[0].locator('#round[data-phase=write]').waitFor()
         await boss.locator('#round[data-phase=write]').waitFor()
         await bar(false)
+        const stories:string[][]=[]
         const prompts=await Promise.all(family.map(async (p,i)=>{
           const round=p.locator('#round[data-phase="write"]')
           await round.waitFor()
@@ -259,12 +262,26 @@ async function run() {
             for(let n=0;n<=i;n++) await meter.press('ArrowRight')
           } else if(index===0) await round.locator('form input').fill(['Can opener','A rustling bag','My bowl','A spoon clinking'][i])
           if(index===1) {
-            if(i===0) await round.locator('input[type=file]:not([capture])').setInputFiles('games/copycats/art/cover.png')
+            if(i===0) {
+              await round.locator('input[type=file]:not([capture])').setInputFiles('games/copycats/art/cover.png')
+              await round.getByRole('button',{name:'Decorate'}).tap()
+            }
             else await round.locator('[data-mask]').nth(i).tap()
             await round.locator('[data-print]').waitFor()
           }
           if(index===2) {
-            assert.equal(await round.locator('select[data-beat]').count(),4)
+            const beats=round.locator('select[data-beat]')
+            const values=()=>beats.evaluateAll(all=>all.map(el=>(el as HTMLSelectElement).value))
+            assert.deepEqual(await values(),['-','-','-'])
+            assert.ok(await round.locator('[data-submit]').isDisabled())
+            const pads=round.locator('[data-pad]')
+            assert.equal(await pads.count(),8)
+            for(const n of [0,1,2])await pads.nth(n).tap()
+            assert.deepEqual(await values(),['0','1','2'])
+            await round.locator('[data-slot="1"]').tap()
+            await pads.nth(2).tap()
+            assert.deepEqual(await values(),['2','1','0'])
+            stories[i]=await round.locator('[data-slot]').allTextContents()
             if(i===2) {
               // On a small phone the button stays in sight, and scrolling down uncovers everything above it.
               const size=p.viewportSize()!
@@ -284,6 +301,8 @@ async function run() {
           return round.locator('h2').last().innerText()
         }))
         if(index===0) {
+          const roles=await Promise.all(family.map(p=>p.locator('#roundBody [data-role]').innerText()))
+          for(const [i,q] of prompts.entries())assert.equal(roles[i],prompts.filter(p=>p===q).length===1?'You’re the copycat':'You’re a regular cat')
           assert.equal(new Set(prompts).size,2)
           assert.equal(prompts.filter(q=>prompts.filter(x=>x===q).length===1).length,1)
         }
@@ -327,6 +346,11 @@ async function run() {
           for(const text of await boss.locator('[data-vote]').allTextContents())assert.match(text,/^Edition [1-4]$/)
         }
         if(index===2) {
+          assert.equal(new Set(stories.map(s=>s.join())).size,4)
+          for(const [i,story] of stories.entries()){
+            const card=tv.locator('article[data-seat="'+seats[i]+'"]')
+            assert.deepEqual(await card.locator('.story>span').allTextContents(),story)
+          }
           const play=tv.locator('[data-play]')
           assert.equal(await play.count(),4)
           await play.first().click()

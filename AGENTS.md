@@ -14,7 +14,7 @@ Planned changes from the first family playtest are in [PLAYTEST.md](PLAYTEST.md)
 | --- | --- |
 | [Copycats](games/copycats/README.md) | Four activity types, private alternate prompt, answers before the question, catch and escape |
 | [Front Page Faces](games/front-page-faces/README.md) | Photo editor, one-by-one front pages, reworked faces, encore |
-| [Noise Complaint](games/noise-complaint/README.md) | Secret sound, automatic story show, a goal per round, encore |
+| [Noise Complaint](games/noise-complaint/README.md) | Three distinct sounds from eight personal pads, timeout gap filling, automatic story show, a goal per round, encore |
 
 ## Choosing how a game runs
 

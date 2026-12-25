@@ -11,7 +11,8 @@ export interface RoundRules {
   seconds?:number
   title:string
   variant?:string
-  /** The only field that is sent to one phone. Everything else stays on the TV. */
+  /** Private writing instructions for this seat only. */
+  role?:(seat:number)=>string
   prompt:(seat:number)=>string
   /** Heading while the cards are dealt, for games that keep the question back until the discussion. */
   tease?:string
@@ -53,7 +54,7 @@ export interface RoundDefinition {
   // roundNumber keeps counting through rematches in one room, so 1 means nobody has seen the rules yet.
   create(players:number[], roundNumber:number): RoundRules
   cleanup?():void
-  timeout?(prompt:string,variant?:string):string
+  timeout?(prompt:string,variant?:string,draft?:string):string
   timeoutMessage?:string
   validDraft?(value:string):boolean
   /** Replaces player identities on both TV and phone until voting ends. */
@@ -62,7 +63,7 @@ export interface RoundDefinition {
   maxEncorePlayers?:number
   // Render once per phone, provide submission, optional cleanup on transition.
   // Show the question and the input only. How-to text belongs in brief and coach.
-  compose(root:HTMLElement, prompt:string, submit:(entry:string)=>void, variant?:string, draft?:(entry:string)=>void): void | (()=>void)
+  compose(root:HTMLElement, prompt:string, submit:(entry:string)=>void, variant?:string, draft?:(entry:string)=>void, role?:string): void | (()=>void)
   valid(entry:string, prompt:string, variant?:string):boolean
   /** Cards play sounds of their own, so nobody talks while they perform. */
   loud?:boolean
@@ -72,5 +73,5 @@ export interface RoundDefinition {
   redeal?:string
   // Call duck(true) while a card plays its own sound to dip the music, then duck(false).
   // Render a TV card for each submitted entry. 1-10 cards per page.
-  card(root:HTMLElement, entry:string, volume:()=>number, variant?:string, duck?:(quiet:boolean)=>void):void | (()=>void) | TvCard
+  card(root:HTMLElement, entry:string, volume:()=>number, variant?:string, duck?:(quiet:boolean)=>void, prompt?:string):void | (()=>void) | TvCard
 }

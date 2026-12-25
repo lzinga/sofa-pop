@@ -7,7 +7,7 @@ Everyone gets the same "Your face when…" moment. Pick a face, bend it out of s
 Run `npm start` from the repository root after `npm ci`, then open the TV page or the [practice room](http://localhost:3218/practice.html). Choose **Host a party → Front Page Faces → Play** and pick a character on each phone. The first player to join runs the game from their phone. The TV buttons work too.
 
 1. The TV shows the prompt and the instructions. From round two you can start editing during the instructions.
-2. Each phone shows the prompt with **Take selfie**, **Gallery**, eight cartoon portraits and twelve emoji. Choosing one opens the editor.
+2. Each phone shows the prompt with **Take selfie**, **Gallery**, eight cartoon portraits and twelve emoji. Camera and gallery pictures first open in the crop view. Drag to frame your face, pinch or use the zoom slider, then tap **Decorate**. Tap **Crop** later to reframe without moving the decorations.
 3. You have 90 seconds to edit the picture, add an optional quote of up to 40 characters and press **Send to TV**. Ask the host for extra time if you need it. When time runs out, an unfinished entry becomes a random emoji. Your unsent picture and caption stay private.
 4. Rolled-up papers land on the TV and open one at a time in shuffled order. Vote for another player’s edition within 25 seconds.
 5. Each vote is worth 1 point and the top front page earns 1 more. Tied leaders all get the bonus.
@@ -24,20 +24,22 @@ Reconnect in the same tab if possible. The TV keeps accepted entries. Reloading 
 
 | Tool | What it does |
 | --- | --- |
+| Crop | Drag or use arrow keys on the picture. Zoom 1× to 4× with two fingers or the slider. Reset restores the centre crop. Send directly or tap Decorate. |
 | Smudge | Pushes the picture along with the finger |
 | Grow, Shrink, Swirl | Work on a tap and keep going while the finger stays down |
 | Draw | Seven colours |
 | Stickers | Drop onto the face. Drag to move, the green handle turns and resizes, the red one removes. Tap an empty spot for another |
 | Magic | Big Head, Bug Eyes, Squish and Funhouse in one tap |
-| Undo | Up to 14 steps |
+| Undo | Up to 5 steps for camera and gallery photos, 14 for built-in or reworked faces |
 | 🖼️ and 🔄 | Choose another picture, or start over |
 
-Brushes come in two sizes. Loose stickers become part of the picture as soon as another tool changes it.
+Brushes come in two sizes. Fresh photos keep drawings and stickers above the photo in fixed screen positions. The photo and its warps stay behind them. For built-in and earlier faces, loose stickers become part of the picture as soon as another tool changes it.
 
 ## Where things live
 
 | File | Contents |
 | --- | --- |
+| [crop.ts](crop.ts) | Pinch, pan, zoom, keyboard movement and reset. A local preview up to 1024 pixels on its longest edge lets the frame move across the entire photo. Only the final square leaves the phone. |
 | [prompts.ts](prompts.ts) | The prompts. Add one line of up to 64 characters that a face can answer |
 | [portraits.ts](portraits.ts) | The cartoon portraits, drawn in code. Keep the eyes at 180 and 300 by 215, where Bug Eyes and the stickers expect them |
 | [stickers.ts](stickers.ts) | The stickers, each with its size and first position |

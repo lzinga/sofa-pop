@@ -6,7 +6,7 @@ import type { Beat } from '../core/audio'
 import { lobby, music } from '../games/noise-complaint/audio/music'
 import { beatTimes, breath } from '../games/noise-complaint/player'
 import { round } from '../games/noise-complaint/round'
-import { dealPalette, readPalette, readPrompt, scenes, sounds } from '../games/noise-complaint/sounds'
+import { dealPalette, readPrompt, scenes, sounds } from '../games/noise-complaint/sounds'
 
 const seats=Array.from({length:10},(_,i)=>i+1)
 
@@ -15,7 +15,11 @@ const clips=path.join(__dirname,'../games/noise-complaint/audio/ui')
 test('every sound has a unique id, name and icon, and a small clip',()=>{
   for(const key of ['id','name','emoji'] as const)assert.equal(new Set(sounds.map(s=>s[key])).size,sounds.length,key)
   assert.ok(sounds.length>=140)
-  for(const kind of ['animal','people','thing'])assert.ok(sounds.filter(s=>s.kind===kind).length>=20,kind)
+  for(const kind of ['animal','people','thing']){
+    const clips=sounds.filter(s=>s.kind===kind)
+    assert.ok(clips.filter(s=>!s.weird).length>=20,kind)
+    assert.ok(clips.filter(s=>s.weird).length>=10,kind)
+  }
   let total=0
   for(const {id,name} of sounds){
     assert.ok(name.length<=24 && name.includes(' ') && name.split(/[ -]/).every(word=>word.length<=8),name)
@@ -53,34 +57,50 @@ test('the music never schedules a bad note, and leaves room for the stories',()=
   }
 })
 
-test('every hand mixes all kinds, has three weird sounds and never repeats one within a match',()=>{
+test('every hand mixes all kinds and has three weird sounds',()=>{
   const hands=Array.from({length:80},dealPalette), used=new Set<string>()
   hands.forEach((hand,i)=>{
     assert.equal(hand.length,8)
     assert.equal(hand.filter(s=>s.weird).length,3)
     for(const kind of ['animal','people','thing'])assert.ok(hand.filter(s=>s.kind===kind).length>=2,kind)
-    // Any four rounds in a row, wherever the match starts.
-    const match=hands.slice(i,i+4).flat()
-    assert.equal(new Set(match).size,match.length,'match from hand '+i)
     if(i<24)hand.forEach(s=>used.add(s.id))
   })
   assert.equal(used.size,sounds.length,'24 hands use the whole library')
 })
 
-test('the TV and phones read one palette, and only the secret sound makes a story valid',()=>{
-  const {variant,prompt}=round.create(seats,1)
-  const palette=readPalette(variant)
-  assert.equal(palette.map(s=>s.id).join('.'),variant)
-  assert.equal(new Set(seats.slice(0,8).map(prompt)).size,8)
-  for(const seat of seats){
-    const {slot}=readPrompt(prompt(seat))!
-    const other=String((slot+1)%8)
-    assert.ok(round.valid(other+slot+other+other,prompt(seat),variant))
-    assert.ok(round.valid(String(slot).repeat(4),prompt(seat)))
-    for(const bad of [other.repeat(4),'',slot+other,String(slot).repeat(5),slot+'89x','8'+slot+'00',' '+slot+'00',slot+'000\n'])
-      assert.equal(round.valid(bad,prompt(seat),variant),false,JSON.stringify(bad))
+test('each seat has eight private sounds without overlap even across deck resets',()=>{
+  for(let n=1;n<=60;n++){
+    const r=round.create(seats,n)
+    const all=seats.flatMap(seat=>{
+      const prompt=r.prompt(seat)
+      assert.equal(prompt,r.prompt(seat))
+      const {scene,palette}=readPrompt(prompt)!
+      assert.equal(scene,r.title)
+      assert.equal(palette.length,8)
+      return palette
+    })
+    assert.equal(new Set(all).size,80)
+    assert.equal(r.variant,undefined)
   }
-  assert.equal(round.valid('0000','Not a prompt'),false)
+})
+
+test('three different pads in any order make a story',()=>{
+  const prompt=round.create(seats,1).prompt(1)
+  for(const good of ['012','765','275'])assert.ok(round.valid(good,prompt))
+  for(const bad of ['000','121','011','001','', '12','1234','89x','812',' 12','123\n'])
+    assert.equal(round.valid(bad,prompt),false,JSON.stringify(bad))
+  assert.equal(round.valid('012','Not a prompt'),false)
+})
+
+test('unfinished stories retain every selected beat when the deadline fills gaps',()=>{
+  const prompt=round.create(seats,1).prompt(1)
+  for(const draft of ['---','-2-','0-7','-10','345']){
+    assert.ok(round.validDraft!(draft))
+    const story=round.timeout!(prompt,undefined,draft)
+    assert.ok(round.valid(story,prompt))
+    for(let i=0;i<3;i++)if(draft[i]!=='-')assert.equal(story[i],draft[i])
+  }
+  for(const bad of ['1-1','888','--','1x3','1234'])assert.ok(!round.validDraft!(bad))
 })
 
 test('each round of a match has its own goal, and it never changes what counts as a story',()=>{
@@ -92,18 +112,16 @@ test('each round of a match has its own goal, and it never changes what counts a
     assert.ok(!r.tease!.includes(r.title))
     assert.equal(r.coach,rules[i%4].coach)
     assert.ok(r.question.length<=80,r.question)
-    assert.match(r.brief!.join(),/secret sound/)
-    assert.match(r.coach!,/secret sound/)
-    const {slot}=readPrompt(r.prompt(3))!
-    assert.ok(round.valid(String(slot).repeat(4),r.prompt(3),r.variant))
+    assert.doesNotMatch([r.brief,r.recap,r.coach,r.reveal].join(),/secret sound|four noises/)
+    assert.ok(round.valid('012',r.prompt(3),r.variant))
   })
   for(const [i,word] of [[1,/surprise ending/],[2,/dramatic/],[3,/nail/i]] as const)
     for(const text of [rules[i].brief![0],rules[i].coach!,rules[i].question]) assert.match(text,word)
 })
 
 test('only the last beat waits, and only when asked',()=>{
-  assert.deepEqual(beatTimes(4),[0,1000,2000,3000])
-  assert.deepEqual(beatTimes(4,breath),[0,1000,2000,3700])
+  assert.deepEqual(beatTimes(3),[0,1000,2000])
+  assert.deepEqual(beatTimes(3,breath),[0,1000,2700])
   assert.deepEqual(beatTimes(1,breath),[0])
 })
 

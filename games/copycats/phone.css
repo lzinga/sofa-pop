@@ -5,8 +5,9 @@
 #round:where([data-game=copycats]) #roundHeading{font-size:24px}
 body:has(#round[data-game=copycats]:not([hidden])) main{border-top:10px dashed #e96758}
 
-/* Only the question and its input. Big targets, because everybody is looking up at the TV. */
-#round[data-game=copycats] #roundBody h2{font-size:clamp(26px,7.8vw,32px);line-height:1.1;margin:10px auto 14px;text-wrap:balance}
+/* Keep the role ticket the same size and colour for both teams. */
+#round[data-game=copycats] #roundBody>[data-role]{width:min(100%,220px);text-transform:none;white-space:nowrap}
+#round[data-game=copycats] #roundBody h2{font-size:clamp(22px,7.2vw,32px);line-height:1.1;display:grid;align-items:center;min-height:3.3em;margin:6px auto 10px;text-wrap:balance}
 #round[data-game=copycats] #roundBody:has([data-draw]){-webkit-user-select:none;user-select:none}
 #round[data-game=copycats] #roundBody form input{font-size:22px;min-height:58px;text-align:center}
 #round[data-game=copycats] #roundBody form output{display:block;min-height:24px;font:18px Lilita;color:#6b4a5f}

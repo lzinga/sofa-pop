@@ -2,7 +2,7 @@
 
 ## How to play with 4–10 players
 
-One cat already ate and is sneaking back for a second dinner. Everybody answers a secret question. One cat got a slightly different one, and not even that cat knows it yet.
+One cat already ate and is sneaking back for a second dinner. Everybody answers a secret question. Every phone privately identifies its owner as a regular cat or the copycat. Only the copycat gets a slightly different question.
 
 Run `npm start`, open the TV page and choose **Host a party → Copycats → Play**. Everybody scans the code and picks a cat. The first player to join runs the game from their phone. The TV buttons work too. To try it alone, open the [practice room](http://localhost:3218/practice.html).
 
@@ -10,7 +10,7 @@ Run `npm start`, open the TV page and choose **Host a party → Copycats → Pla
 | --- | --- | --- | --- |
 | Rules, once per lobby visit | Four illustrated steps and the scoring | Lobby | When the host is ready |
 | Brief | What to do this round, and that one cat has a different question | Look at the TV! | By itself, after enough time to read |
-| Answer | One reminder line and who has sent | The private question and its input | Text 30 s, drawing 60 s, snacks 20 s, meter 15 s |
+| Answer | One reminder line and who has sent | Your role, your private question and its input | Text 30 s, drawing 60 s, snacks 20 s, meter 15 s |
 | Clues | One answer at a time. The question stays secret | Look at the TV! | After the last card |
 | Discuss and vote | The question most cats got. “Talk it over, then vote on your phone!” | Who’s the copycat? | 25 seconds or when everyone votes |
 | Unmasking | Every suspect sweats behind a question mark for 2 seconds | Look at the TV! | After 3 seconds |
@@ -18,7 +18,7 @@ Run `npm start`, open the TV page and choose **Host a party → Copycats → Pla
 
 After round one the next question opens on phones during the brief. The timer starts once the brief ends. The host can add 15 seconds per tap. At zero the TV supplies a random valid answer or a cartoon sketch, marked Auto after voting. Missing votes abstain. No votes means no points.
 
-The host can press the main button to move on sooner, or **Pause** to stop the clock. The odd cat finds out when the TV shows a question they never saw. That is the fun part, so give the table time to argue. To show the question before the answers instead, delete the `tease` line in `round.ts`.
+The host can press the main button to move on sooner, or **Pause** to stop the clock. The copycat sees the common question for the first time during voting and has to explain their answer. Give the table time to argue. To show the question before the answers instead, delete the `tease` line in `round.ts`.
 
 A match is four rounds: a text answer, a drawing, two pantry snacks and the Meow Meter. After the final scores, **New game** starts a rematch with fresh questions. Each round picks a random copycat, which can be the same player again.
 
@@ -70,7 +70,7 @@ Rounds rotate through text, drawing, snack and meter. Each activity has its own 
 
 To add questions, append a pair to the right list. Either side may become the odd question, so both must work with the same controls and share believable answers. Try to name three answers that suit both. If you cannot, the odd one out is too easy to spot. If every answer suits both, there is nothing to argue about. Keep each question under 57 characters and end it with a full stop or a question mark.
 
-Instructions belong on the TV, in `words` in `round.ts`. Phones show only the question and its input. Never let a TV line hint at who is odd or quote the odd question before the result.
+Instructions belong on the TV, in `words` in `round.ts`. Phones show the role in a matching ticket above the question and its input. Never let a TV line hint at who is odd or quote the odd question before the result.
 
 The TV validates submissions against the current activity. Drawing input and rendering live in `draw.ts`. Snack and meter controls live in `pantry.ts`.
 

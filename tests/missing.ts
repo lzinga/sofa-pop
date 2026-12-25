@@ -77,6 +77,7 @@ async function run() {
           return round.locator('button:has-text("Send drawing")').tap()
         }
         if(index===0) await round.locator('form input').fill('Tuna')
+        if(index===2) await round.locator('[data-mix]').tap()
         if(index===1) await round.locator('[data-mask]').first().tap()
         await round.locator(index===0?'form button':index===1?'[data-print]':'[data-submit]').tap()
       }
