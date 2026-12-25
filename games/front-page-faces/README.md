@@ -6,19 +6,19 @@ Everyone gets the same "Your face when…" moment. Pick a face, bend it out of s
 
 Run `npm start` from the repository root after `npm ci`, then open the TV page or the [practice room](http://localhost:3218/practice.html). Choose **Host a party → Front Page Faces → Play** and pick a character on each phone. The first player to join runs the game from their phone. The TV buttons work too.
 
-1. The TV shows the prompt and the instructions. Phones wait.
+1. The TV shows the prompt and the instructions. From round two you can start editing during the instructions.
 2. Each phone shows the prompt with **Take selfie**, **Gallery**, eight cartoon portraits and twelve emoji. Choosing one opens the editor.
-3. Edit the picture, add a quote of up to 40 characters if you like (🎲 suggests one), and press **Send to TV**. An untouched picture is fine too. There is no time limit. After 150 seconds the TV mentions who is still busy.
-4. Rolled-up papers land on the TV and open one at a time in the middle of the screen. Then everybody votes on their phone, but not for themselves.
+3. You have 90 seconds to edit the picture, add an optional quote of up to 40 characters and press **Send to TV**. Ask the host for extra time if you need it. When time runs out, an unfinished entry becomes a random emoji. Your unsent picture and caption stay private.
+4. Rolled-up papers land on the TV and open one at a time in shuffled order. Vote for another player’s edition within 25 seconds.
 5. Each vote is worth 1 point and the top front page earns 1 more. Tied leaders all get the bonus.
-   A single winner, or two that tie, then fills the TV once more before the countdown to the next round.
+   Names and avatars return after voting. A single winner takes an encore during the six-second result. No votes means no points.
 6. A match has four rounds. In the last one, players can also rework a face they sent earlier in the match.
 
 All instructions are on the TV: `steps` in [game.json](game.json), and `brief` and `coach` in [round.ts](round.ts). Phones show only the prompt and the input.
 
 ## When somebody drops out
 
-The TV waits. Once everybody else is done, the host gets a **Go without …** button after 30 seconds offline, or about a minute after the reminder for a silent phone. A skipped player has no page this round, may still vote if they are back in time, keeps their points and is dealt into the next prompt. With only two pages and nobody else to judge, there is no vote: both win and get 2 points each, as if they had voted for each other. The shared rules are in `core/Absence.ts`.
+Reconnect in the same tab if possible. The TV keeps accepted entries. Reloading the phone loses unfinished work and previous pictures on that device. See `core/Absence.ts` and `core/RoundState.ts` for handling missing players and time limits.
 
 ## The editor
 
@@ -55,11 +55,11 @@ Phone styles of all games share one sheet, so check that a new class name is not
 - Photos are opened and edited on the phone. Only the finished 480 × 480 picture is sent, as a new JPEG without the original's metadata.
 - A picture is at most 60 KiB of text, so that it fits a 65,536-character entry together with its quote. The phone lowers the JPEG quality until it fits. The TV checks format, size and dimensions again.
 - Earlier faces stay in the page's memory for the last round. A reload, another room or a new match clears them.
-- The TV page also remembers this match's pictures. When a player reworks an earlier face, its full page shows a small BEFORE picture beside the new one. The phone only sends the round number, such as `2|`, and the TV looks up that player's own picture. A new match or a reload clears them.
+- The TV page also remembers this match's pictures. When a player reworks an earlier face, its full page shows a small BEFORE picture beside the new one. The phone includes the round number, such as `2|`, and the TV looks up that player's own picture by seat. Use the shuffled position for edition labels. The game’s `cleanup()` hook clears both albums when the match or room ends.
 - Quotes follow the player name rules: tidy spaces, no control characters and no network addresses. Render them with `textContent` only.
 - Android can close the whole browser while the camera app is open. Chrome then says "Unable to complete previous operation due to low memory" and loads the page again. No page can prevent that or get the photo back: Chrome keeps it in its own folder, so it may not be in the gallery either. The editor gives up its undo list before the camera opens, and a note in `localStorage` (never the photo) brings the player back to the same question with Gallery first. Taking the selfie in the camera app and choosing it from Gallery avoids the problem.
 - Keep `Take selfie` and `Gallery` as separate inputs. Newer Android versions offer no camera without `capture`.
-- Phones load the page over plain HTTP, so selfies use the file input's camera, not `getUserMedia`.
+- On HTTPS, **Take selfie** requests video only at a preferred 640 × 480, with no microphone. This keeps the browser in the foreground. Capture, cancel, backgrounding and leaving the editor stop the stream. If permission is denied, choose Gallery or a built-in face. Local HTTP and browsers without camera streaming use the file picker.
 - Decode photos through an image drawn onto the small canvas. `image.decode()` and `createImageBitmap`, even with resize options, peaked higher in desktop Chromium.
 - Keep photos out of logs, browser storage, fixtures and screenshots.
 

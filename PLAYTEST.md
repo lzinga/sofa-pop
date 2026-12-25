@@ -1,22 +1,30 @@
 # Playtest notes: 24 December 2026
 
-What came up when a family played on a real TV with their own phones, and what should change. Nothing on this list is built yet. **Today** describes the game at the time of the playtest.
+What came up when a family played on a real TV with their own phones, and what should change. **Today** describes the game at the time of the playtest.
+
+## Priority 1 follow-up
+
+- [x] Six-second results and an early start on phones during later briefs.
+- [x] TV and phone countdowns, local spoken warning where supported, ticks, pause and repeatable 15-second extensions. See [timing and fallbacks](README.md).
+- [x] Shuffled cards, numbered photo ballots and names revealed once votes close. Match photos clear on exit.
+- [x] In-page camera on supported HTTPS phones. Tested with a simulated camera.
+- [ ] Retest the selfie flow on the original low-memory Android phone.
 
 ## All games
 
-- [ ] **Shorter waits between rounds.** Moving from one round to the next takes too long. Let people start on their phones while the TV is still finishing.
+- [x] **Shorter waits between rounds.** Moving from one round to the next takes too long. Let people start on their phones while the TV is still finishing.
   - Today: phones show "Look at the TV!" until the TV has finished the result and the next brief. The result alone counts down 12 seconds, or 18 with more than five players. Timings are in `pace` in `core/RoundScreen.ts`.
-- [ ] **Time limits for answers and drawings.** If somebody misses the limit, make a joke at their expense, send in something random for them and move on.
+- [x] **Time limits for answers and drawings.** If somebody misses the limit, make a joke at their expense, send in something random for them and move on.
   - Today: writing never times out. The host can only choose "Go without ..." once a player has been missing or silent for a while.
   - Each game needs its own random entry: a drawing or answer, a face, and a sound story. The jokes also need announcer lines.
-- [ ] **Random order on the screen.** Shuffle everyone's cards each round, so their position does not give away who made what.
+- [x] **Random order on the screen.** Shuffle everyone's cards each round, so their position does not give away who made what.
   - Today: cards always appear in seat order. See `table` in `core/RoundScreen.ts`.
 - [ ] **A livelier, better-sounding narrator.** More energy and a more natural voice.
   - Today: 399 recorded clips from one computer-generated voice. Try other voices and choose by listening on the TV before recording everything again.
 
 ## Front Page Faces (the face game)
 
-- [ ] **No names on the results.** Show the pictures without the players' names, in random order.
+- [x] **No names during voting.** Show the pictures without the players' names, in random order.
   - Today: every card on the TV shows the player's name and character.
 - [ ] **End credits.** Finish with a credits scene set to fun music: the newspaper with fake articles and the top-voted and winning pictures.
   - Today: the game ends on the final scores.
@@ -46,6 +54,4 @@ What came up when a family played on a real TV with their own phones, and what s
 
 ## To decide
 
-- How long should each time limit be? Drawing and photo editing probably need longer than a short answer.
-- In Front Page Faces, should names stay hidden for good, or appear once the votes are in? The final scores need some way to show who won.
 - What should the copycat see: only that they are the copycat, or the real question as well?

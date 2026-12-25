@@ -34,12 +34,19 @@ function face(el:HTMLElement,{emoji,name}:Sound) {
 
 export const round:RoundDefinition = {
   loud: true,
+  drafts:true,
+  timeoutMessage:'Time’s up! Your story went on air.',
+  timeout(prompt){
+    const secret=readPrompt(prompt)!.slot
+    const others=Array.from({length:paletteSize},(_,i)=>i).filter(i=>i!==secret)
+    return shuffle([secret,...shuffle(others).slice(0,3)]).join('')
+  },
   create(players,n) {
     const title = dealScene(), twist = twists[(n-1)%twists.length]
     // Everyone shares the eight pads. Secrets only repeat when there are more than eight players.
     const slots = shuffle(Array.from({length:paletteSize},(_,i) => i))
     return {
-      title,
+      title,seconds:45,
       variant: packPalette(dealPalette()),
       prompt: seat => packPrompt(title,slots[Math.max(0,players.indexOf(seat))%paletteSize]),
       brief: n > 1 ? [twist.brief,'🤐 New secret sound too. Sneak it in!','🔈 Phones down low. The TV does the shouting!'] : [
@@ -47,7 +54,7 @@ export const round:RoundDefinition = {
         '🤐 Your phone has a secret sound. Sneak it in!',
         '🔈 Turn phones down low. No spoilers!'],
       recap: ['🎛️ Tap a beat, then a sound. Your secret one has to be in there!'],
-      coach: twist.coach+'   •   Use your secret sound   •   Turn phones down',
+      coach: twist.coach+'   •   Include your secret sound   •   Your mix sends at zero',
       voteCoach: 'Pick your favourite. Not your own, nice try!',
       suspense: twist.suspense,
       nudge: names => 'Still making a racket: '+names+'. The neighbours can wait.',
@@ -61,7 +68,7 @@ export const round:RoundDefinition = {
   },
   valid: validStory,
 
-  compose(root,prompt,submit,variant) {
+  compose(root,prompt,submit,variant,draft) {
     const palette = readPalette(variant)
     const {scene,slot:secret} = readPrompt(prompt) ?? {scene:prompt,slot:0}
     preload(palette)
@@ -114,7 +121,10 @@ export const round:RoundDefinition = {
     })
 
     function set(beat:number,choice:number) { story[beat] = choice; selects[beat].selectedIndex = choice }
+    let lastDraft=''
     function draw() {
+      const current=story.join('')
+      if(current!==lastDraft){lastDraft=current;draft?.(current)}
       slots.forEach((el,i) => {
         const sound = palette[story[i]]
         face(el,sound)
@@ -194,7 +204,7 @@ export const round:RoundDefinition = {
           play.textContent = '↻ Play again'
           done?.()
         },
-      },tiles.length ? breath : 0)
+      },tiles.length && secret ? breath : 0)
     }
     /** One story fills the TV and gives away one sound at a time. The next story replaces it. */
     function stage() {

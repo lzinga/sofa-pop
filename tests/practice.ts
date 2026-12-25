@@ -117,14 +117,35 @@ async function run() {
     }
     await release()
     await music()
+    const clock=tv.locator('#countdown')
+    assert.match(await clock.innerText(),/0:30/)
+    const extend=phones[0].locator('#moreTime:enabled')
+    await extend.click()
+    await clock.filter({hasText:'0:45'}).waitFor()
+    await extend.click()
+    await clock.filter({hasText:'1:00'}).waitFor()
+    await phones[2].locator('#phoneTimer').filter({hasText:'1:00'}).waitFor()
+    assert.equal(await phones[2].locator('#moreTime').isVisible(),false)
     const questions = await Promise.all(phones.map(p=>p.locator('#roundBody h2').innerText()))
     assert.equal(new Set(questions).size,2)
     assert.equal(questions.filter(q=>questions.indexOf(q)===questions.lastIndexOf(q)).length,1)
-    for (const [i,phone] of phones.entries()) {
+    for (const [i,phone] of phones.slice(0,3).entries()) {
       await phone.locator('#round form input').fill(['Can opener','Rustling bag','Tuna','Dinner bell'][i])
       await phone.locator('#round form button').click()
       await phone.locator('#round[data-sent="true"]').waitFor()
     }
+    // Move just the TV's monotonic deadline forward. Keep actual browser scheduling.
+    const jump=async(ms:number)=>tv.locator('body').evaluate((_,delta)=>{
+      const now=performance.now.bind(performance)
+      performance.now=()=>now()+delta
+    },ms)
+    await tv.locator('#pause').click()
+    await jump(50000)
+    await tv.locator('#countdown.urgent').waitFor()
+    await phones[3].locator('#phoneTimer.urgent').waitFor()
+    await jump(11000)
+    await phones[3].locator('#roundHeading').filter({hasText:'Auto entry'}).waitFor()
+    await tv.locator('#pause').click()
     // A reload must reattach only this controller, even though all frames share sessionStorage.
     const reloaded = phones[1]
     await page.locator('[data-focus="2"]').click()
@@ -143,13 +164,14 @@ async function run() {
     for (const [i,phone] of phones.entries()) {
       const votes = phone.locator('#round[data-phase="vote"] [data-vote]')
       await votes.first().waitFor()
-      assert.deepEqual(await votes.evaluateAll(items=>items.map(el=>el.getAttribute('data-vote'))),
+      assert.deepEqual(await votes.evaluateAll(items=>items.map(el=>el.getAttribute('data-vote')).sort()),
         ['1','2','3','4'].filter(n=>Number(n)!==i+1))
       await votes.first().click()
     }
     await tv.locator('#next:enabled').click()
     await release()
     await music()
+    await tv.locator('[data-seat="4"] small').filter({hasText:'Auto'}).waitFor()
     const result = await tv.locator('#result').innerText()
     assert.match(result,/caught|fooled/)
     for (const phone of phones) assert.ok(result.includes(await phone.locator('#roundResult:visible').innerText()))

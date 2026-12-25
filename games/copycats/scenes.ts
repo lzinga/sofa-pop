@@ -1,7 +1,7 @@
 import { decorate } from './backdrop'
 import { preview } from '../../src/preview'
 import { showGuide } from '../../core/Guide'
-import { announcer, duck, mute, roundEffect, score, scoredRound } from '../../src/sound'
+import { countdown, announcer, duck, mute, roundEffect, score, scoredRound } from '../../src/sound'
 import { connection } from '../../src/connection'
 import { buttons } from './audio/buttons'
 import { PartyScene, preferences } from '../../core/PartyScene'
@@ -83,7 +83,7 @@ class Copycats extends PartyScene {
 class CopycatsLobby extends LobbyScene {
   constructor() {
     super({
-      manifest: game, connection, roundAudio:preview ? undefined : scoredRound, duck, mute, voice:announcer,
+      manifest: game, connection, roundAudio:preview ? undefined : scoredRound, duck, mute, voice:announcer,countdown,
       effect:react, buttonSounds:buttons, picker: 'Pick your cat', poses,
       decorate, background: ['#20b7a6','#00616d'], cheer: 'cheer',
       music: () => soundtrack(lobby),

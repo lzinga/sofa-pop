@@ -138,14 +138,17 @@ window.play = async (id, size, matches) => {
       if (issue) throw Error(id+' '+phase+' refused: '+issue)
     }
     if (round?.phase !== 'write') throw Error(id+' did not start round '+n)
-    if (!round.held) throw Error(id+' skipped the brief of round '+n)
+    if (!document.querySelector('#brief') || round.held!==((n-1)%game.rounds===0)) throw Error(id+' wrong brief or controller state '+n)
     await check(n+'-brief')
-    if (players > 4) await missing(n+'-brief-away',[3,5])
+    if (players > 4 && round.held) await missing(n+'-brief-away',[3,5])
     next()
     const entries = room.seats.map(({number}) => answer(game,round.rules.prompt(number),round.rules.variant,number))
-    // Seat 1 reworks its face from round two in the last edition.
+    // The first card reworks its face from round two in the last edition.
     const rework = id === 'front-page-faces' && n%game.rounds === 0
-    if (rework) entries[0] = '2|'+entries[0]
+    if (rework) {
+      const first=round.order[0]-1
+      entries[first]='2|'+entries[first]
+    }
     entries.slice(1).forEach((entry,i) => act(i+2,'write',entry))
     view.update()
     await check(n+'-write')
@@ -176,6 +179,7 @@ window.play = async (id, size, matches) => {
     // The last Copycats round lets the odd cat off without a single vote.
     if (round.rules.odd && n%4 === 0) for (const {number} of room.seats)
       round.votes.set(number,room.seats.find(s => s.number !== number && s.number !== round.rules.odd).number)
+    if(players===10)round.players.forEach(p=>round.timedOut.add(p.number))
     view.update()
     next()
     await check(n+'-suspense')

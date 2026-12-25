@@ -46,6 +46,7 @@ function idle() {
   timeout = wanted = undefined
 }
 function reset() {
+  games.find(g=>g.id===snapshot?.game)?.round?.cleanup?.()
   clearRound()
   hideHost()
   idle()
@@ -204,7 +205,7 @@ function greeting() {
 function render() {
   draw()
   // The host's buttons stay away while there is something to answer or type.
-  const busy = editing || answering()
+  const busy = editing || (answering() && !snapshot?.host?.extend && !snapshot?.host?.early)
   guard()
   showHost(busy ? undefined : snapshot?.host,(press,id) => {
     if (link?.send({type:'host',press,id})) return true
@@ -221,6 +222,7 @@ function draw() {
   const full = view.seats.length >= game.maxPlayers
   document.documentElement.style.setProperty('--accent',game.accent)
   get('lobby').hidden = !!view.round
+  if(!seat || !view.round || view.round.score?.final)game.round?.cleanup?.()
   if (view.round) {
     idle()
     clearTimeout(reactionTimer)

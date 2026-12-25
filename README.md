@@ -21,22 +21,26 @@ Copycats uses recorded upright bass, piano, electric guitar, trumpet and saxopho
 Before you start, set the screen timeout on every phone to five minutes or longer, or the phones lock themselves while everybody watches the TV. Click once on the TV page so that the browser allows sound.
 
 1. On the TV choose **Host a party**, a game, then **Play**. Everyone scans the QR code and chooses a character.
-2. The first player to join runs the show. Their phone has **Start round**, the main button of every TV screen, **Pause** and **Return to lobby**. The buttons hide while that player still has something to answer. The TV buttons and remote always work too. If the host's phone is offline for about ten seconds, the next player takes over until it returns. Ending the room, choosing another game, locking the room and freeing seats stay on the TV.
-3. **All instructions are on the TV.** Phones show only the question and the input.
+2. The first player to join runs the show. Their phone has **Start round**, the main button of every TV screen, **Pause** and **Return to lobby**. During timed input the host can still tap **+15 s** beside the phone timer. The TV buttons and remote always work too. If the host's phone is offline for about ten seconds, the next player takes over until it returns. Ending the room, choosing another game, locking the room and freeing seats stay on the TV.
+3. **All instructions are on the TV.** Phones show the question, input and remaining time.
 
 | Step | On the TV | Moves on |
 | --- | --- | --- |
 | Rules | Illustrated steps and scoring, once per lobby visit | When the host presses |
-| Brief | What to do this round. Right after the rules it is only a line or two | After about 6 to 15 seconds |
-| Write | Title, reminder and who has sent. A friendly line about slow players | 4 seconds after the last answer. There is no time limit |
+| Brief | What to do this round. Right after the rules it is only a line or two | After the first round, phones open during the six-second brief |
+| Write | Title, reminder and who has sent. A friendly line about slow players | 2 seconds after all answers arrive or the clock expires |
 | Reveal | Cards are dealt, front pages open or stories play, one at a time | By itself, then voting opens |
-| Vote | The question and how many have voted. Nobody can vote for themselves | 2 seconds after the last vote |
-| Result | A short suspense, the result, then an encore of the winner. Copycats has no encore, and Noise Complaint skips it above six players | After 12 to 18 seconds |
+| Vote | The question and how many have voted. Nobody can vote for themselves | 2 seconds after everyone votes or 25 seconds expire |
+| Result | A short suspense, the result, then an encore of the winner. Copycats has no encore, and Noise Complaint skips it above six players | After 6 seconds, including any encore |
 | Final scores | Places after four rounds | **New game** keeps the seats |
+
+The TV starts the clock after the instructions. Copycats allows 30 seconds for text, 60 for sketches, 20 for snacks and 15 for the meter. Front Page Faces gives 90 seconds. Noise Complaint gives 45. The TV and host phone can add 15 seconds repeatedly. During the last ten seconds the clocks turn red and the TV ticks faster. With narration on, an available local English voice warns at ten seconds or at five if the narrator was busy.
+
+At zero, the TV fills missing Copycats answers and uses an emoji for an unfinished photo. Noise Complaint sends the current four pad numbers to the TV as you edit. The TV uses the last arrangement if valid or generates one that includes your secret sound. Late votes abstain. With no votes, nobody earns points. Card order is shuffled once per round. Photo ballots use numbered editions until voting ends.
 
 **Next** always acts at once. **Pause** stops the clock and **Sound on / off** silences the TV, both without leaving the match.
 
-If a phone drops out, wake it, or open the link again in the same browser. Its seat, answer and points are kept. The TV waits only when it needs that phone, so one that locks itself during a show or after its answer holds nobody up. After 30 seconds offline, or a long silence, the host can choose **Go without ...**. The missing player joins the next question when they return. Nobody is ever skipped automatically. Reloading a phone drops an answer that has not been sent. **Try again**, a lost connection and a swipe back keep it.
+If a phone drops out, wake it, or open the link again in the same browser. Its seat, answer and points are kept. The TV waits only when it needs that phone, so one that locks itself during a show or after its answer holds nobody up. After 30 seconds offline, or a long silence, the host can choose **Go without ...**. The missing player joins the next question when they return. The input deadline continues during a disconnection unless paused. Reloading a phone drops an answer that has not been sent. **Try again**, a lost connection and a swipe back keep it.
 
 A match can start while a phone in the lobby is asleep, as long as enough others are awake. It joins the next question. Somebody new can join in the lobby or while the final scores are up.
 

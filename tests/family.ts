@@ -105,11 +105,11 @@ async function run() {
       assert.equal(await tv.evaluate(()=>(window as unknown as {played:Set<string>}).played.size),4,'Every story plays before the vote')
       await tv.locator('#result').waitFor()
       await family[0].locator('#round[data-phase=result]').waitFor()
-      // The winner takes a bow before the result starts counting down.
+      // The winner takes a bow inside the six-second result.
       await tv.locator('.stage').waitFor({timeout:6000})
       await tv.waitForTimeout(3400)
       await snap(tv,'noise-complaint-encore')
-      assert.equal(await tv.locator('#next').innerText(),'Next round')
+      assert.match(await tv.locator('#next').innerText(),/^Next round/)
       await tv.locator('.stage').waitFor({state:'detached'})
       assert.ok(await tv.locator('article.winner').isVisible(),'The scores come back after the encore')
       const seat=boss.url(), next=family.find(p=>p!==boss)!
@@ -213,7 +213,11 @@ async function run() {
       const rounds=index===0?[gameSlug,'drawing','snack','meter']:[gameSlug]
       for(const slug of rounds) {
         assert.ok(await tv.locator('#brief p').count())
-        await floor('brief',slug+'-brief')
+        if(slug===gameSlug)await floor('brief',slug+'-brief')
+        else {
+          await Promise.all(family.map(p=>p.locator('#round[data-phase=write]').waitFor()))
+          await main()
+        }
         await tv.locator('#coach').waitFor()
         await family[0].locator('#round[data-phase=write]').waitFor()
         await boss.locator('#round[data-phase=write]').waitFor()
@@ -313,7 +317,11 @@ async function run() {
           return buttons
         }))
         if(slug==='drawing') assert.equal(await tv.locator('#partyRound main canvas').count(),4)
-        if(index===1) await tv.locator('img[src^="data:image/jpeg"]').first().waitFor()
+        if(index===1){
+          await tv.locator('img[src^="data:image/jpeg"]').first().waitFor()
+          assert.equal(await tv.locator('article header .portrait').count(),0)
+          for(const text of await boss.locator('[data-vote]').allTextContents())assert.match(text,/^Edition [1-4]$/)
+        }
         if(index===2) {
           const play=tv.locator('[data-play]')
           assert.equal(await play.count(),4)
@@ -381,7 +389,7 @@ async function run() {
           await main()
           await tv.getByText('Round 1 of 4').waitFor()
         }
-        await Promise.all(family.map(p=>p.locator('#round[data-phase=wait]').waitFor()))
+        await Promise.all(family.map(p=>p.locator(slug==='meter'?'#round[data-phase=wait]':'#round[data-phase=write]').waitFor()))
       }
       if(index===2) await clockwork()
       if(remote) {

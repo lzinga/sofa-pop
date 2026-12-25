@@ -6,7 +6,7 @@ import { shelf } from './catalog'
 import type { Character, LobbyGame } from '../core/game'
 import { PartyScene, preferences, gold } from '../core/PartyScene'
 import { shelfMusic } from './audio/music'
-import { Announcer } from '../core/Announcer'
+import { Announcer, type Playing } from '../core/Announcer'
 import recordings from './audio/announcer.json'
 
 const player = new Mixer()
@@ -38,6 +38,65 @@ export const announcer = new Announcer(recordings,{
   duck: on => player.underline(on),
 })
 announcer.on = voiced && !muted && volume > 0
+
+// Some browsers only begin discovering voices on the first request.
+try { if(announcer.on) window.speechSynthesis?.getVoices() } catch { /* Optional on TV browsers. */ }
+
+// Use only an installed voice. No names, room details or gameplay go to a speech service.
+function speakTime(seconds:number):Playing|undefined {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return
+  const synth=window.speechSynthesis
+  if (synth.speaking || synth.pending || synth.paused) return
+  const voice=synth.getVoices().find(v=>v.localService && /^en(-|$)/i.test(v.lang))
+  if (!voice) return
+  const line=new SpeechSynthesisUtterance(seconds===10?'Ten seconds left!':'Five seconds!')
+  line.voice=voice
+  line.lang=voice.lang
+  line.volume=volume
+  line.rate=1.08
+  let done:()=>void
+  const over=new Promise<void>(resolve=>{done=resolve})
+  // A slow voice must not speak an obsolete number or block the next announcement.
+  let timer=window.setTimeout(stop,650)
+  function finish() {
+    clearTimeout(timer)
+    line.onend=line.onerror=line.onstart=null
+    delete document.body.dataset.saying
+    done()
+  }
+  function stop() {
+    finish()
+    synth.cancel()
+  }
+  line.onstart=()=>{
+    clearTimeout(timer)
+    timer=window.setTimeout(stop,2200)
+    document.body.dataset.saying='countdown-'+seconds
+  }
+  line.onend=line.onerror=finish
+  try { synth.speak(line) } catch { finish(); return }
+  return {over,stop}
+}
+
+let warned=false
+/** TV only. Call once per whole second, with -1 to reset on extra time or a pause. */
+export function countdown(seconds:number) {
+  if(seconds<=0 || seconds>=10) {
+    warned=false
+    announcer.cancelWarning()
+  }
+  if(muted || volume<=0 || seconds<0 || seconds>10)return
+  if(!warned && (seconds===10 || seconds===5)) {
+    try { warned=announcer.warn(()=>speakTime(seconds)) } catch { /* Ticks still work. */ }
+  }
+  // The final five beats brighten, then the last three double up like a stopwatch.
+  const pitch=seconds>5 ? 79 : 81+(5-seconds)*2
+  const notes=seconds===0 ? [88,76] : seconds<=3 ? [pitch,pitch] : [pitch]
+  void player.cue({
+    notes, wave:'triangle', step:seconds===0 ? .11 : .23,
+    decay:seconds===0 ? .32 : .095, level:seconds===0 ? .15 : seconds<=5 ? .115 : .075,
+  },true).catch(()=>{})
+}
 
 let lastFocus = -Infinity
 export function feedback(event: Feedback, theme: ButtonSounds) {

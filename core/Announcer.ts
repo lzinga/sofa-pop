@@ -35,6 +35,7 @@ export class Announcer {
   private pools=new Map<string,Line[]>()
   private queue:Job[]=[]
   private current?:{ stop():void }
+  private warning?:Playing
   private timer?:ReturnType<typeof setTimeout>
   private hold=0
   private busy=false
@@ -61,6 +62,26 @@ export class Announcer {
   }
   /** Read a question exactly as it is written on the TV. */
   read(game:string,prompt:string,cue:Cue={}) { this.add(this.pools.get(game+'-prompt-'+slug(prompt)),cue) }
+  /** A live clock warning shares the speaker but must never wait in the queue. */
+  warn(play:()=>Playing|undefined) {
+    if(!this.enabled || this.busy || this.current || Date.now()/1000<this.hold) return false
+    const warning=play()
+    if(!warning) return false
+    this.warning=this.current=warning
+    this.voice.duck(true)
+    void warning.over.then(()=>{
+      if(this.current!==warning)return
+      this.warning=this.current=undefined
+      this.voice.duck(false)
+      this.next()
+    })
+    return true
+  }
+  cancelWarning() {
+    if(!this.warning)return
+    this.cut()
+    this.next()
+  }
   private add(pool:Line[]|undefined,{priority=1,delay=0,fresh=2,within=Infinity,start}:Cue) {
     if(!pool || !this.enabled) return
     const now=Date.now()/1000
@@ -76,7 +97,7 @@ export class Announcer {
   }
   private cut() {
     const last=this.current
-    this.current=undefined
+    this.warning=this.current=undefined
     if(!last) return
     last.stop()
     this.voice.duck(false)

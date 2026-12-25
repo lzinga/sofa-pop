@@ -18,6 +18,7 @@ export interface LobbySpec {
   effect?: (event:RoundEffect,actor?:number)=>void
   duck?: (quiet:boolean)=>void
   mute?: { on():boolean; toggle():void }
+  countdown?:(seconds:number)=>void
   voice?: Announcer
   connection?: () => Config
   buttonSounds?: ButtonSounds
@@ -65,7 +66,7 @@ export class LobbyScene extends PartyScene {
     const lock = this.button(1356,215,216,'Lock room',() => session.toggleLock(),paper,55,27)
     const grid = playerGrid(this,cast,manifest.maxPlayers,poses,sound,seat => this.remove(session,seat))
     const rounds = this.spec.roundAudio && manifest.round ? roundScreen(this,session,manifest,{
-      audio:this.spec.roundAudio,effect:this.spec.effect,duck:this.spec.duck,mute:this.spec.mute,voice:this.spec.voice}) : undefined
+      audio:this.spec.roundAudio,effect:this.spec.effect,duck:this.spec.duck,mute:this.spec.mute,voice:this.spec.voice,countdown:this.spec.countdown}) : undefined
     const add = this.button(884,701,243,rounds?'Start round':'+ Join here',() => {
       if (rounds) rounds.start()
       else this.pick(session,cast)

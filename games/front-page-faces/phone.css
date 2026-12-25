@@ -18,6 +18,8 @@ body:has(#round[data-game=front-page-faces][data-input]:not([hidden])) main{marg
 #round .sources{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #round .sources button{min-height:60px;font-size:22px}
 #round .sources [data-second]{background:#fffbf3}
+#round .selfie{display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-items:center}
+#round .selfie video{grid-column:1/-1;width:min(100%,54dvh);aspect-ratio:1;object-fit:cover;transform:scaleX(-1);background:#21142d;border-radius:15px}
 #round .faces,#round .earlier{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 #round .earlier:empty{display:none}
 #round :is(.faces,.earlier) button{font-size:clamp(38px,12vw,58px);line-height:1;padding:0;aspect-ratio:1;width:100%;background:#ffe08a;overflow:hidden}

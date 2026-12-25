@@ -32,6 +32,8 @@ window.start = (step = 1,prompt = 'Your face when the cat knocks it over while s
   clean = round.compose(body,prompt,entry => { window.sent.push(entry) },'3/'+step)
 }
 window.valid = entry => round.valid(entry,'')
+window.expire = () => round.timeout('')
+window.endMatch = () => round.cleanup()
 window.pixels = () => {
   const c = document.querySelector('.editor .canvas canvas')
   return c.getContext('2d').getImageData(0,0,480,480).data
@@ -283,9 +285,10 @@ async function editor(base:string,script:string) {
     await canvas.waitFor()
     await tap('[data-print]')
     assert.match(await run<string>('window.sent.at(-1).slice(0,12)'),/^data:image/)
-    await run('window.start(1)')
+    await run('window.endMatch()')
     await run('window.start(4)')
     assert.equal(await page.locator('[data-earlier]').count(),0)
+    assert.ok(await run<boolean>('Array.from({length:40},window.expire).every(v=>window.valid(v) && !v.includes("data:"))'))
 
     // Photos: turned by the camera, enormous, or not photos at all.
     const gallery = page.locator('input[type=file]:not([capture])')
@@ -357,6 +360,35 @@ async function editor(base:string,script:string) {
     const gaps = frames[0].slice(1).map((t,i) => t-frames[0][i]).sort((a,b) => a-b)
     console.log('Growing with a CPU four times slower: median frame '+gaps[22].toFixed(1)+' ms, slowest '+gaps.at(-1)!.toFixed(1)+' ms.')
     await cdp.send('Emulation.setCPUThrottlingRate',{rate:1})
+    assert.deepEqual(errors,[])
+    // Hosted selfie uses a low-resolution in-page stream. No physical camera or photo needed.
+    const secure='https://editor.example/'
+    await page.route(secure,r=>r.fulfill({contentType:'text/html',body:html}))
+    await page.route(secure+'phone.css',async r=>r.fulfill({contentType:'text/css',body:await (await page.request.get(base+'phone.css')).text()}))
+    await page.goto(secure)
+    await page.addScriptTag({content:script})
+    await run(`navigator.mediaDevices.getUserMedia=async opts=>{
+      if(opts.audio!==false || opts.video.width.ideal!==640)throw Error('Wrong constraints')
+      const canvas=window.camera=document.createElement('canvas')
+      canvas.width=640
+      canvas.height=480
+      window.live=canvas.captureStream(10)
+      canvas.getContext('2d').fillRect(0,0,320,480)
+      return window.live
+    }`)
+    await page.getByText('Take selfie').tap()
+    await page.getByText('Take photo').tap()
+    await canvas.waitFor()
+    assert.ok(await run<boolean>('!window.live.active && !window.sent.length'))
+    await tap('[data-swap]')
+    await page.getByText('Take selfie').tap()
+    await page.locator('.selfie video').waitFor()
+    await run('window.start(2)')
+    assert.ok(await run<boolean>('!window.live.active && !window.sent.length'))
+    await run("navigator.mediaDevices.getUserMedia=async()=>{throw Error('Declined')}")
+    await page.getByText('Take selfie').tap()
+    await page.getByText('Camera unavailable',{exact:false}).waitFor()
+    await page.getByText('Gallery',{exact:true}).waitFor()
     assert.deepEqual(errors,[])
     console.log('The photo editor passed.')
   } finally { await browser.close() }

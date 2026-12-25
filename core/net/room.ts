@@ -19,13 +19,15 @@ export type Seat = {
   lost?: number
 }
 type Owner = { token: string; seat: Seat }
-export type HostButton = 'next' | 'pause' | 'back' | 'skip'
+export type HostButton = 'next' | 'extend' | 'pause' | 'back' | 'skip'
 /** The TV buttons that the host's phone mirrors. It holds labels only, never prompts or answers. */
 export type HostMenu = {
   /** Names the current screen. Every press has to quote it. */
   id: string
   /** The main button. `why` is a short reason while it is off. */
   next?: { label: string; on: boolean; why?: string }
+  early?: boolean
+  extend?: string
   pause?: string
   /** `sure` is the label for the second tap. */
   back?: { label: string; sure: string }
@@ -129,7 +131,7 @@ export class Room {
     if (!menu || id !== menu.id || this.clock() - this.since < hostPause) return 'The TV has moved on.'
     if (button === 'next') {
       if (!menu.next?.on) return menu.next?.why || 'Not yet.'
-    } else if (button !== 'pause' && button !== 'back' && button !== 'skip' || !menu[button]) return 'Not available now.'
+    } else if (button !== 'extend' && button !== 'pause' && button !== 'back' && button !== 'skip' || !menu[button]) return 'Not available now.'
     this.desk!.press(button)
   }
   /** A match is running, so nobody can join. The final scores are a good moment to come in. */

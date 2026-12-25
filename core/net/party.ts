@@ -165,6 +165,7 @@ export function host(room: Room, config: Config, render: () => void, status: (s:
         if (!room.round && Date.now() - lastGesture < 100) return
         lastGesture = Date.now()
         const error = room.action(token, m.action, m.value)
+        if(room.round && typeof m.action==='string' && m.action.startsWith('draft:'))return
         if (!error && room.round) publish()
         send(c, error ? { type: 'error', message: error } : { type: 'received', action: m.action })
         return

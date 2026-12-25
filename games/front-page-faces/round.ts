@@ -3,7 +3,7 @@ import { graphemes } from '../../core/net/room'
 import manifest from './game.json'
 import { prompts } from './prompts'
 import { portraits, paintFace } from './portraits'
-import { open, openPhoto, photoLimit, sheet, validPicture } from './picture'
+import { open, openPhoto, photoLimit, sheet, validPicture, selfie } from './picture'
 import { createEditor } from './editor'
 import { side } from './warp'
 
@@ -112,11 +112,9 @@ const printed = new Map<string,string>()
 
 // Finished faces from this match, by round. They live in this phone's memory and nowhere else.
 const album = new Map<number,string>()
-let albumRoom = ''
 
 // Android may close the whole browser while the camera is open, and the new page starts from nothing.
-// This note says which question was open, then 'lost'. It never holds the photo. It is in localStorage,
-// like the seat, because a restarted browser does not have to bring sessionStorage back.
+// This local note stores only the prompt variant or 'lost'. Android can discard sessionStorage.
 let shooting = false
 function note(value?:string) {
   try {
@@ -129,12 +127,23 @@ function note(value?:string) {
 }
 
 export const round:RoundDefinition = {
+  anonymousVote:true,
+  timeoutMessage:'Time’s up! An emoji took your place. Your photo stayed private.',
+  cleanup() {
+    album.clear()
+    printed.clear()
+    shooting = false
+  },
+  timeout() {
+    // Never submit a player's unfinished draft or pick a previous photo for them.
+    return [...masks.keys()][Math.floor(Math.random()*masks.size)]
+  },
   create(_players,n) {
     const index = dealPrompt(), prompt = prompts[index]
     const step = (n-1)%manifest.rounds+1, final = step === manifest.rounds
     if (step === 1) printed.clear()
     return {
-      title: prompt,
+      title: prompt, seconds:90,
       // The phone learns which round of the match this is. The last one offers its earlier faces.
       variant: index+'/'+step,
       prompt: () => prompt,
@@ -144,18 +153,18 @@ export const round:RoundDefinition = {
         '💛 Only use pictures of people who are happy to be on TV.'
       ] : final ? [
         '🗞️ Last edition! Start fresh, or rework one of your earlier faces.',
-        '📱 Faces stay on your phone and this TV, and vanish when the pages close.',
+        '📱 This match’s faces are cleared when the match ends.',
         '💛 Only use pictures of people who are happy to be on TV.'
       ] : [
         ['📰 New story! Pull the face that fits.','🎈 Try holding your finger still with Grow, Shrink or Swirl.'],
         ['📰 Stop the presses! We need another face.','👑 Stickers can be dragged, turned and stretched.']
       ][step%2],
-      recap: ['💛 Only use pictures of people who are happy to be on TV.'],
-      coach: 'Rub to smudge • Hold to grow, shrink or swirl • Only people who are happy to be on TV • Camera trouble? Use your camera app, then Gallery',
+      recap: ['💛 Only use pictures of people who are happy to be on TV.','⏰ Out of time? We’ll use an emoji. Only you can send your photo.'],
+      coach: 'Hold to grow, shrink or swirl • Camera trouble? Try Gallery • Time’s up? We pick an emoji.',
       voteCoach: 'Pick your favourite. Not your own, nice try!',
       suspense: 'And the front page goes to…',
-      nudge: names => 'Holding the presses for '+names+'. Take your time, superstar.',
-      nudgeAfter: 150,
+      nudge:names=>'Still editing • '+names+' • Ask the host for extra time.',
+      nudgeAfter:65,
       question: 'Which face belongs on the front page?',
       aloud: {write:prompt},
       reveal: 'In today’s news: '+prompt,
@@ -165,7 +174,8 @@ export const round:RoundDefinition = {
   card(root,entry,_volume,variant = '') {
     const card = root.closest<HTMLElement>('[data-seat]'), tv = root.closest<HTMLElement>('#partyRound')
     const seat = Number(card?.dataset.seat) || 1
-    root.append(frontPage(entry,seat))
+    const position = Number(card?.dataset.position) || seat
+    root.append(frontPage(entry,position))
     if (!card || !tv) return
     // Before the vote every paper lies rolled up on the doorstep, then opens in the middle of the TV.
     // The winner opens once more after the result.
@@ -183,9 +193,9 @@ export const round:RoundDefinition = {
     return { stop, show:() => new Promise<void>(finish => {
       done = finish
       stage = make('div',encore ? 'doorstep extra' : 'doorstep')
-      const page = frontPage(entry,seat)
-      page.querySelector('.masthead')!.after(make('div','smallPrint',printLine(seat,step)),make('div','headline',prompts[index] ?? ''))
-      page.append(make('div','byline',card.querySelector('header b')?.textContent ?? ''))
+      const page = frontPage(entry,position)
+      page.querySelector('.masthead')!.after(make('div','smallPrint',printLine(position,step)),make('div','headline',prompts[index] ?? ''))
+      page.append(make('div','byline',encore ? card.querySelector('header b')?.textContent ?? '' : 'Edition '+position))
       if (from && before) {
         const snapshot = make('div','before'), old = new Image(side,side)
         old.src = before
@@ -200,8 +210,7 @@ export const round:RoundDefinition = {
   },
   compose(root,prompt,submit,variant = '') {
     const step = stepOf(variant)
-    if (step === 1 || albumRoom !== location.hash) album.clear()
-    albumRoom = location.hash
+    if (step === 1) album.clear()
 
     const title = make('h2','headline',prompt)
     const picker = make('div','picker'), studio = make('div','studio'), quote = make('div','quote'), finish = make('div','finish')
@@ -211,7 +220,7 @@ export const round:RoundDefinition = {
     // from is the round of the earlier face in the editor, or 0 for a fresh start.
     let generation = 0, from = 0
     // A phone that lost a photo to its camera gets Gallery first from then on, until a selfie works.
-    const question = location.hash+'/'+variant, left = shooting ? '' : note()
+    const question = 'camera/'+variant, left = shooting ? '' : note()
     let weak = !!left
     if (weak) note('lost')
     function camera(open:boolean) {
@@ -259,6 +268,7 @@ export const round:RoundDefinition = {
     const back = button('Keep this one','keep')
     back.onclick = () => { generation++; status.textContent = ''; show(true) }
     const sources = make('div','sources')
+    let stopCamera: (()=>void)|undefined
     for (const takesSelfie of weak ? [false,true] : [true,false]) {
       const file = document.createElement('input')
       file.type = 'file'
@@ -270,6 +280,20 @@ export const round:RoundDefinition = {
       pick.onclick = () => {
         camera(takesSelfie)
         if (takesSelfie) editor.rest()
+        // Hosted phones can take a small still without switching to a separate camera app.
+        if (takesSelfie && location.protocol==='https:' && typeof navigator.mediaDevices?.getUserMedia==='function') {
+          generation++
+          status.textContent=''
+          picker.hidden=true
+          stopCamera=selfie(root,(canvas,error)=>{
+            stopCamera=undefined
+            picker.hidden=false
+            camera(false)
+            if(canvas){ weak=false; note(''); edit(canvas) }
+            else if(error)status.textContent='Camera unavailable. Use your camera app, then Gallery.'
+          })
+          return
+        }
         file.click()
       }
       file.addEventListener('cancel',() => camera(false))
@@ -366,6 +390,11 @@ export const round:RoundDefinition = {
     root.append(title,picker,studio)
     show(false)
     if (left === question) status.textContent = 'Photo lost. Use your camera app, then Gallery.'
-    return () => { generation++; editor.stop(); delete root.dataset.step }
+    return () => {
+      generation++
+      stopCamera?.()
+      editor.stop()
+      delete root.dataset.step
+    }
   },
 }

@@ -8,6 +8,7 @@ export interface TvCard {
 }
 
 export interface RoundRules {
+  seconds?:number
   title:string
   variant?:string
   /** The only field that is sent to one phone. Everything else stays on the TV. */
@@ -47,9 +48,14 @@ export interface RoundRules {
 export interface RoundDefinition {
   // roundNumber keeps counting through rematches in one room, so 1 means nobody has seen the rules yet.
   create(players:number[], roundNumber:number): RoundRules
+  cleanup?():void
+  timeout?(prompt:string,variant?:string):string
+  timeoutMessage?:string
+  drafts?:boolean
+  anonymousVote?:boolean
   // Render once per phone, provide submission, optional cleanup on transition.
   // Show the question and the input only. How-to text belongs in brief and coach.
-  compose(root:HTMLElement, prompt:string, submit:(entry:string)=>void, variant?:string): void | (()=>void)
+  compose(root:HTMLElement, prompt:string, submit:(entry:string)=>void, variant?:string, draft?:(entry:string)=>void): void | (()=>void)
   valid(entry:string, prompt:string, variant?:string):boolean
   /** Cards play sounds of their own, so nobody talks while they perform. */
   loud?:boolean
