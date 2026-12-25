@@ -1,0 +1,21 @@
+[
+  {"id":"wild-cards-rules-intro-1","seconds":2.6,"text":"Welcome to Wild Cards! I’m Flip."},
+  {"id":"wild-cards-rules-step-1-1","seconds":4.2,"text":"Two cards, two punchlines. Someone else has each of your questions."},
+  {"id":"wild-cards-rules-step-2-1","seconds":3.6,"text":"Pick the funniest answer. Writers, sit this vote out."},
+  {"id":"wild-cards-rules-step-3-1","seconds":4.6,"text":"In round two, I change the question after you vote. Same answers. Vote again!"},
+  {"id":"wild-cards-rules-step-4-1","seconds":3.6,"text":"One last question for everybody. Two hundred points up for grabs!"},
+  {"id":"wild-cards-round-one-1","seconds":2.7,"text":"Open mic! Let's see your best material."},
+  {"id":"wild-cards-round-two-1","seconds":3.2,"text":"Time for the Flip! Watch out for that second question."},
+  {"id":"wild-cards-round-three-1","seconds":2.6,"text":"It's the Big One. One card each!"},
+  {"id":"wild-cards-phones-open-1","seconds":2.2,"text":"Your cards are on your phone."},
+  {"id":"wild-cards-all-in-1","seconds":1.3,"text":"Cards in!"},
+  {"id":"wild-cards-votes-open-1","seconds":1.7,"text":"Which one wins?"},
+  {"id":"wild-cards-votes-open-2","seconds":1.6,"text":"A, or B?"},
+  {"id":"wild-cards-flip-1","seconds":1.5,"text":"Plot twist!"},
+  {"id":"wild-cards-flip-2","seconds":1.7,"text":"New question!"},
+  {"id":"wild-cards-flip-3","seconds":1.5,"text":"Flip it!"},
+  {"id":"wild-cards-votes-in-1","seconds":2,"text":"Let's count those votes."},
+  {"id":"wild-cards-final-vote-1","seconds":2.8,"text":"Last vote! Pick your favourite punchline."},
+  {"id":"wild-cards-final-winner-1","seconds":3.4,"text":"Give it up for the wildest card at the table!"},
+  {"id":"wild-cards-rematch-1","seconds":2,"text":"Deal another hand?"}
+]

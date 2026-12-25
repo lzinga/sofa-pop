@@ -185,10 +185,15 @@ test('every recorded clip is on disk, short, and reads a question the game reall
   asked('front-page-faces',require('../games/front-page-faces/prompts').prompts)
   asked('noise-complaint',require('../games/noise-complaint/sounds').scenes)
   const ids=new Set<string>()
-  for(const [folder,lines] of Object.entries(voicePacks)) for(const {id,seconds} of lines) {
+  for(const [folder,lines] of Object.entries(voicePacks)) for(const line of lines) {
+    const {id,seconds}=line
     assert.ok(!ids.has(id),'duplicate recording '+id)
     ids.add(id)
     assert.ok(id.startsWith((folder==='src'?'shared':path.basename(folder))+'-'),id)
+    if('text' in line){
+      assert.ok(typeof line.text==='string' && line.text.trim() && seconds>.4 && seconds<7,id)
+      continue
+    }
     assert.ok(fs.existsSync(path.join(__dirname,'..',folder,'audio/ui',id+'.mp3')),id)
     assert.ok(seconds>.4 && seconds<7,id)
     if(id.includes('-prompt-')) assert.ok(spoken.has(id),id)

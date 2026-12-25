@@ -263,12 +263,17 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     if(!r || !root) return
     if(early){
       early=false
+    } else if(!r.held && r.ready && r.ballot?.showResult){
+      r.held=true
+      phase='tally'
+      held=true
+      showBallot(r,true)
     } else if(r.held && r.phase==='vote' && r.duel){
       r.draw()
       r.advance()
       r.held=true
       match.record(r)
-    } else if(r.held){
+    } else if(r.held && phase!=='tally'){
       sound.voice?.stop()
       // A host in a hurry skips the rest of a staged reveal too.
       if(left && phase==='result') root.dataset.skipped=''
@@ -276,6 +281,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     } else if(r.phase==='result') return r.final && phase!=='final'?scores(r):start()
     else {
       if(!r.advance()) return
+      phase=''
       r.held=true
       match.record(r)
     }
@@ -427,7 +433,19 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     if(aloud?.write) sound.voice?.read(game.id,aloud.write,{delay:.3})
     if(!aloud?.write || number===1) say('phones-open',{delay:.3,fresh:8})
   }
+  function showBallot(r:RoundState,reveal:boolean){
+    const ballot=r.ballot!
+    heading(r,reveal?'Results':'Vote '+(r.ballotIndex+1)+' of '+r.ballots.length,ballot.question)
+    const grid=element('main',root!)
+    grid.dataset.index=String(r.ballotIndex)
+    ballot.render(grid,r,reveal)
+    element('p',root!).id='progress'
+    effect(reveal?'page':'reveal')
+    buttons(reveal?'Continue':'Start voting')
+    beat(reveal?3:1)
+  }
   function reveal(r:RoundState){
+    if(r.ballot)return showBallot(r,false)
     const players=r.players.length, wait=(r.rules.deal ?? pace.deal)*(players>5?.66:1)
     heading(r,'Vote',r.rules.tease ?? r.rules.question)
     if(!r.rules.odd) element('div',root!,r.rules.title)
@@ -468,7 +486,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     tour++
     cards.forEach(card=>card.stop())
     if(r.rules.aloud?.vote) sound.voice?.read(game.id,r.rules.aloud.vote,{delay:.3})
-    say('votes-open',{delay:.3,fresh:8})
+    say(r.ballot?.announcement ?? 'votes-open',{delay:.3,fresh:8})
     clearInterval(clock)
     left=waited=0
     absence.fresh()
@@ -483,7 +501,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     timer(r)
   }
   function result(r:RoundState){
-    const title=heading(r,'Results',!r.votes.size?'Voting closed':r.rules.odd?'':r.rules.suspense ?? 'And the winner is…')
+    const title=heading(r,'Results',!r.hasVotes?'Voting closed':r.rules.odd?'':r.rules.suspense ?? 'And the winner is…')
     title.dataset.title=''
     table(r)
     for(const card of root!.querySelectorAll('article')){
@@ -495,11 +513,11 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     if(r.rules.odd){
       // The game stages this reveal itself, with its own styles and sound.
       outcome(r)
-      if(r.votes.size)effect(r.caught?'caught':'escaped')
+      if(r.hasVotes)effect(r.caught?'caught':'escaped')
     } else {
       quiet(true)
       cleanups.push(()=>quiet(false))
-      if(r.votes.size)say('votes-in',{delay:.1,within:pace.suspense})
+      if(r.hasVotes)say('votes-in',{delay:.1,within:pace.suspense})
     }
     beat(pace.suspense)
   }
@@ -507,8 +525,9 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     const title=root!.querySelector<HTMLElement>('[data-title]')!
     title.textContent=r.result()
     title.id='result'
-    const high=Math.max(...r.players.map(p=>r.count(p.number)))
     const points=r.points()
+    const rank=(seat:number)=>r.ballots.length?points.get(seat)!:r.count(seat)
+    const high=Math.max(...r.players.map(p=>rank(p.number)))
     for(const {number:seat} of r.players){
       const card=root!.querySelector('[data-seat="'+seat+'"]')!
       const [tally,score]=card.querySelectorAll(':scope > small')
@@ -516,14 +535,14 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       tally.textContent=(r.timedOut.has(seat)?'Auto • ':'')+(odd?(r.rules.oddLabel ?? 'Odd player')+' • ':'')+votes+(votes===1?' vote':' votes')
       const row=r.standings?.find(s=>s.seat===seat)
       if(row) score.textContent='+'+points.get(seat)+'  •  '+row.total+' total'
-      if(high && (r.rules.odd?odd:votes===high))card.className='winner'
+      if(high && (r.rules.odd?odd:rank(seat)===high))card.className='winner'
     }
   }
   function verdict(r:RoundState){
     if(!r.rules.odd){
       outcome(r)
       quiet(false)
-      if(r.votes.size)effect(root!.querySelectorAll('.winner').length>1?'tie':'win')
+      if(r.hasVotes)effect(root!.querySelectorAll('.winner').length>1?'tie':'win')
     }
     label=r.final?'Final scores':'Next round'
     beat(pace.result)
@@ -579,6 +598,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
   }
 
   function message(r:RoundState,ready:boolean){
+    if(phase==='tally') return 'Every vote counts toward the round score.'
     if(phase==='final') return 'Fancy a rematch?'+(r.podium && !room.locked && room.seats.length<game.maxPlayers?'   •   Somebody new? Return to the lobby for the code.':'')
     if(phase==='brief') return early?'Your phone is ready. Start whenever you like!':'Eyes up here! Your phone wakes up in a moment.'
     if(phase==='result') return r.held && !r.rules.odd?'\u00a0':
@@ -648,7 +668,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     if(!r || !root) return
     absence.look(r.seated)
     const stage=r.phase==='write' && (early || r.held)?'brief':r.phase
-    if(phase!==stage && phase!=='final'){
+    if(phase!==stage && phase!=='final' && phase!=='tally'){
       phase=stage
       held=r.held
       ;({brief,write,vote:reveal,result})[stage](r)
@@ -670,11 +690,11 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       full=ready
       // The step is also complete once the host goes on without the last player.
       if(last || ready && news){
-        beat(phase==='write'?pace.allIn:pace.voted)
+        beat(r.ballot?1:phase==='write'?pace.allIn:pace.voted)
         sound.voice?.stop()
         if(phase==='write') say('all-in',{within:pace.allIn})
         // The other games open the envelope on the next screen.
-        else if(r.rules.odd && r.votes.size) say('votes-in',{within:pace.voted})
+        else if(r.rules.odd && r.hasVotes) say('votes-in',{within:pace.voted})
       }
     }
     if(r.held && phase==='vote') label=r.duel?'Show results':'Start voting'
@@ -700,7 +720,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     const done=phase==='final'
     // Releasing a held phase and pausing both give a button a new meaning.
     const out=leaveOut(r)
-    return {screen:[r.id,phase,r.held,paused,out?.key].join(),next:{label,on:!next.disabled},
+    return {screen:[r.id,r.ballotIndex,phase,r.held,paused,out?.key].join(),next:{label,on:!next.disabled},
       skip:out && {label:out.label,sure:out.sure},
       early,
       extend:r.seconds?'+15 s':undefined,

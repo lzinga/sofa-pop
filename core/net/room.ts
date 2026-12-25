@@ -51,6 +51,7 @@ const segmenter =
 export function graphemes(text: string) {
   return segmenter ? Array.from(segmenter.segment(text), p => p.segment) : Array.from(text)
 }
+export const containsAddress = (value:string) => /(?:\d{1,3}\.){3}\d{1,3}|::|(?:[\da-f]{1,4}:){3,}/i.test(value)
 export function playerName(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 512) return null
   const clean = value
@@ -59,7 +60,7 @@ export function playerName(value: unknown): string | null {
     .replace(/[\u202A-\u202E\u2066-\u2069]/gu, '')
     .trim()
   const length = graphemes(clean).length
-  if (length > 24 || /(?:\d{1,3}\.){3}\d{1,3}|::|(?:[\da-f]{1,4}:){3,}/i.test(clean)) return null
+  if (length > 24 || containsAddress(clean)) return null
   return clean
 }
 export const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'

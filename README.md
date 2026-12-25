@@ -2,7 +2,7 @@
 
 **[Play on the big screen](https://lzinga.github.io/sofa-pop/)** · [Join on a phone](https://lzinga.github.io/sofa-pop/phone.html) · [Try it solo](https://lzinga.github.io/sofa-pop/practice.html)
 
-Three family party games for **3–10 players**. Share one TV or computer screen and use your phones as controllers. Everyone plays in a browser.
+Four family party games for **3–10 players**. Share one TV or computer screen and use your phones as controllers. Everyone plays in a browser.
 
 [![Sofa Pop! main menu with a star bouncing on a red sofa beside the Host a party button](docs/sofa-pop.png)](https://lzinga.github.io/sofa-pop/)
 
@@ -19,6 +19,7 @@ Three family party games for **3–10 players**. Share one TV or computer screen
 | [Copycats · Operation Second Dinner](games/copycats/README.md) | 4–10 | One hungry cat gets a different question. Compare answers and drawings to catch the bluff before they sneak a second dinner. |
 | [Front Page Faces](games/front-page-faces/README.md) | 3–10 | Turn a selfie, gallery photo or cartoon face into tomorrow's front page. Vote for your favourite before the artists are revealed. |
 | [Noise Complaint](games/noise-complaint/README.md) | 3–10 | Tell a story with three sounds chosen by name alone. Everyone hears the result together on the TV. |
+| [Wild Cards](games/wild-cards/README.md) | 3–10 | Write punchlines, vote on anonymous pairs and see what happens when Flip changes the question. |
 
 Playing alone? Open the [practice room](https://lzinga.github.io/sofa-pop/practice.html) on a computer to try the TV and four virtual phones in one browser.
 
@@ -30,9 +31,11 @@ Sofa Pop! uses Phaser 4 and TypeScript. Install Node.js LTS and run `npm ci` onc
 
 Run **Start-Phaser.cmd** or **npm start** in this folder and leave the server running. Open [Practice room](http://localhost:3218/practice.html) in a desktop browser. Choose **Host a party → Copycats → Play** on the TV. Pick a different cat in each of the four phone panels, then press **Start round** on the first phone or on the TV. Use the numbered buttons to enlarge one phone for drawing and **All** to switch back. Answer and vote on each phone. The TV moves on by itself.
 
+To try **Wild Cards**, choose **Host a party → Wild Cards → Play** and pick a different card on each phone.
+
 Practice uses private browser message channels and the normal game rules. Everyone at the monitor can see the prompts. It does not test Wi-Fi or PeerJS. To exercise PeerJS on one computer, open [the TV](http://localhost:3218) and enter its code in separate [phone tabs](http://localhost:3218/phone.html). On physical phones use the TV QR on the same Wi-Fi. Localhost on a phone points to that phone. Guest network isolation or blocked .local discovery may prevent joining.
 
-Copycats uses recorded upright bass, piano, electric guitar, trumpet and saxophone with synthesized percussion. The score responds to arrivals, writing, completed answers, voting and the outcome. Open **Settings → Sound studio** to preview the title and lobby themes.
+Copycats uses recorded upright bass, piano, electric guitar, trumpet and saxophone with synthesized percussion. The score responds to arrivals, writing, completed answers, voting and the outcome. Wild Cards has two original tracks and uses an installed English voice for its own announcer lines. Open **Settings → Sound studio** to preview the title and lobby themes.
 
 ## Game night
 
@@ -50,17 +53,17 @@ Before you start, set the screen timeout on every phone to five minutes or longe
 | Reveal | Cards are dealt, front pages open or stories play, one at a time | By itself, then voting opens |
 | Vote | The question and how many have voted. Nobody can vote for themselves | 2 seconds after everyone votes or 25 seconds expire |
 | Result | A short suspense, the result, then an encore of the winner. Copycats has no encore, and Noise Complaint skips it above six players | After 6 seconds, including any encore |
-| Final scores | Places after four rounds | **New game** keeps the seats |
+| Final scores | Places after three rounds in Wild Cards and four in the other games | **New game** keeps the seats |
 
 Watch the paw ring empty in Copycats, read the print deadline in Front Page Faces, or follow the sound meter shrinking toward the bottom left in Noise Complaint. Each TV indicator shows the exact time left. Phones keep the same numerical countdown across all games.
 
-The TV starts the clock after the instructions. Copycats allows 30 seconds for text, 60 for sketches, 20 for snacks and 15 for the meter. Front Page Faces gives 90 seconds. Noise Complaint gives 45. The TV and host phone can add 15 seconds repeatedly. During the last ten seconds the clocks turn red and the TV ticks faster. With narration on, an available local English voice warns at ten seconds or at five if the narrator was busy.
+The TV starts the clock after the instructions. Copycats allows 30 seconds for text, 60 for sketches, 20 for snacks and 15 for the meter. Front Page Faces gives 90 seconds. Noise Complaint gives 45. Wild Cards allows 60 seconds for two answers or 35 for the finale, then 12 seconds per paired vote or 25 for the finale. The TV and host phone can add 15 seconds repeatedly. During the last ten seconds the clocks turn red and the TV ticks faster. With narration on, an available local English voice warns at ten seconds or at five if the narrator was busy.
 
 At zero, the TV fills missing Copycats answers and uses an emoji for an unfinished photo. Noise Complaint sends three beat positions to the TV as you edit. When time runs out, your chosen sounds stay in place and the TV fills any gaps with different sounds from your eight pads. Late votes abstain. With no votes, nobody earns points. Card order is shuffled once per round. Photo ballots use numbered editions until voting ends.
 
 The TV keeps prompts, entries and the countdown in view. Open **•••** for the current action, extra time, pause, sound and returning to the lobby. Opening the menu leaves the clock running. Tap outside it to close it.
 
-If a phone drops out, wake it, or open the link again in the same browser. Its seat, answer and points are kept. The TV waits only when it needs that phone, so one that locks itself during a show or after its answer holds nobody up. After 30 seconds offline, or a long silence, the host can choose **Go without ...**. The missing player joins the next question when they return. The input deadline continues during a disconnection unless paused. Reloading a phone drops an answer that has not been sent. **Try again**, a lost connection and a swipe back keep it.
+If a phone drops out, wake it, or open the link again in the same browser. Its seat, answer and points are kept. The TV waits only when it needs that phone, so one that locks itself during a show or after its answer holds nobody up. After 30 seconds offline, or a long silence, the host can choose **Go without ...**. The missing player joins the next question when they return. The input deadline continues during a disconnection unless paused. Wild Cards restores the latest draft the TV received and fills empty cards at timeout. In the other games reloading a phone drops an answer that has not been sent. **Try again**, a lost connection and a swipe back keep it.
 
 A match can start while a phone in the lobby is asleep, as long as enough others are awake. It joins the next question. Somebody new can join in the lobby or while the final scores are up.
 
@@ -69,8 +72,9 @@ A match can start while a phone in the lobby is asleep, as long as enough others
 | Copycats | 4–10 | Your phone shows your role. Only the copycat gets the alternate question, and they must bluff. Text, drawing, snacks and a 0 to 10 Meow Meter. The TV shows the answers first and the real question when voting opens. Catch the copycat with a unique highest vote count. A tie lets them escape. |
 | Front Page Faces | 3–10 | Take a selfie, pick a photo or borrow a famous face. Crop and zoom your photo, then smudge, grow, swirl, draw and add stickers to fit the story. In the last round earlier faces can be reworked. Vote for the best front page. |
 | Noise Complaint | 3–10 | Choose three distinct sounds by name from eight silent pads to answer a silly prompt. The TV performs every story by itself. Each round is judged another way. |
+| Wild Cards | 3–10 | Vote on pairs, vote again with a new question in The Flip, then answer one shared question. |
 
-Each vote pays one point and the top card one more, and ties all get it. Copycats pays two points for spotting the copycat and three for escaping.
+Wild Cards divides 100 points per matchup by vote share, 50 per Flip question and 200 in the finale. In Front Page Faces and Noise Complaint each vote pays one point and the top card one more, and ties all get it. Copycats pays two points for spotting the copycat and three for escaping.
 
 A recorded host talks on the TV only. **Settings** in the lobby has volume, sound, announcer and motion switches.
 
@@ -98,7 +102,7 @@ Use a current Node.js LTS installation. On Windows, double-click **Start-Phaser.
 | Compatible TV remote | Direction keys | OK or Select | Back |
 | Standard gamepad | D-pad or first pad's left stick | Button 0 (A) | Button 1 (B) |
 
-Mouse and touch activate on release. Drag off a control to cancel. Remote and gamepad support depends on the browser exposing those events. The shelf shows three games per page. Additional cards automatically reveal **Previous** and **Next**, which wrap around.
+Mouse and touch activate on release. Drag off a control to cancel. Remote and gamepad support depends on the browser exposing those events. The shelf shows four games per page. Additional cards automatically reveal **Previous** and **Next**, which wrap around.
 
 Use **Settings** to set TV volume, mute and motion preferences. **Sound studio** opens a separate tab with its own listening volume. Pick a track or a character, adjust pitch, then preview and save. The join level applies to all characters. Custom clips stay in that browser, must decode successfully and can be up to 500 KB. Playback is limited to two seconds. Choose **Restore original** to remove an override. Muting or switching soundtracks cancels queued entrances.
 
@@ -128,7 +132,7 @@ The shared lobby assumes a character picker, a ten-seat maximum and game-specifi
 
 ## Real-time phone controllers
 
-For continuous play, supply `live` on your game definition and omit `round`, `rounds` and `scoring`. Keep the regular lobby and how-to steps. The TV and host phone show **Start game**. The three current titles still use rounds.
+For continuous play, supply `live` on your game definition and omit `round`, `rounds` and `scoring`. Keep the regular lobby and how-to steps. The TV and host phone show **Start game**. The four current titles still use rounds.
 
 - In `phone(root, seat, set)`, build your controls inside root. Call `set(x, y, jump)` with the current stick position and a numeric button state. Call `set()` on release or pointer cancellation. Each game defines what its values mean.
 - In `tv({scene, players, read, finish})`, add Phaser objects to `scene.panel`. In the scene update loop, read `const [x=0, y=0, jump=0] = read(player.number)`. Validate ranges before applying movement. Call `finish()` to return to the lobby. Either setup function can return a cleanup function for listeners and timers.
@@ -196,7 +200,8 @@ For a recording, put a WAV, MP3, OGG or M4A in `games/<id>/audio/ui/` and use `{
 - `npm run test:relay` plays a round with phones that cannot open a direct connection, and restarts the server.
 - `npm run test:rules` runs every unit test, including rules, scoring, missing players and the announcer.
 - `npm run test:core` exercises networking, privacy and ten-seat voting without a browser.
-- `npm run test:family` runs one TV and four independent phone contexts across all three games. It plays a full four-round Copycats match from the host's phone, and tests contested seats, private prompts, reloads, a Noise Complaint round on the clock, the announcer, results and fresh codes.
+- `npm run test:wild` plays all three Wild Cards rounds on four practice phones.
+- `npm run test:family` runs one TV and four independent phone contexts across the original three games. It plays a full four-round Copycats match from the host's phone, and tests contested seats, private prompts, reloads, a Noise Complaint round on the clock, the announcer, results and fresh codes.
 - `npm run test:ten` checks that every TV screen fits 1280x720 with small, medium and ten-player tables.
 - `npm run test:missing` closes a phone in the middle of each game, goes on without it and takes it back. It needs about four minutes.
 - `npm run test:drafts` starts a match without a sleeping phone and checks that unsent work survives a swipe back and a lost connection, and that the code appears once the Wi-Fi is up.

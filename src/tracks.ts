@@ -3,5 +3,6 @@ import { shelfMusic } from './audio/music'
 import { music as title0 } from '../games/copycats/audio/music'
 import { music as title1 } from '../games/front-page-faces/audio/music'
 import { music as title2 } from '../games/noise-complaint/audio/music'
+import { music as title3 } from '../games/wild-cards/audio/music'
 
-export const tracks = [shelfMusic, ...title0, ...title1, ...title2]
+export const tracks = [shelfMusic, ...title0, ...title1, ...title2, ...title3]

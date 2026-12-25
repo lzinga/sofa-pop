@@ -463,7 +463,7 @@ async function ten(base:string) {
     await press(335,572)
     await screen('Pick a game')
     await tv.waitForTimeout(700)
-    await press(307+493,480)
+    await press(606,480)
     await screen('Front Page Faces. Play')
     await tv.waitForTimeout(500)
     await press(790,408)

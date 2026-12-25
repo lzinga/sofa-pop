@@ -2,5 +2,6 @@
 import { tv as title0 } from '../games/copycats/scenes'
 import { tv as title1 } from '../games/front-page-faces/scenes'
 import { tv as title2 } from '../games/noise-complaint/scenes'
+import { tv as title3 } from '../games/wild-cards/scenes'
 
-export const titles = [title0, title1, title2]
+export const titles = [title0, title1, title2, title3]

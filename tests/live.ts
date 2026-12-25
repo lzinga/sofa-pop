@@ -36,7 +36,7 @@ async function run(){
       await page.mouse.click(rect.x+x*rect.width/1600,rect.y+y*rect.height/900)
     }
     await press('Host a party',335,572)
-    await press('Pick a game',1293,480)
+    await press('Pick a game',994,480)
     await press('Noise Complaint. Play',790,408)
     const phones=await Promise.all([1,2].map(async i=>{
       if(!peer)return page.frameLocator('#phone'+i)

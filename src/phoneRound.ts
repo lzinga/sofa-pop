@@ -41,8 +41,9 @@ export function clearRound() {
 export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,value:string|number)=>boolean) {
   const step = view.round
   if (!step) return
-  const action = step.phase+':'+step.id
-  const key = [game.id,view.code,view.mine,step.id,step.phase,step.sent,step.wait,step.score?.final].join('/')
+  // PeerJS may decode absent optional fields as null. Index zero is a real ballot.
+  const action = step.phase+':'+step.id+(typeof step.ballotIndex==='number'?':'+step.ballotIndex:'')
+  const key = [game.id,view.code,view.mine,action,step.sent,step.wait,step.score?.final].join('/')
   function clock(){
     const timer=get('phoneTimer'), left=step?.seconds
     timer.hidden=left===undefined
@@ -99,6 +100,19 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
     heading.textContent = step.auto?(game.round?.timeoutMessage ?? 'Time’s up! Auto entry.'):step.abstained?'Voting closed':step.phase === 'write' ? 'Sent!' : 'Voted!'
   } else if (step.phase === 'vote') {
     heading.textContent = step.prompt
+    if(step.options){
+      step.options.forEach((text,i)=>{
+        if(i===step.ownIndex)return
+        const vote=document.createElement('button')
+        vote.type='button'
+        vote.dataset.vote=String(i+1)
+        vote.textContent=String.fromCharCode(65+i)+' · '+text
+        vote.onclick=()=>submit(i+1)
+        body.append(vote)
+      })
+      heading.focus({preventScroll:true})
+      return
+    }
     const order=step.choices ?? view.seats.map(p=>p.number)
     for (const [index,id] of order.entries()) {
       const seat=view.seats.find(p=>p.number===id)
@@ -121,7 +135,7 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
     // For focus and screen readers. The question itself is the visible heading.
     heading.textContent = 'Your turn'
     heading.classList.add('unseen')
-    if (game.round) cleanup = game.round.compose(body,step.prompt,submit,step.variant,value=>{if(key===active)send('draft:'+step.id,value)},step.role)
+    if (game.round) cleanup = game.round.compose(body,step.prompt,submit,step.variant,value=>{if(key===active)send('draft:'+step.id,value)},step.role,step.saved)
     else roundError('Update this controller by reloading the page.')
   }
   heading.focus({preventScroll:true})

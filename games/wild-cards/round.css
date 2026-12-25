@@ -1,0 +1,32 @@
+#partyRound[data-game=wild-cards]{
+  background:radial-gradient(#240d4122 1.5px,transparent 2px) 0 0/9px 9px,
+    repeating-conic-gradient(from 2deg at 50% 47%,transparent 0deg 10deg,#39085b30 10deg 20deg),
+    radial-gradient(ellipse at 50% 43%,#d74493,#78228b 58%,#310e50);
+  color:#fff7da
+}
+#partyRound[data-game=wild-cards] strong{font-size:3vh;background:#301039;border:.32vh solid #ffbe24;border-radius:6vh;padding:.65vh 2vw}
+#partyRound[data-game=wild-cards] h1{max-width:81vw;text-shadow:0 .55vh #301039}
+#partyRound[data-game=wild-cards] article{border:.5vh solid #301039}
+#partyRound[data-game=wild-cards] main[data-index]{padding:3vh 1.4vw 4vh;gap:3vh}
+#partyRound .wild-pair{min-height:48vh}
+#partyRound main[data-index] section{
+  --edge:#ff377b;position:relative;display:grid;align-content:center;gap:1vh;
+  background:#fff8de;color:#301039;border:1.25vh solid var(--edge);border-radius:3.5vh;
+  outline:.58vh solid #301039;box-shadow:0 1.25vh #301039;padding:4vh 1.6vw 2vh;overflow-wrap:anywhere
+}
+#partyRound main[data-index] section:nth-child(even){--edge:#20dbc9}
+#partyRound main[data-index] i{position:absolute;left:50%;top:0;transform:translate(-50%,-60%) rotate(-6deg);background:var(--edge);border:.5vh solid #301039;border-radius:50%;width:7.8vh;font:5.4vh/7vh Lilita}
+#partyRound .wild-pair span{font:6.8vh/1.02 Lilita}
+#partyRound .wild-pair span.long{font-size:5vh}
+#partyRound .wild-pair b{font:3.7vh Lilita;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#partyRound .wild-pair small{font:3.3vh Lilita}
+#partyRound main[data-index] section.won{background:#ffe16c;outline-color:#fff6b9}
+#partyRound .wild-final span{font:3.5vh/1.06 Lilita}
+#partyRound.dense .wild-final span{font-size:2.9vh}
+#partyRound.dense .wild-final span.long{font-size:2.35vh}
+#partyRound[data-game=wild-cards][data-phase=result] article>div>div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.1}
+@keyframes wildDeal{from{transform:translateY(15vh) rotate(-9deg) scale(.7);opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+  #partyRound.motion[data-phase=vote] main[data-index] section{animation:wildDeal .38s cubic-bezier(.17,.67,.43,1.25) both}
+  #partyRound.motion[data-phase=vote] main[data-index] section:nth-child(even){animation-delay:.13s}
+}

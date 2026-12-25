@@ -27,6 +27,10 @@ export const announcer = new Announcer(recordings,{
     if (muted || volume <= 0) return
     const clip = recordings.find(line=>line.id===id)
     if (!clip) return
+    if('text' in clip && typeof clip.text==='string'){
+      const text=clip.text
+      return ()=>speakLocal(text,id,clip.seconds*1000+700)
+    }
     const play = await player.line(clip.file)
     return play && (() => {
       const {over,stop} = play()
@@ -45,13 +49,13 @@ announcer.on = voiced && !muted && volume > 0
 try { if(announcer.on) window.speechSynthesis?.getVoices() } catch { /* Optional on TV browsers. */ }
 
 // Use only an installed voice. No names, room details or gameplay go to a speech service.
-function speakTime(seconds:number):Playing|undefined {
+function speakLocal(text:string,id:string,maxMs:number):Playing|undefined {
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return
   const synth=window.speechSynthesis
   if (synth.speaking || synth.pending || synth.paused) return
   const voice=synth.getVoices().find(v=>v.localService && /^en(-|$)/i.test(v.lang))
   if (!voice) return
-  const line=new SpeechSynthesisUtterance(seconds===10?'Ten seconds left!':'Five seconds!')
+  const line=new SpeechSynthesisUtterance(text)
   line.voice=voice
   line.lang=voice.lang
   line.volume=volume
@@ -72,8 +76,8 @@ function speakTime(seconds:number):Playing|undefined {
   }
   line.onstart=()=>{
     clearTimeout(timer)
-    timer=window.setTimeout(stop,2200)
-    document.body.dataset.saying='countdown-'+seconds
+    timer=window.setTimeout(stop,maxMs)
+    document.body.dataset.saying=id
   }
   line.onend=line.onerror=finish
   try { synth.speak(line) } catch { finish(); return }
@@ -89,7 +93,7 @@ export function countdown(seconds:number) {
   }
   if(muted || volume<=0 || seconds<0 || seconds>10)return
   if(!warned && (seconds===10 || seconds===5)) {
-    try { warned=announcer.warn(()=>speakTime(seconds)) } catch { /* Ticks still work. */ }
+    try { warned=announcer.warn(()=>speakLocal(seconds===10?'Ten seconds left!':'Five seconds!','countdown-'+seconds,2200)) } catch { /* Ticks still work. */ }
   }
   // The final five beats brighten, then the last three double up like a stopwatch.
   const pitch=seconds>5 ? 79 : 81+(5-seconds)*2

@@ -69,7 +69,7 @@ async function run() {
     async function enter(index:number,title:string) {
       await screen('Pick a game')
       await page.waitForTimeout(700)
-      await press(307+index*493,480)
+      await press(218+388*index,480)
       await screen(title+'. Play')
       await page.waitForTimeout(600)
       await press(790,408)
