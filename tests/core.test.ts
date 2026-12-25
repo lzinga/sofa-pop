@@ -240,7 +240,8 @@ test('Second Dinner rotates challenges and validates the specific ticket type on
 test('while the TV has the floor, phones get no prompt, ballot or result and cannot act',()=>{
   const seats=game.cast.slice(0,4).map((actor,i)=>({i,number:i+1,name:actor.name,online:true,local:false}))
   for(const {id,round:rules} of games){
-    const r=new RoundState(rules!,seats,1)
+    if(!rules) continue
+    const r=new RoundState(rules,seats,1)
     const match=new Match(1)
     const entry=(seat:number)=>id==='copycats'?'Tuna':id==='front-page-faces'?'🤩':
       Array.from({length:8},(_,j)=>String(j).repeat(4)).find(v=>rules!.valid(v,r.rules.prompt(seat)))!
@@ -295,8 +296,8 @@ test('the result cheers a clean sweep and a close call, but only at a bigger tab
   assert.match(play([2,1,1,2,3]).result(),/tie!/)
 })
 
-test('every game explains itself on the TV, briefly',()=>{
-  for(const {id,round:rules} of games)for(let n=1;n<=8;n++){
+test('every round game explains itself on the TV, briefly',()=>{
+  for(const {id,round:rules} of games.filter(g=>g.round))for(let n=1;n<=8;n++){
     const {brief,recap,coach,voteCoach,nudge}=rules!.create([1,2,3,4],n)
     assert.ok(brief && brief.length>=1 && brief.length<=3,id+' brief '+n)
     assert.ok(brief.every(line=>line.length<=95),id+' has a long line')

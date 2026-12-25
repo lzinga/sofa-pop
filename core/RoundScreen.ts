@@ -13,6 +13,7 @@ import type { PartyScene } from './PartyScene'
 import { RoundState } from './RoundState'
 
 export interface RoundSound {
+  score?:(state:import('./audio').MusicState)=>void
   audio:(on:boolean)=>number
   // actor is the sender's index in the game's cast. It comes with 'sent' and 'voted'.
   /** The same switch as in the settings, so nobody has to leave a match to silence the TV. */
@@ -45,7 +46,8 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
   let watch:number|undefined, crest='', offered='', full=false, turns=0
   let layer:ReturnType<typeof overlay>|undefined
   let absence=new Absence()
-  let match=new Match(game.rounds), briefed=false, guide=false, recap=false, sent=0
+  const length=game.rounds ?? 1
+  let match=new Match(length), briefed=false, guide=false, recap=false, sent=0
   let cleanups:(()=>void)[]=[], cards:(TvCard & {seat:number})[]=[]
   let clock:number|undefined, left=0, label='', paused=false, waited=0, stepped=-Infinity
   let early=false, previousSecond:number|undefined, deadline:number|undefined
@@ -96,7 +98,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     game.round?.cleanup?.()
     room.round=undefined
     early=false
-    match=new Match(game.rounds)
+    match=new Match(length)
     phase=''
     id=turns=0
     offered=''
@@ -245,7 +247,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       sound.audio(true)
       watch=window.setInterval(lookout,1000)
     }
-    if(match.finished) match=new Match(game.rounds)
+    if(match.finished) match=new Match(length)
     phase=''
     number=match.played+1
     effect('start')
@@ -370,7 +372,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     root!.dataset.phase=phase
     root!.dataset.variant=r.rules.variant ?? ''
     size(r.players.length)
-    crest=game.title+'   •   Round '+number+' of '+game.rounds+'   /   '+step
+    crest=game.title+'   •   Round '+number+' of '+match.length+'   /   '+step
     element('strong',root!,crest)
     return element('h1',root!,title)
   }
@@ -636,6 +638,12 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
   }
   function update(){
     const r=room.round
+    // The band keeps the secret until the TV names the winner.
+    sound.score?.(r ? {
+      phase:r.held && r.phase==='result' ? 'vote' : r.phase,
+      progress:r.progress.size/Math.max(1,r.crowd.length),
+      variant:r.rules.variant,caught:r.caught
+    } : {phase:'lobby',progress:0})
     if(guide) lead()
     if(!r || !root) return
     absence.look(r.seated)

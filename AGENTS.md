@@ -16,6 +16,10 @@ Planned changes from the first family playtest are in [PLAYTEST.md](PLAYTEST.md)
 | [Front Page Faces](games/front-page-faces/README.md) | Photo editor, one-by-one front pages, reworked faces, encore |
 | [Noise Complaint](games/noise-complaint/README.md) | Secret sound, automatic story show, a goal per round, encore |
 
+## Choosing how a game runs
+
+Choose one gameplay entry on LobbyGame. Use round for the shared prompt and voting flow, or live for direct phone controls with a Phaser TV scene. Live games omit round, rounds and scoring. See [the controller example](tests/fixtures/live.ts) and [the live API](core/live.ts). Keep Phaser imports type-only in modules loaded by phones. Use npm run test:live to check input, release and exit. Set SOFA_PEER=1 to exercise local PeerJS.
+
 ## How a round runs
 
 Rules (once per lobby visit), brief, write, reveal, vote, result, and final scores after round four. `core/RoundScreen.ts` holds each step and its timing in `pace`. While a round is `held`, only the TV has something to show and phones say "Look at the TV!". The main button always acts at once and a countdown presses it by itself, except in the rules. RoundState owns deadlines, pauses, extensions and automatic entries. The host can add 15 seconds repeatedly. Phones open during subsequent briefs and the clock starts after the brief.
@@ -31,7 +35,7 @@ Rules (once per lobby visit), brief, write, reveal, vote, result, and final scor
 - Put each game's labels, entry and draft validation, scoring exceptions, and presentation in its folder. The default scoring gives one point per vote plus a winner bonus. RoundRules.score can replace it. Rounds without votes always give zero. Set anonymousLabel to hide author names on both screens through voting. Customize game styles in phone.css and round.css, scoped by data-game.
 - Keep the engine reusable. Shared TV flow lives in `core/LobbyScene.ts`, `core/Guide.ts`, `core/RoundState.ts` and `core/RoundScreen.ts`. The round contract is in `core/round.ts`. The phone shell lives in `src/phone.ts` and `src/phoneRound.ts`.
 - Keep game rules, prompts, character art and sounds inside each game folder. Read `game.json`, `game.ts`, `scenes.ts` and `round.ts` together. Front Page Faces and Noise Complaint share `src/quickGame.ts`. Use stable character IDs. Change individual sprites and let the build pack the sheets.
-- Run `npm run register` after game registration changes. It writes `src/catalog.ts`, `src/scenes.ts` and `src/tracks.ts`. Keep Phaser and Tone out of phone imports.
+- Run `npm run register` after game registration changes. It writes `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts` and `src/recordings.ts`. Keep Phaser and Tone out of phone imports.
 - All games' phone styles share one sheet. Scope game rules with `[data-game=...]` or use distinct class names.
 - Add a line to `CREDITS.txt` for every recording. Use only CC0, public domain or CC BY sources.
 - Keep private actions scoped to each seat. Validate on the TV, preserve accepted answers through reconnects and never show numeric network addresses in the UI or QR links. Use synthetic fixtures for tests. Keep personal media, local paths, logs and secrets out of Git.

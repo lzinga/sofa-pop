@@ -83,7 +83,7 @@ class Copycats extends PartyScene {
 class CopycatsLobby extends LobbyScene {
   constructor() {
     super({
-      manifest: game, connection, roundAudio:preview ? undefined : scoredRound, duck, mute, voice:announcer,countdown,
+      manifest: game, connection, preview, roundAudio:scoredRound, duck, mute, voice:announcer,countdown,
       effect:react, buttonSounds:buttons, picker: 'Pick your cat', poses,
       decorate, background: ['#20b7a6','#00616d'], cheer: 'cheer',
       music: () => soundtrack(lobby),

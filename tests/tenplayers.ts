@@ -110,7 +110,7 @@ function audit() {
   return [...new Set(issues)]
 }
 
-window.ids = games.map(g => g.id)
+window.ids = games.filter(g=>g.round).map(g => g.id)
 window.play = async (id, size, matches) => {
   const game = games.find(g => g.id === id)
   const players = Math.max(size,game.minPlayers)

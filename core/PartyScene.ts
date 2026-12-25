@@ -232,13 +232,18 @@ export abstract class PartyScene extends Phaser.Scene {
     return { label:group.label, group, enabled: (on: boolean) => { enable(on); group.setAlpha(on ? 1 : .5) } }
   }
 
-  open(title: string, width = 810, height = 455) {
+  openLayer(title:string) {
     this.dismiss()
     this.returnFocus = this.base.index
     this.select(this.base,-1)
     this.game.canvas.setAttribute('aria-description',title)
     const group = this.add.container().setDepth(100)
     this.modal = { group, controls: [], index: -1, back: () => this.dismiss() }
+    return group
+  }
+
+  open(title: string, width = 810, height = 455) {
+    const group=this.openLayer(title)
     group.add(this.add.rectangle(W/2,H/2,W,H,ink,.76).setInteractive())
     this.plate(W/2,H/2,width,height)
     this.label(W/2,(H-height)/2+67,title,59)
