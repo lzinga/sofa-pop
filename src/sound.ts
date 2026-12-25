@@ -2,19 +2,42 @@ import { buttons } from './audio/buttons'
 import { effects } from './audio/round'
 import type { Feedback, ButtonSounds, RoundEffect, RoundSounds } from '../core/feedback'
 import { Mixer, type MusicState, type Track } from '../core/audio'
+import { shelf } from './catalog'
 import type { Character, LobbyGame } from '../core/game'
 import { PartyScene, preferences, gold } from '../core/PartyScene'
 import { shelfMusic } from './audio/music'
+import { Announcer } from '../core/Announcer'
+import recordings from './audio/announcer.json'
 
 const player = new Mixer()
-let volume = 0.7, muted = false
+let volume = 0.7, muted = false, voiced = true
 try {
   const saved = JSON.parse(localStorage.getItem('phaser-prefs') || '{}')
   if (Number.isFinite(saved.volume)) volume = Math.max(0,Math.min(1,saved.volume))
   if (typeof saved.motion === 'boolean') preferences.motion = saved.motion
   muted = saved.muted === true
+  voiced = saved.voice !== false
 } catch {}
 player.mix(muted,volume)
+
+/** The host's voice. Clips are fetched one by one when they are needed, and only on the TV. */
+export const announcer = new Announcer(recordings,{
+  async load(id) {
+    if (muted || volume <= 0) return
+    const game = shelf.find(card => id.startsWith(card.id+'-'))
+    const play = await player.line((game ? 'games/'+game.id : 'src')+'/audio/ui/'+id+'.mp3')
+    return play && (() => {
+      const {over,stop} = play()
+      // The page says who is talking, for tests and for styles.
+      document.body.dataset.saying = id
+      const quiet = () => { if (document.body.dataset.saying === id) delete document.body.dataset.saying }
+      void over.then(quiet)
+      return {over,stop() { stop(); quiet() }}
+    })
+  },
+  duck: on => player.underline(on),
+})
+announcer.on = voiced && !muted && volume > 0
 
 let lastFocus = -Infinity
 export function feedback(event: Feedback, theme: ButtonSounds) {
@@ -29,21 +52,36 @@ export function feedback(event: Feedback, theme: ButtonSounds) {
 
 export function soundtrack(track: Track = shelfMusic) {
   player.cancelJoins()
+  announcer.stop()
   void player.play(track).catch(() => console.warn('Audio will retry on the next selection.'))
 }
 export function entrance(game: LobbyGame, actor: Character) {
   void player.join(game,actor).catch(() => console.warn('Could not play this entrance.'))
 }
 
+function save() {
+  player.mix(muted,volume)
+  announcer.on = voiced && !muted && volume > 0
+  try {
+    localStorage.setItem('phaser-prefs', JSON.stringify({volume,muted,voice:voiced,motion:preferences.motion}))
+  } catch {}
+}
+/** The sound switch on the TV during a match. Turning it on always gives something to hear. */
+export const mute = {
+  on: () => !muted && volume > 0,
+  toggle() {
+    muted = mute.on()
+    if (!muted && volume <= 0) volume = 0.5
+    save()
+  },
+}
 export function settings(s: PartyScene) {
   s.open('Settings',780,590)
   const apply = () => {
-    player.mix(muted,volume)
-    try {
-      localStorage.setItem('phaser-prefs', JSON.stringify({volume,muted,motion:preferences.motion}))
-    } catch {}
+    save()
     level.setText('Volume   ' + Math.round(volume * 100) + '%')
-    mute.label.setText(muted ? 'Sound off' : 'Sound on')
+    sound.label.setText(muted ? 'Sound off' : 'Sound on')
+    voice.label.setText(voiced ? 'Announcer on' : 'Announcer off')
     motion.label.setText(preferences.motion ? 'Full motion' : 'Less motion')
   }
   const level = s.label(800,338,'',37)
@@ -53,8 +91,9 @@ export function settings(s: PartyScene) {
   }
   s.button(566,338,92,'−',() => adjust(-1))
   s.button(1034,338,92,'+',() => adjust(1))
-  const mute = s.button(635,450,275,'',() => { muted = !muted; apply() })
-  const motion = s.button(965,450,275,'',() => { preferences.motion = !preferences.motion; apply() })
+  const sound = s.button(560,450,212,'',() => { muted = !muted; apply() })
+  const voice = s.button(800,450,236,'',() => { voiced = !voiced; apply() })
+  const motion = s.button(1040,450,212,'',() => { preferences.motion = !preferences.motion; apply() })
   s.button(800,556,300,'Sound studio',() => window.open('studio.html','_blank','noopener'))
   s.button(800,668,245,'Done',() => s.dismiss(), gold)
   apply()
@@ -71,8 +110,14 @@ export function scoredRound(active:boolean){
 
 export function duck(quiet:boolean) { player.duck(quiet) }
 
+/** Nobody talks over these. */
+const stings:RoundEffect[] = ['caught','escaped','win','tie','final']
 export function roundEffect(event:RoundEffect,theme:RoundSounds = {}) {
   if (muted || volume <= 0) return
+  const sting = stings.includes(event)
+  // The clip may still be loading. Its real length follows.
+  if (sting) announcer.after(1)
   void player.cue(theme[event] ?? effects[event],false)
+    .then(seconds => { if (sting) announcer.after(seconds) })
     .catch(() => console.warn('Could not play a round effect.'))
 }

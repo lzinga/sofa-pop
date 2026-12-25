@@ -2,6 +2,7 @@ import { controller, playerName, validCode, type ConnectionState, type LobbyView
 import { portrait } from './portrait'
 import { connection as config } from './connection'
 import { games } from './catalog'
+import { hideHost, hostReply, showHost } from './hostBar'
 import { clearRound, roundError, showRound } from './phoneRound'
 
 const get = (id: string) => document.getElementById(id)!
@@ -11,9 +12,11 @@ let link: ReturnType<typeof controller> | undefined
 let snapshot: LobbyView | undefined
 let editing = false
 let timeout: number | undefined
+let wanted: number | undefined // the character this phone just asked for
 let cooldown = 0
 let reactionTimer: number | undefined
 let removed = false
+let shown = ''
 const me = () => snapshot?.seats.find(s => s.number === snapshot?.mine)
 
 function label(id:string, text:string) {
@@ -23,10 +26,11 @@ function label(id:string, text:string) {
 
 function idle() {
   clearTimeout(timeout)
-  timeout = undefined
+  timeout = wanted = undefined
 }
 function reset() {
   clearRound()
+  hideHost()
   idle()
   clearTimeout(reactionTimer)
   get('cast').replaceChildren()
@@ -42,25 +46,13 @@ function reset() {
   document.querySelector('ol')!.replaceChildren()
 }
 
-function rules() {
-  const game = games.find(g => g.id === snapshot?.game)
-  const panel = get('rules') as HTMLDetailsElement
-  panel.hidden = !game
-  if (!game || panel.dataset.game === game.id) return
-  panel.dataset.game = game.id
-  panel.open = false
-  panel.querySelector('ul')!.replaceChildren(...[...game.steps,{icon:'⭐',title:'Scoring',text:game.scoring}].map(step => {
-    const row = document.createElement('li'), title = document.createElement('b')
-    title.textContent = step.icon+' '+step.title+'. '
-    row.append(title,step.text)
-    return row
-  }))
-}
-
 function connection(state: ConnectionState | 'manual' | 'failed') {
+  shown = state
   get('lobby').hidden = state !== 'ready' || !!snapshot?.round
-  if (state !== 'ready') get('round').hidden = get('rules').hidden = true
-  else rules()
+  if (state !== 'ready') {
+    get('round').hidden = true
+    hideHost()
+  }
   get('connect').hidden = state === 'ready'
   if (state === 'ready') return
   if (state === 'closed') {
@@ -70,18 +62,42 @@ function connection(state: ConnectionState | 'manual' | 'failed') {
   }
   const [title,hint] = {
     manual:['Join a game','Enter the six characters on the TV.'],
-    connecting:['Joining…','Keep this page open.'],
+    connecting:['Joining…',''],
     reconnecting:['Reconnecting…','Looking for your seat on the TV.'],
     missing:['Can’t find the TV','Check your Wi-Fi or scan the new code.'],
+    moved:['Open in another tab',''],
     closed:['Game over!','Scan the next code to play again.'],
     failed:['Connection unavailable','Try a recent browser or join on the TV.']
   }[state]
   label('state',title)
   label('hint',hint)
   get('manual').hidden = state !== 'manual' && state !== 'closed'
-  get('again').hidden = state !== 'missing' && state !== 'failed'
+  get('again').hidden = state !== 'missing' && state !== 'failed' && state !== 'moved'
 }
 
+// The last name typed on this phone, for the next room. Practice phones share one browser.
+const nameKey = 'sofapop-name'
+function lastName() {
+  try { return config().connectLocal ? '' : playerName(localStorage.getItem(nameKey)) ?? '' } catch { return '' }
+}
+function keepName() {
+  try { if (!config().connectLocal) localStorage.setItem(nameKey,playerName(name.value) ?? '') } catch {}
+}
+/**
+ * A swipe from the edge of the screen means Back on many phones. While somebody answers, one extra
+ * history entry catches it, so a drawing or a photo is not lost.
+ */
+const answering = () => 'input' in get('round').dataset
+function guard() {
+  if (answering() && history.state !== 'answering' && matchMedia('(pointer: coarse)').matches)
+    history.pushState('answering','')
+}
+/** Look for the TV again and keep whatever has not been sent yet. */
+function again() {
+  if (shown !== 'missing' || !link) return start()
+  link.retry()
+  connection('reconnecting')
+}
 function start() {
   link?.stop()
   reset()
@@ -102,12 +118,15 @@ function submit(type: 'join'|'leave'|'rename', i?: number) {
   }
   get('issue').textContent = ''
   if (!link?.send({type,i,name:name.value})) return link?.retry()
+  if (type === 'join') wanted = i
+  if (type !== 'leave') keepName()
   timeout = window.setTimeout(() => {
     idle()
     get('issue').textContent = 'Check your connection and try again.'
   },8000)
 }
 function receive(msg: Message) {
+  if (msg.type === 'host') return hostReply()
   if (msg.type === 'error' || msg.type === 'removed') {
     idle()
     if (msg.type === 'removed') removed = true
@@ -119,6 +138,8 @@ function receive(msg: Message) {
   const hadSeat = !!me()
   const wasEditing = editing
   snapshot = msg
+  // Somebody else was faster. Accept the next tap now instead of waiting for the refusal.
+  if (wanted !== undefined && !me() && msg.seats.some(s => s.i === wanted)) idle()
   if (msg.accepted || hadSeat !== !!me()) {
     idle()
     get('issue').textContent = removed ? 'The TV released your seat.' : ''
@@ -132,7 +153,6 @@ function receive(msg: Message) {
     name.value = ''
     get('count').textContent = ''
   }
-  rules()
   render()
   if (msg.round) return
   if (hadSeat !== !!me()) get('greeting').focus({preventScroll:true})
@@ -151,6 +171,17 @@ function greeting() {
   head.style.whiteSpace = ''
 }
 function render() {
+  draw()
+  // The host's buttons stay away while there is something to answer or type.
+  const busy = editing || answering()
+  guard()
+  showHost(busy ? undefined : snapshot?.host,(press,id) => {
+    if (link?.send({type:'host',press,id})) return true
+    link?.retry()
+    return false
+  })
+}
+function draw() {
   const view = snapshot
   if (!view) return
   const game = games.find(g => g.id === view.game)
@@ -180,9 +211,8 @@ function render() {
   if (!seat || editing) label('displayName','')
   const waiting = !seat && (view.locked || full)
   get('waiting').hidden = !waiting
-  label('waiting',!waiting ? '' : view.locked ?
-    'Keep this page open. The picker will appear when the TV unlocks the room and a seat is free.' :
-    'Keep this page open. You can choose a character as soon as a seat opens.')
+  label('waiting',!waiting ? '' : view.playing ? 'Waiting for this game to finish…' :
+    view.locked ? 'Waiting for the TV…' : 'Waiting for a free seat…')
   get('profile').hidden = get('players').hidden = !seat || editing
   get('options').hidden = seat ? !editing : view.locked || full
   get('changes').hidden = !editing
@@ -194,10 +224,11 @@ function render() {
     return
   }
   if (!seat) {
-    label('greeting',view.locked ? 'Room locked' : full ? 'All seats taken' : 'Pick your '+game.role+'!')
+    label('greeting',view.playing ? 'Game in progress' : view.locked ? 'Room locked' : full ? 'All seats taken' : 'Pick your '+game.role+'!')
     if (view.locked || full) return
     // Keep the same elements through presence and name updates, including during a tap.
     let lostFocus = false
+    if (!cast.childElementCount && !name.value) name.value = lastName()
     game.cast.forEach((actor,i) => {
       let choice = cast.children.item(i) as HTMLButtonElement | null
       if (!choice) {
@@ -250,9 +281,11 @@ get('manual').onsubmit = e => {
   e.preventDefault()
   const code = entry.value.trim().toUpperCase()
   if (!validCode(code)) { get('hint').textContent = 'Check the six characters on the TV.'; return }
-  location.hash = code
+  // Back leaves the page instead of the room.
+  history.replaceState(null,'','#'+code)
+  start()
 }
-get('retry').onclick = start
+get('retry').onclick = again
 get('change').onclick = () => { location.hash = '' }
 get('options').onsubmit = e => { e.preventDefault(); if (editing) submit('rename') }
 get('edit').onclick = () => {
@@ -277,6 +310,7 @@ name.oninput = () => {
 addEventListener('resize',greeting)
 document.fonts.ready.then(greeting)
 addEventListener('hashchange',start)
+addEventListener('popstate',guard)
 addEventListener('pagehide',() => { link?.stop(); reset() })
 addEventListener('pageshow',e => { if (e.persisted) start() })
 start()

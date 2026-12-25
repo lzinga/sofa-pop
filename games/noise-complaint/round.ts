@@ -1,139 +1,231 @@
 import type { RoundDefinition } from '../../core/round'
+import { breath, playStory, preload, storyVolume } from './player'
+import { dealPalette, deck, packPalette, packPrompt, paletteSize, readPalette, readPrompt, scenes, shuffle, validStory, type Sound } from './sounds'
 
-const scenes = [
-  'Dad tries to sneak a midnight snack',
-  'The dog takes over the school bus',
-  'Grandma lands on the moon',
-  'The birthday cake makes a getaway',
-  'A dinosaur joins the family band',
+const dealScene = deck(scenes,4)
+const label = (s:Sound) => s.emoji+' '+s.name
+// Each round of a match judges the prompt another way. It only changes the vote, never what counts as a story.
+const twists = [
+  {brief:'🎛️ Fresh noises! Make the whole room laugh.', coach:'Tap a beat, then a sound',
+    question:'Funniest take on', suspense:'And the loudest laugh goes to…'},
+  {brief:'🎁 New twist: give your story a surprise ending!', coach:'Give it a surprise ending',
+    question:'Best surprise ending for', suspense:'Nobody saw this coming…'},
+  {brief:'🎭 New twist: make it as dramatic as you can!', coach:'Make it as dramatic as you can',
+    question:'Most dramatic take on', suspense:'Somebody hold my popcorn…'},
+  {brief:'🏆 Last one! No twist. Just nail that prompt!', coach:'Nail that prompt',
+    question:'Who totally nailed', suspense:'The complaints are in, and they blame…'},
 ]
+// Host lines that change from player to player.
+const intros = ['presents…','swears this is how it went…','heard it through the wall…','would like to blame the dog…','has no regrets…']
 
-// One beat lasts a second. Each note specifies its offset, length and pitch sweep.
-type Note = [number, number, number, number, OscillatorType?]
-const sounds: { name:string, notes:Note[] }[] = [
-  { name:'Doorbell', notes:[[0,.46,740,740],[.41,.58,587,587]] },
-  { name:'Boing', notes:[[0,.2,100,710,'triangle'],[.18,.56,710,92,'triangle']] },
-  { name:'Siren', notes:[[0,.38,350,850,'triangle'],[.38,.48,850,350,'triangle']] },
-  { name:'Bubbles', notes:[[0,.13,320,870],[.18,.15,450,1300],[.5,.23,230,760]] },
-  { name:'Big stomp', notes:[[0,.35,170,45,'triangle'],[.42,.56,155,40,'triangle']] },
-  { name:'Honk', notes:[[0,.25,285,271,'sawtooth'],[.34,.5,286,252,'sawtooth']] },
-  { name:'Whistle', notes:[[0,.32,780,1590],[.32,.49,1590,460]] },
-  { name:'Oops', notes:[[0,.24,440,395,'triangle'],[.28,.68,294,115,'triangle']] },
-]
-
-let context: AudioContext | undefined
-let stop: (()=>void) | undefined
-
-// One active preview across every card. Never leave a story playing after a transition.
-function player(button:HTMLButtonElement, sequence:()=>number[], volume:number) {
-  const label = button.textContent
-  let output: GainNode | undefined
-  let timer: number | undefined
-  function cancel() {
-    if (stop === cancel) stop = undefined
-    clearInterval(timer)
-    output?.disconnect()
-    output = undefined
-    button.textContent = label
-  }
-  button.onclick = () => {
-    if (stop === cancel) return cancel()
-    stop?.()
-    stop = cancel
-    const beats = sequence()
-    const ctx = window.AudioContext && volume > 0 ? (context ??= new AudioContext()) : undefined
-    const start = ctx ? ctx.currentTime+.03 : 0
-    if (ctx) {
-      void ctx.resume().catch(() => {})
-      output = ctx.createGain()
-      output.gain.value = volume
-      output.connect(ctx.destination)
-      beats.forEach((beat,i) => {
-        for (const [delay,length,from,to,type='sine'] of sounds[beat].notes) {
-          const t = start+i+delay
-          const osc = ctx.createOscillator(), gain = ctx.createGain()
-          osc.type = type
-          osc.frequency.setValueAtTime(from,t).exponentialRampToValueAtTime(to,t+length)
-          gain.gain.setValueAtTime(0,t).linearRampToValueAtTime(type === 'sawtooth' ? .065 : .22,t+.012)
-            .exponentialRampToValueAtTime(.0001,t+length)
-          osc.connect(gain).connect(output!)
-          osc.start(t)
-          osc.stop(t+length)
-        }
-      })
-    }
-    let i = 0
-    function next() {
-      if (i === beats.length) return cancel()
-      button.textContent = '■ '+(i+1)+' · '+sounds[beats[i++]].name
-    }
-    next()
-    timer = window.setInterval(next,1000)
-  }
-  return cancel
+function add<K extends keyof HTMLElementTagNameMap>(parent:HTMLElement,tag:K,name='',text='') {
+  const el = document.createElement(tag)
+  el.className = name
+  el.textContent = text
+  if (el instanceof HTMLButtonElement) el.type = 'button'
+  parent.append(el)
+  return el
+}
+function face(el:HTMLElement,{emoji,name}:Sound) {
+  el.replaceChildren()
+  add(el,'i','',emoji).setAttribute('aria-hidden','true')
+  add(el,'span','',name)
 }
 
-const secret = (prompt:string) => sounds.findIndex(sound => prompt.endsWith(' '+sound.name))
-
-export const round: RoundDefinition = {
-  create(players,roundNumber) {
-    const title = scenes[roundNumber % scenes.length]
-    const offset = Math.floor(Math.random()*sounds.length)
+export const round:RoundDefinition = {
+  loud: true,
+  create(players,n) {
+    const title = dealScene(), twist = twists[(n-1)%twists.length]
+    // Everyone shares the eight pads. Secrets only repeat when there are more than eight players.
+    const slots = shuffle(Array.from({length:paletteSize},(_,i) => i))
     return {
       title,
-      prompt: seat => title+' • Secret sound: '+sounds[(players.indexOf(seat)+offset)%sounds.length].name,
-      question:'Which four-second story made you laugh most?',
-      reveal:'Everyone had to hide a secret sound in the story!',
+      variant: packPalette(dealPalette()),
+      prompt: seat => packPrompt(title,slots[Math.max(0,players.indexOf(seat))%paletteSize]),
+      brief: n > 1 ? [twist.brief,'🤐 New secret sound too. Sneak it in!','🔈 Phones down low. The TV does the shouting!'] : [
+        '🎛️ Show us how that sounds in four noises! Tap a beat, then a sound.',
+        '🤐 Your phone has a secret sound. Sneak it in!',
+        '🔈 Turn phones down low. No spoilers!'],
+      recap: ['🎛️ Tap a beat, then a sound. Your secret one has to be in there!'],
+      coach: twist.coach+'   •   Use your secret sound   •   Turn phones down',
+      voteCoach: 'Pick your favourite. Not your own, nice try!',
+      suspense: twist.suspense,
+      nudge: names => 'Still making a racket: '+names+'. The neighbours can wait.',
+      nudgeAfter: 120,
+      // The prompt has the TV to itself until voting opens. Then the question repeats it.
+      tease: '🎧 Ears open!',
+      question: twist.question+' “'+title+'”?',
+      aloud: {write:title},
+      reveal: '“'+title+'” with a secret sound hidden in every story!',
     }
   },
-  valid(entry,prompt) {
-    return /^[0-7]{4}$/.test(entry) && entry.includes(String(secret(prompt)))
-  },
-  compose(root,prompt,submit) {
-    const heading = document.createElement('h2'), hint = document.createElement('p')
-    heading.textContent = prompt
-    hint.textContent = 'Choose one sound per second. Keep your secret sound somewhere in the mix.'
-    const grid = document.createElement('div')
-    grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px'
-    const choices = Array.from({length:4},(_,i) => {
-      const label = document.createElement('label')
-      label.textContent = 'Beat '+(i+1)
-      const select = document.createElement('select')
+  valid: validStory,
+
+  compose(root,prompt,submit,variant) {
+    const palette = readPalette(variant)
+    const {scene,slot:secret} = readPrompt(prompt) ?? {scene:prompt,slot:0}
+    preload(palette)
+    // Start with a random story that already works, ready to remix.
+    const story = shuffle([secret,...shuffle(palette.map((_,i) => i).filter(i => i !== secret)).slice(0,3)])
+    let active = 0, stop = () => {}
+
+    add(root,'h2','scene',scene)
+    const mission = add(root,'p','secret','🤫 Your secret sound: ')
+    add(mission,'b','',label(palette[secret]))
+
+    const beats = add(root,'div','beats')
+    const slots = story.map((_,i) => {
+      const beat = add(beats,'button')
+      beat.dataset.slot = String(i+1)
+      beat.onclick = () => { active = i; draw(); hear([palette[story[i]]]) }
+      return beat
+    })
+    const pads = add(root,'div','pads')
+    palette.forEach((sound,i) => {
+      const pad = add(pads,'button')
+      pad.dataset.pad = sound.id
+      face(pad,sound)
+      if (i === secret) pad.classList.add('mine')
+      pad.onclick = () => {
+        set(active,i)
+        active = (active+1)%story.length
+        draw()
+        hear([sound],pad)
+      }
+    })
+
+    const tools = add(root,'div','tools')
+    const preview = add(tools,'button','','▶ Preview'), mix = add(tools,'button','','🎲 Surprise me')
+    preview.dataset.preview = mix.dataset.mix = ''
+    const send = add(root,'button')
+    send.dataset.submit = ''
+
+    // The same story as plain menus for keyboards and screen readers.
+    const menus = add(root,'details','menus')
+    add(menus,'summary','','Use menus instead')
+    const selects = story.map((choice,i) => {
+      const row = add(menus,'label','','Beat '+(i+1))
+      const select = add(row,'select')
       select.dataset.beat = String(i+1)
-      select.style.cssText = 'display:block;width:100%;padding:8px;font:inherit;font-size:16px;min-height:44px;border-radius:12px;background:#fff;color:#31162f'
-      sounds.forEach((s,index) => select.add(new Option(s.name,String(index))))
-      select.selectedIndex = Math.floor(Math.random()*sounds.length)
-      label.append(select)
-      grid.append(label)
+      palette.forEach((s,index) => select.add(new Option(label(s),String(index))))
+      select.selectedIndex = choice
+      select.onchange = () => { stop(); set(i,select.selectedIndex); draw() }
       return select
     })
-    choices[Math.floor(Math.random()*4)].selectedIndex = secret(prompt)
-    const sequence = () => choices.map(choice => choice.selectedIndex)
-    const preview = document.createElement('button'), send = document.createElement('button')
-    preview.type = send.type = 'button'
-    preview.dataset.preview = send.dataset.submit = ''
-    preview.textContent = '▶ Preview'
-    const cancel = player(preview,sequence,.65)
-    function update() {
-      cancel()
-      send.disabled = !round.valid(sequence().join(''),prompt)
-      send.textContent = send.disabled ? 'Add '+sounds[secret(prompt)].name : 'Send story'
+
+    function set(beat:number,choice:number) { story[beat] = choice; selects[beat].selectedIndex = choice }
+    function draw() {
+      slots.forEach((el,i) => {
+        const sound = palette[story[i]]
+        face(el,sound)
+        el.classList.toggle('mine',story[i] === secret)
+        el.setAttribute('aria-pressed',String(i === active))
+        el.setAttribute('aria-label','Beat '+(i+1)+': '+sound.name+(i === active ? '. Tap a sound to change it.' : ''))
+      })
+      send.disabled = !validStory(story.join(''),prompt)
+      send.textContent = send.disabled ? 'Add '+label(palette[secret]) : 'Send story'
     }
-    grid.onchange = update
-    update()
-    send.onclick = () => { cancel(); submit(sequence().join('')) }
-    root.append(heading,hint,grid,preview,send)
-    return cancel
+    function hear(sounds:Sound[],pad?:HTMLElement) {
+      const whole = sounds.length > 1
+      stop = playStory(sounds,.75,{
+        beat(i) {
+          if (whole) {
+            preview.textContent = '■ Stop'
+            slots.forEach((el,n) => el.classList.toggle('on',n === i))
+          } else pad?.classList.add('on')
+        },
+        end() {
+          preview.textContent = '▶ Preview'
+          for (const el of [...slots,pad]) el?.classList.remove('on')
+          stop = () => {}
+        },
+      })
+    }
+    preview.onclick = () => {
+      if (preview.textContent!.startsWith('■')) stop()
+      else hear(story.map(i => palette[i]))
+    }
+    mix.onclick = () => {
+      stop()
+      shuffle([secret,...shuffle(palette.map((_,i) => i).filter(i => i !== secret)).slice(0,3)])
+        .forEach((choice,i) => set(i,choice))
+      active = 0
+      draw()
+      hear(story.map(i => palette[i]))
+    }
+    send.onclick = () => { stop(); submit(story.join('')) }
+    draw()
+    return () => stop()
   },
-  card(root,entry,volume) {
-    const beats = entry.split('').map(Number)
-    const caption = document.createElement('div'), play = document.createElement('button')
-    caption.textContent = beats.map(i => sounds[i].name).join(' → ')
-    caption.style.cssText = 'font-size:16px;line-height:1.2'
-    play.type = 'button'
-    play.textContent = '▶ Play story'
+
+  card(root,entry,volume,variant,duck) {
+    const palette = readPalette(variant)
+    const story = [...entry].map(n => palette[Number(n)])
+    preload(story)
+    const strip = add(root,'div','story')
+    const beats = story.map(sound => {
+      const beat = add(strip,'span')
+      face(beat,sound)
+      return beat
+    })
+    const play = add(root,'button','','▶ Play story')
     play.dataset.play = ''
-    root.append(caption,play)
-    return player(play,()=>beats,volume)
+    const card = root.closest('article'), tv = root.closest<HTMLElement>('#partyRound')
+    // Before the vote the card keeps its story to itself until the show is over.
+    const secret = tv?.dataset.phase === 'vote'
+    strip.classList.toggle('hush',secret)
+    let stop:(()=>void)|undefined
+    function perform(tiles:HTMLElement[] = [],done?:()=>void) {
+      stop = playStory(story,volume(),{
+        beat(i) {
+          if (!i) { duck?.(true); card?.classList.add('playing') }
+          beats.forEach((el,n) => el.classList.toggle('on',n === i))
+          tiles.forEach((el,n) => {
+            el.classList.toggle('on',n === i)
+            el.classList.toggle('soon',n > i)
+          })
+          play.textContent = '■ Stop'
+        },
+        end() {
+          stop = undefined
+          duck?.(false)
+          card?.classList.remove('playing')
+          for (const el of [...beats,...tiles]) el.classList.remove('on')
+          play.textContent = '↻ Play again'
+          done?.()
+        },
+      },tiles.length ? breath : 0)
+    }
+    /** One story fills the TV and gives away one sound at a time. The next story replaces it. */
+    function stage() {
+      if (!tv || !card) return []
+      tv.querySelector('.stage')?.remove()
+      tv.classList.add('showing')
+      const show = document.createElement('section')
+      show.className = 'stage'
+      tv.querySelector('main')!.after(show)
+      const actor = add(show,'header')
+      actor.append(card.querySelector('.portrait')!.cloneNode())
+      add(actor,'b','',card.querySelector('b')!.textContent!)
+      add(actor,'span','',intros[Number(card.dataset.seat)%intros.length])
+      const line = add(show,'div','line')
+      return story.map(sound => {
+        const tile = add(line,'span','soon')
+        face(tile,sound)
+        return tile
+      })
+    }
+    play.onclick = () => stop ? stop() : perform()
+    return {
+      // Runs when voting opens and when the screen changes, so nothing stays hidden or on stage.
+      stop() {
+        stop?.()
+        strip.classList.remove('hush')
+        tv?.classList.remove('showing')
+        tv?.querySelector('.stage')?.remove()
+      },
+      volume: () => storyVolume(volume()),
+      show:() => new Promise<void>(done => perform(stage(),done)),
+    }
   }
 }

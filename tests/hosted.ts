@@ -2,6 +2,7 @@ import { launch } from './launch'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
+import { effects } from '../src/audio/round'
 
 // Serve the release files directly through Playwright, with no dev server,
 // Pages account or external requests. Root-relative assets must fail here.
@@ -46,6 +47,12 @@ async function run() {
     const wave = studio.waitForResponse(r => r.url() === base+'games/copycats/audio/joins/plum.wav')
     await studio.click('#preview')
     assert.equal((await (await wave).body()).toString('ascii',0,4),'RIFF')
+    // Every recorded round moment must resolve below the project path too.
+    for (const [event,cue] of Object.entries(effects)) if (cue && 'sample' in cue) {
+      const clip = studio.waitForResponse(r => r.url() === base+cue.sample)
+      await studio.click('[data-effect='+event+']')
+      assert.ok((await clip).ok())
+    }
     const grid=await ctx.newPage()
     await grid.goto(base+await studio.getAttribute('#grid','href'))
     await grid.getByText('Pippin',{exact:true}).waitFor()

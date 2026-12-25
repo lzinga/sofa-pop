@@ -125,7 +125,15 @@ export class Mixer {
     this.output.gain.rampTo(this.audible ? Math.min(1,level) : 0,.04)
   }
 
-  duck(quiet: boolean) { this.music.gain.rampTo(quiet ? .1 : 1,quiet ? .08 : .5) }
+  private quiet = false
+  private speech = false
+  duck(quiet: boolean) { this.quiet = quiet; this.dip() }
+  /** The announcer only needs the band a little lower. */
+  underline(speech: boolean) { this.speech = speech; this.dip() }
+  private dip() {
+    const level = this.quiet ? .1 : this.speech ? .35 : 1
+    this.music.gain.rampTo(level,level < 1 ? this.speech && !this.quiet ? .18 : .08 : .5)
+  }
 
   /** End a lobby or studio preview, including queued and still-decoding clips. */
   cancelJoins() {
@@ -234,17 +242,41 @@ export class Mixer {
     return this.clips.get(url)!
   }
 
+  /** Fetch one spoken line. Nothing comes back if the browser has not allowed sound yet. */
+  async line(url: string) {
+    const ctx = Tone.getContext().rawContext
+    if (ctx.state !== 'running') return
+    const response = await fetch(url)
+    if (!response.ok) return
+    // Most lines are heard once an evening, so they are not kept in memory.
+    const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
+    return () => {
+      const source = ctx.createBufferSource(), gain = ctx.createGain()
+      source.buffer = buffer
+      source.connect(gain)
+      Tone.connect(gain,this.output)
+      const over = new Promise<void>(done => {
+        source.onended = () => { source.disconnect(); gain.disconnect(); done() }
+      })
+      source.start()
+      return { over, stop() {
+        gain.gain.setTargetAtTime(0,ctx.currentTime,.012)
+        source.stop(ctx.currentTime+.06)
+      } }
+    }
+  }
+
   async validateClip(url:string) {
     if (!url.startsWith('data:audio/')) throw new Error('Expected a local audio clip')
     await this.sample(url)
   }
 
-  // Use the music output for volume and mute, but schedule feedback immediately.
-  async cue(sound: Cue, hover: boolean) {
-    if (!sound) return
+  // Use the music output for volume and mute, but schedule feedback immediately. Resolves to its length in seconds.
+  async cue(sound: Cue, hover: boolean): Promise<number> {
+    if (!sound) return 0
     const ctx = Tone.getContext().rawContext
     if (ctx.state !== 'running') {
-      if (hover) return
+      if (hover) return 0
       await Tone.start()
     }
     if ('sample' in sound) {
@@ -255,7 +287,7 @@ export class Mixer {
       src.connect(gain)
       Tone.connect(gain,this.output)
       src.start()
-      return
+      return buffer.duration
     }
     const now = ctx.currentTime+.003
     const {notes,level=.12,decay=.24,step=.055,wave='sine'} = sound
@@ -275,6 +307,7 @@ export class Mixer {
         osc.stop(start+length+.01)
       }
     }
+    return (notes.length-1)*step+decay
   }
 
   async join(game: LobbyGame, actor: Character, voice = voiceFor(game,actor)) {

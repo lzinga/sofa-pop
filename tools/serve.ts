@@ -10,13 +10,14 @@ export function makeHost(advertise = true) {
 }
 
 if (require.main === module) {
+  const port = Number(process.env.PORT) || 3218
   const server = makeHost()
   server.on('error', () => {
-    console.error('Could not open the Phaser preview. Check whether port 3218 is already in use.')
+    console.error('Could not open the game. Check whether port '+port+' is already in use, or set PORT to another one.')
     process.exit(1)
   })
-  server.listen(3218, () => {
-    console.log('Sofa Pop!  Open http://localhost:3218 on this computer. Press Ctrl+C to stop.')
+  server.listen(port, () => {
+    console.log('Sofa Pop!  Open http://localhost:'+port+' on this computer. Press Ctrl+C to stop.')
   })
   process.once('SIGINT', () => process.exit(0))
   process.once('SIGTERM', () => process.exit(0))

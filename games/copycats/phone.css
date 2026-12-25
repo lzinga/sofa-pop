@@ -1,0 +1,9 @@
+/* Only the question and its input. Big targets, because everybody is looking up at the TV. */
+#round[data-game=copycats] #roundBody h2{font-size:clamp(26px,7.8vw,32px);line-height:1.1;margin:10px auto 14px;text-wrap:balance}
+#round[data-game=copycats] #roundBody:has([data-draw]){-webkit-user-select:none;user-select:none}
+#round[data-game=copycats] #roundBody form input{font-size:22px;min-height:58px;text-align:center}
+#round[data-game=copycats] #roundBody form output{display:block;min-height:24px;font:18px Lilita;color:#6b4a5f}
+#round[data-game=copycats] #roundBody form output.over{color:#9b2539}
+#round[data-game=copycats] #roundBody :is(form button,[data-submit],[data-send-drawing]){display:block;width:100%;min-height:58px;margin:12px auto 5px!important;font-size:24px}
+#round[data-game=copycats] #roundBody>output{display:block;font:52px/1.1 Lilita}
+#round[data-game=copycats] #roundBody input[type=range]{height:64px;padding:0 10px;accent-color:#b02458;touch-action:pan-y}

@@ -8,7 +8,12 @@ Tone.js licence included in licenses/tone.md.
 
 CatMeows 1.0.2, University of Milan, Luca Andrea Ludovico, Giorgio Presti, Simona Cannas, Monica Battini and Silvana Mattiello (2020).
 https://doi.org/10.5281/zenodo.4008297 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Trimmed, faded and peak-normalized for the Copycats cast in selection order.
+Trimmed, faded and peak-normalized as join sounds in games/copycats/audio/joins/.
+The Lucky, Frisky and Pippin join sounds are synthesized by tools/catSounds.ts and do not come from this dataset.
+Cut, pitch-shifted, modulated and level-matched versions of the join sounds are in games/copycats/audio/ui/sent-*.mp3.
+The Pepper join sound is also mixed into games/copycats/audio/ui/caught.mp3.
+These 14 recordings were listed for an earlier version of the cast. The present cast uses recorded sounds for
+12 cats, so two of them may no longer be in use:
 dataset/B_ANI01_MC_FN_SIM01_301.wav
 dataset/B_BRI01_MC_FI_SIM01_201.wav
 dataset/B_IND01_EU_FN_ELI01_101.wav
@@ -24,5 +29,367 @@ dataset/B_NUL01_MC_MI_SIM01_301.wav
 dataset/B_BRA01_MC_MN_SIM01_101.wav
 dataset/B_NIG01_MC_MN_SIM01_102.wav
 
+Copycats effects
+----------------
+games/copycats/audio/ui/meow.mp3, also mixed into escaped.mp3
+  Maullido de gata hembra, by George Miquilena | https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra.ogg | CC0 1.0
+games/copycats/audio/ui/hiss.mp3, also mixed into caught.mp3
+  Cat hissing - Zabuhailo, by Zabuhailo | https://commons.wikimedia.org/wiki/File:Cat_hissing_-_Zabuhailo.wav
+  Original: https://www.freesound.org/people/Zabuhailo/sounds/146960/ | CC0 1.0
+games/copycats/audio/ui/purr.mp3, also mixed with synthesized chimes in allin.mp3
+  Whiskers' purr, by Adam Cuerden | https://commons.wikimedia.org/wiki/File:Whiskers%27_purr.ogg | Public domain (PD-self)
+All were trimmed, filtered and normalized. Drums, tiptoes and the muted trumpet in caught.mp3 and escaped.mp3 are synthesized.
+
+Front Page Faces effects
+------------------------
+Recordings by Joseph SARDIN, BigSoundBank, CC0 1.0. Trimmed, normalized and mixed.
+games/front-page-faces/audio/ui/shutter.mp3
+  Instamatic, Triggering #1 | https://bigsoundbank.com/instamatic-triggering-1-s2821.html
+games/front-page-faces/audio/ui/key.mp3
+  Typewriter, Key | https://bigsoundbank.com/typewriter-key-s2842.html
+games/front-page-faces/audio/ui/typing.mp3
+  Typewriter #1 | https://bigsoundbank.com/typewriter-s1065.html
+games/front-page-faces/audio/ui/typing.mp3 (bell at the end)
+  Typewriter, Bell #1 | https://bigsoundbank.com/typewriter-bell-s2844.html
+games/front-page-faces/audio/ui/press.mp3
+  Heidelberg printing press #2 | https://bigsoundbank.com/heidelberg-printing-press-2-s3405.html
+games/front-page-faces/audio/ui/newsbell.mp3
+  Bell bike #4 | https://bigsoundbank.com/bell-bike-3-s1042.html
+games/front-page-faces/audio/ui/flashes.mp3 and extra.mp3
+  Old camera trigger | https://bigsoundbank.com/old-camera-trigger-s3022.html
+games/front-page-faces/audio/ui/scoop.mp3
+  Applause #1, with a synthesized stamp, paper and bell | https://bigsoundbank.com/sound-s2363.html
+games/front-page-faces/audio/ui/extra.mp3
+  Shouts and Applauses of Teens #2 and Cymbale 16" #5, taken from src/audio/ui/cheer.mp3 | https://bigsoundbank.com/sound-s0237.html
+The brass in extra.mp3 uses the Tonejs-Instruments trumpet samples credited above. phones.mp3 is synthesized.
+
+Shared effects
+--------------
+Recordings by Joseph SARDIN, BigSoundBank, CC0 1.0. Trimmed and mixed with synthesized brass and drums.
+src/audio/ui/applause.mp3
+  Applause #1 | https://bigsoundbank.com/sound-s2363.html
+src/audio/ui/cheer.mp3
+  Shouts and Applauses of Teens #2 | https://bigsoundbank.com/sound-s0237.html
+  Cymbale 16" #5 | https://bigsoundbank.com/sound-s2315.html
+src/audio/ui/reveal.mp3
+  Cymbale 16" #5 | https://bigsoundbank.com/sound-s2315.html
+src/audio/ui/pop.mp3
+  Bubbles Burst | https://bigsoundbank.com/sound-s1074.html
+
+Noise Complaint sounds, first set
+---------------------------------
+Recordings by Joseph SARDIN, BigSoundBank, CC0 1.0. Trimmed and levelled, some sped up, filtered or repeated.
+games/noise-complaint/audio/ui/dog.mp3
+  Barking Dog #2 | https://bigsoundbank.com/barking-dog-2-s2954.html
+games/noise-complaint/audio/ui/cat.mp3
+  Meow Cat #2 | https://bigsoundbank.com/meow-cat-2-s1890.html
+games/noise-complaint/audio/ui/hen.mp3
+  Annoyed Hen | https://bigsoundbank.com/annoyed-hen-s0453.html
+games/noise-complaint/audio/ui/rooster.mp3
+  Rooster | https://bigsoundbank.com/rooster-s0104.html
+games/noise-complaint/audio/ui/cow.mp3
+  Cow Moos #1 | https://bigsoundbank.com/cow-moos-s0546.html
+games/noise-complaint/audio/ui/donkey.mp3
+  Donkey, braying #1 | https://bigsoundbank.com/donkey-braying-1-s1549.html
+games/noise-complaint/audio/ui/pig.mp3
+  Grumpy pig, with the mouth #1 | https://bigsoundbank.com/grumpy-pig-1-s1658.html
+games/noise-complaint/audio/ui/sheep.mp3
+  Sheep #1 | https://bigsoundbank.com/sheep-1-s2343.html
+games/noise-complaint/audio/ui/goat.mp3
+  Goat #1 | https://bigsoundbank.com/goat-1-s1380.html
+games/noise-complaint/audio/ui/kid.mp3
+  Young goat #1 | https://bigsoundbank.com/young-goat-1-s1378.html
+games/noise-complaint/audio/ui/duck.mp3
+  Ducks | https://bigsoundbank.com/ducks-s0276.html
+games/noise-complaint/audio/ui/horse.mp3
+  Horse Neighing #3 | https://bigsoundbank.com/horse-neighing-3-s0863.html
+games/noise-complaint/audio/ui/crow.mp3
+  Carrion crow #1 | https://bigsoundbank.com/carrion-crow-1-s3461.html
+games/noise-complaint/audio/ui/frog.mp3
+  One frog | https://bigsoundbank.com/one-frog-s0819.html
+games/noise-complaint/audio/ui/hiss.mp3
+  Barn Owl #1 | https://bigsoundbank.com/barn-owl-s1400.html
+games/noise-complaint/audio/ui/owl.mp3
+  Tawny Owl #1 | https://bigsoundbank.com/tawny-owl-1-s1763.html
+games/noise-complaint/audio/ui/cockatiel.mp3
+  Cockatiel parakeet #5 | https://bigsoundbank.com/cockatiel-parakeet-5-s2773.html
+games/noise-complaint/audio/ui/purr.mp3
+  Cat Purr | https://bigsoundbank.com/cat-purr-s0436.html
+games/noise-complaint/audio/ui/growl.mp3
+  Cat roar #1 | https://bigsoundbank.com/cat-roar-1-s1881.html
+games/noise-complaint/audio/ui/kitten.mp3
+  Mewing kitten 3 weeks | https://bigsoundbank.com/mewing-kitten-3-weeks-s0390.html
+games/noise-complaint/audio/ui/yappy.mp3
+  Small Dog Barking Behind Door | https://bigsoundbank.com/small-dog-barking-behind-door-s3537.html
+games/noise-complaint/audio/ui/chick.mp3
+  Chick that chirp | https://bigsoundbank.com/chick-that-chirp-s0672.html
+games/noise-complaint/audio/ui/bee.mp3
+  Bumblebee #1 | https://bigsoundbank.com/bumblebee-1-s1000.html
+games/noise-complaint/audio/ui/gull.mp3
+  Gulls on the Harbor | https://bigsoundbank.com/gulls-on-the-harbor-s2573.html
+games/noise-complaint/audio/ui/piha.mp3
+  Screaming Piha | https://bigsoundbank.com/screaming-piha-s1762.html
+games/noise-complaint/audio/ui/dogs.mp3
+  Pack of Dogs | https://bigsoundbank.com/pack-of-dogs-s2953.html
+games/noise-complaint/audio/ui/deer.mp3
+  Sika deer rut call #1 | https://bigsoundbank.com/sika-deer-rut-call-1-s3617.html
+games/noise-complaint/audio/ui/burp.mp3
+  Burp #3 | https://bigsoundbank.com/burp-3-s1709.html
+games/noise-complaint/audio/ui/fart.mp3
+  Flatulence #1 | https://bigsoundbank.com/flatulence-1-s0111.html
+games/noise-complaint/audio/ui/snore.mp3
+  Man Snoring | https://bigsoundbank.com/man-snoring-s0170.html
+games/noise-complaint/audio/ui/cackle.mp3
+  Strident Laughter | https://bigsoundbank.com/strident-laughter-s0489.html
+games/noise-complaint/audio/ui/party.mp3
+  Party horn #1 | https://bigsoundbank.com/party-horn-1-s1553.html
+games/noise-complaint/audio/ui/sneeze.mp3
+  Woman sneezing | https://bigsoundbank.com/woman-sneezing-s3439.html
+games/noise-complaint/audio/ui/achoo.mp3
+  A man sneezing | https://bigsoundbank.com/a-man-sneezing-s0609.html
+games/noise-complaint/audio/ui/wail.mp3
+  Crying Baby | https://bigsoundbank.com/crying-baby-s0233.html
+games/noise-complaint/audio/ui/giggle.mp3
+  Laughing Boy of 16 Months | https://bigsoundbank.com/laughing-boy-of-16-months-s0980.html
+games/noise-complaint/audio/ui/hysterics.mp3
+  Delirious Laughter #3 | https://bigsoundbank.com/delirious-laughter-3-s2093.html
+games/noise-complaint/audio/ui/ogre.mp3
+  Laughter | https://bigsoundbank.com/laughter-s0490.html
+games/noise-complaint/audio/ui/kiss.mp3
+  Kisses #1 | https://bigsoundbank.com/kisses-s0178.html
+games/noise-complaint/audio/ui/applause.mp3
+  Applause #1 | https://bigsoundbank.com/applause-1-s2363.html
+games/noise-complaint/audio/ui/yawn.mp3
+  Yawn #1 | https://bigsoundbank.com/yawn-1-s1406.html
+games/noise-complaint/audio/ui/gargle.mp3
+  Gargle #1 | https://bigsoundbank.com/gargle-1-s1652.html
+games/noise-complaint/audio/ui/noseblow.mp3
+  Blow nose, man #1 | https://bigsoundbank.com/blow-nose-man-s1096.html
+games/noise-complaint/audio/ui/zombie.mp3
+  Zombie #1 | https://bigsoundbank.com/zombie-1-s2106.html
+games/noise-complaint/audio/ui/ghost.mp3
+  Ghost #2 | https://bigsoundbank.com/ghost-2-s2047.html
+games/noise-complaint/audio/ui/teeth.mp3
+  Chattering teeth #1 | https://bigsoundbank.com/chattering-teeth-s0789.html
+games/noise-complaint/audio/ui/tongue.mp3
+  Tongue clicks | https://bigsoundbank.com/tongue-clicks-s1038.html
+games/noise-complaint/audio/ui/oi.mp3
+  Hisses, loud short | https://bigsoundbank.com/hisses-loud-short-s1169.html
+games/noise-complaint/audio/ui/scream.mp3
+  Howling of a Girl #1 | https://bigsoundbank.com/howling-of-a-girl-1-s1662.html
+games/noise-complaint/audio/ui/slap.mp3
+  Slaps | https://bigsoundbank.com/slaps-s0597.html
+games/noise-complaint/audio/ui/fakecat.mp3
+  Cat Meow Made with Mouth | https://bigsoundbank.com/cat-meow-made-with-mouth-s0926.html
+games/noise-complaint/audio/ui/apple.mp3
+  Apple crunched #2 | https://bigsoundbank.com/apple-crunched-2-s1114.html
+games/noise-complaint/audio/ui/toot.mp3
+  Flatulence #3 | https://bigsoundbank.com/flatulence-3-s0241.html
+games/noise-complaint/audio/ui/slurp.mp3
+  Straw, suction #2 | https://bigsoundbank.com/straw-suction-2-s1245.html
+games/noise-complaint/audio/ui/lick.mp3
+  Licking #2 | https://bigsoundbank.com/licking-2-s0239.html
+games/noise-complaint/audio/ui/doorbell.mp3
+  Doorbell house #1 | https://bigsoundbank.com/doorbell-house-1-s0159.html
+games/noise-complaint/audio/ui/boing.mp3
+  Boing Cartoon #2 | https://bigsoundbank.com/boing-cartoon-2-s2278.html
+games/noise-complaint/audio/ui/siren.mp3
+  2 Ton Siren | https://bigsoundbank.com/ambulance-siren-2-s1464.html
+games/noise-complaint/audio/ui/bubbles.mp3
+  Water bubbles | https://bigsoundbank.com/water-bubbles-s0150.html
+games/noise-complaint/audio/ui/honk.mp3
+  Trumpet horn for bike #1 | https://bigsoundbank.com/trumpet-horn-for-bike-1-s0972.html
+games/noise-complaint/audio/ui/ahooga.mp3
+  Oogah horn #3 | https://bigsoundbank.com/oogah-horn-3-s2542.html
+games/noise-complaint/audio/ui/rimshot.mp3
+  Battery joke #3 | https://bigsoundbank.com/battery-joke-3-s2410.html
+games/noise-complaint/audio/ui/smash.mp3
+  Broken glass | https://bigsoundbank.com/broken-glass-s0771.html
+games/noise-complaint/audio/ui/flush.mp3
+  Flush #1 | https://bigsoundbank.com/flush-1-s0033.html
+games/noise-complaint/audio/ui/creak.mp3
+  Creaking Door #2 | https://bigsoundbank.com/creaking-door-2-s3205.html
+games/noise-complaint/audio/ui/phone.mp3
+  Fixed Telephone Ring #4 | https://bigsoundbank.com/fixed-telephone-ring-4-s0253.html
+games/noise-complaint/audio/ui/alarm.mp3
+  Mechanical alarm clock, short ring | https://bigsoundbank.com/mechanical-alarm-clock-short-ring-s1373.html
+games/noise-complaint/audio/ui/truck.mp3
+  Truck Horn | https://bigsoundbank.com/truck-horn-s2721.html
+games/noise-complaint/audio/ui/typing.mp3
+  Typewriter #8 | https://bigsoundbank.com/typewriter-8-s2841.html
+games/noise-complaint/audio/ui/jackhammer.mp3
+  Pneumatic jackhammer #1 | https://bigsoundbank.com/pneumatic-jackhammer-1-s3125.html
+games/noise-complaint/audio/ui/chainsaw.mp3
+  Chain saw | https://bigsoundbank.com/chain-saw-s0454.html
+games/noise-complaint/audio/ui/can.mp3
+  Can of soda (opening) | https://bigsoundbank.com/can-of-soda-opening-s0116.html
+games/noise-complaint/audio/ui/zip.mp3
+  Zip #1 | https://bigsoundbank.com/zip-1-s0014.html
+games/noise-complaint/audio/ui/toyhorn.mp3
+  Toy horn | https://bigsoundbank.com/toy-horn-s1085.html
+games/noise-complaint/audio/ui/toydog.mp3
+  Coin-Coin (Toy) | https://bigsoundbank.com/coin-coin-toy-s0364.html
+games/noise-complaint/audio/ui/counterbell.mp3
+  Counter bell #1 | https://bigsoundbank.com/counter-bell-s0479.html
+games/noise-complaint/audio/ui/gong.mp3
+  Gong, strong #1 | https://bigsoundbank.com/gong-strong-1-s1483.html
+games/noise-complaint/audio/ui/balloon.mp3
+  Balloon: burst | https://bigsoundbank.com/balloon-burst-s0551.html
+games/noise-complaint/audio/ui/thunder.mp3
+  Thunder #4 | https://bigsoundbank.com/thunder-4-s3115.html
+games/noise-complaint/audio/ui/steamwhistle.mp3
+  Train whistle, foley #1 | https://bigsoundbank.com/train-whistle-foley-1-s3315.html
+games/noise-complaint/audio/ui/kettle.mp3
+  Whistling kettle #1 | https://bigsoundbank.com/whistling-kettle-1-s1351.html
+games/noise-complaint/audio/ui/knock.mp3
+  Door Knock | https://bigsoundbank.com/door-knock-s0095.html
+games/noise-complaint/audio/ui/slinky.mp3
+  Metal Slinky | https://bigsoundbank.com/metal-slinky-s0633.html
+games/noise-complaint/audio/ui/sleigh.mp3
+  Bells of Santa Claus #1 | https://bigsoundbank.com/bells-of-santa-claus-s0585.html
+games/noise-complaint/audio/ui/moobox.mp3
+  Moo Box | https://bigsoundbank.com/moo-box-s0924.html
+games/noise-complaint/audio/ui/whistle.mp3
+  Synthesized for this game.
+games/noise-complaint/audio/ui/trombone.mp3
+  Made from the Tonejs-Instruments trumpet sample credited above.
+
+Noise Complaint sounds, second set
+----------------------------------
+Trimmed, filtered and levelled. Each line gives the title, source page and licence.
+games/noise-complaint/audio/ui/elk.mp3
+  Sound Library - Elk (Bull Elk Bugling, ElkBugle1), by National Park Service | https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm | Public domain (US National Park Service)
+games/noise-complaint/audio/ui/snipe.mp3
+  Sound Library - Wilson's Snipe, by National Park Service | https://www.nps.gov/yell/learn/photosmultimedia/sounds-wilsonssnip.htm | Public domain (US National Park Service)
+games/noise-complaint/audio/ui/pigfrog.mp3
+  Pig Frog, Everglades National Park (NPS Sound Gallery), by National Park Service | https://www.nps.gov/subjects/sound/sounds-pigfrog.htm | Public domain (US National Park Service)
+games/noise-complaint/audio/ui/ptarmigan.mp3
+  Ptarmigan, Denali National Park (NPS Sound Gallery), by National Park Service | https://www.nps.gov/subjects/sound/sounds-ptarmigan.htm | Public domain (US National Park Service)
+games/noise-complaint/audio/ui/whale.mp3
+  Humpback Whale, Glacier Bay (NPS Sound Gallery), by National Park Service | https://www.nps.gov/subjects/sound/sounds-humpback-whale.htm | Public domain (US National Park Service)
+games/noise-complaint/audio/ui/anhinga.mp3
+  Anhinga, Everglades (NPS Sound Gallery), by National Park Service | https://www.nps.gov/subjects/sound/sounds-anhinga.htm | Public domain (US National Park Service)
+games/noise-complaint/audio/ui/pony.mp3
+  Pony flatulence #2, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/pony-flatulence-2-s1855.html | CC0 1.0
+games/noise-complaint/audio/ui/singdog.mp3
+  Dog singing #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/dog-singing-1-s2450.html | CC0 1.0
+games/noise-complaint/audio/ui/horselips.mp3
+  Breath of a horse #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/breath-of-a-horse-1-s0285.html | CC0 1.0
+games/noise-complaint/audio/ui/hippo.mp3
+  hippos.mp3, by toadie | https://freesound.org/people/toadie/sounds/194870/ | CC0 1.0
+games/noise-complaint/audio/ui/turkey.mp3
+  Turkey - Gobble - 96kHz.wav, by JarredGibb | https://freesound.org/people/JarredGibb/sounds/233123/ | CC0 1.0
+games/noise-complaint/audio/ui/peacock.mp3
+  Peacock call, by richwise | https://freesound.org/people/richwise/sounds/810711/ | CC0 1.0
+games/noise-complaint/audio/ui/gibbon.mp3
+  Primates - Lar Gibbon, Birds in Background, by TheKingOfGeeks360 | https://freesound.org/people/TheKingOfGeeks360/sounds/879231/ | CC0 1.0
+games/noise-complaint/audio/ui/guineapig.mp3
+  Squeaking Guinea Pigs, by Breviceps | https://freesound.org/people/Breviceps/sounds/583078/ | CC0 1.0
+games/noise-complaint/audio/ui/sealion.mp3
+  Sea Lion screaming in Caleta Portales (Chile), by felix.blume | https://freesound.org/people/felix.blume/sounds/499564/ | CC0 1.0
+games/noise-complaint/audio/ui/camel.mp3
+  Camel.mp3, by jlseagull | https://freesound.org/people/jlseagull/sounds/685761/ | CC0 1.0
+games/noise-complaint/audio/ui/pug.mp3
+  Pug Dog Grunts, Breaths, Snarls, by EpicWizard | https://freesound.org/people/EpicWizard/sounds/377001/ | CC0 1.0
+games/noise-complaint/audio/ui/hedgehog.mp3
+  Hedgehog cry, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/cry-of-a-young-hedgehog-s0941.html | CC0 1.0
+games/noise-complaint/audio/ui/toad.mp3
+  Song of the common midwife toad #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/song-of-the-common-midwife-toad-1-s1053.html | CC0 1.0
+games/noise-complaint/audio/ui/kookaburra.mp3
+  Kookaburras in the Victorian Bush, by Sassaby | https://freesound.org/people/Sassaby/sounds/427327/ | CC0 1.0
+games/noise-complaint/audio/ui/elephant.mp3
+  Elephant voice - trumpeting.ogg | https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg | CC0 1.0
+games/noise-complaint/audio/ui/ahem.mp3
+  R15-24-Man Clearing Throat and Coughing (USC Red Library) | https://archive.org/details/Red_Library_Voices_Men_1 | CC0 1.0
+games/noise-complaint/audio/ui/ptooey.mp3
+  R15-35-Man Spitting (USC Red Library) | https://archive.org/details/Red_Library_Voices_Men_1 | CC0 1.0
+games/noise-complaint/audio/ui/chomp.mp3
+  R15-28-Chewing Sounds (USC Red Library) | https://archive.org/details/Red_Library_Voices_Mixed | CC0 1.0
+games/noise-complaint/audio/ui/deflate.mp3
+  R15-37-Fart Noises (USC Red Library) | https://archive.org/details/Red_Library_Voices_Mixed | CC0 1.0
+games/noise-complaint/audio/ui/boo.mp3
+  R08-34-Men Booing (USC Red Library) | https://archive.org/details/Red_Library_Crowds_Men | CC0 1.0
+games/noise-complaint/audio/ui/yeah.mp3
+  CRWDChld_Kids yelling 'yeah!' (Sunset Editorial library) | https://archive.org/details/SSE_Library_CROWDS | CC0 1.0
+games/noise-complaint/audio/ui/cowboys.mp3
+  R21-21-Two Cowboys Whoop (USC Red Library) | https://archive.org/details/Red_Library_Voices_Men_1 | CC0 1.0
+games/noise-complaint/audio/ui/strain.mp3
+  R15-34-Man Straining (USC Red Library) | https://archive.org/details/Red_Library_Voices_Men_1 | CC0 1.0
+games/noise-complaint/audio/ui/tummy.mp3
+  Stomach gurgling #2, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/stomach-gurgling-2-s1281.html | CC0 1.0
+games/noise-complaint/audio/ui/sniffle.mp3
+  Sniff, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/sniff-s0784.html | CC0 1.0
+games/noise-complaint/audio/ui/fakehen.mp3
+  Hen, imitated to the mouth #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/hen-imitated-to-the-mouth-1-s2203.html | CC0 1.0
+games/noise-complaint/audio/ui/hoho.mp3
+  Santa Claus, Oh Oh Oh #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/santa-claus-oh-oh-oh-1-s2074.html | CC0 1.0
+games/noise-complaint/audio/ui/gulp.mp3
+  Swallowing gulp.ogg (PDsounds 768) | https://commons.wikimedia.org/wiki/File:Swallowing_gulp.ogg | Public domain (released by its author)
+games/noise-complaint/audio/ui/lippop.mp3
+  Lip smack.ogg (PDsounds 481) | https://commons.wikimedia.org/wiki/File:Lip_smack.ogg | Public domain (released by its author)
+games/noise-complaint/audio/ui/gremlin.mp3
+  Weird cartoonish laughs.ogg (PDsounds 624) | https://commons.wikimedia.org/wiki/File:Weird_cartoonish_laughs.ogg | Public domain (released by its author)
+games/noise-complaint/audio/ui/gibberish.mp3
+  Mahahahiniahuhuhuhuh.ogg (PDsounds 449) | https://commons.wikimedia.org/wiki/File:Mahahahiniahuhuhuhuh.ogg | Public domain (released by its author)
+games/noise-complaint/audio/ui/fakewolf.mp3
+  Man howls like wolf.ogg (PDsounds 609) | https://commons.wikimedia.org/wiki/File:Man_howls_like_wolf.ogg | Public domain (released by its author)
+games/noise-complaint/audio/ui/throatsong.mp3
+  Overtone singing, C, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/overtone-singing-c-s3033.html | CC0 1.0
+games/noise-complaint/audio/ui/swoopy.mp3
+  Meehihihuuuw.ogg (PDsounds 450) | https://commons.wikimedia.org/wiki/File:Meehihihuuuw.ogg | Public domain (released by its author)
+games/noise-complaint/audio/ui/squeal.mp3
+  Shrieking squeaking.ogg (PDsounds 321) | https://commons.wikimedia.org/wiki/File:Shrieking_squeaking.ogg | Public domain (released by its author)
+games/noise-complaint/audio/ui/villain.mp3
+  Evil laughter.ogg (PDsounds 607) | https://commons.wikimedia.org/wiki/File:Evil_laughter.ogg | Public domain (released by its author)
+games/noise-complaint/audio/ui/pompom.mp3
+  Pimpapapuhm.ogg (PDsounds 454) | https://commons.wikimedia.org/wiki/File:Pimpapapuhm.ogg | Public domain (released by its author)
+games/noise-complaint/audio/ui/modem.mp3
+  Internet connection #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/internet-connection-1-s0156.html | CC0 1.0
+games/noise-complaint/audio/ui/tape.mp3
+  Adhesive tape #3, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/adhesive-tape-3-s0299.html | CC0 1.0
+games/noise-complaint/audio/ui/velcro.mp3
+  Velcro tape, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/velcro-tape-s0629.html | CC0 1.0
+games/noise-complaint/audio/ui/didge.mp3
+  Didgeridoo, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/didgeridoo-s0296.html | CC0 1.0
+games/noise-complaint/audio/ui/plughole.mp3
+  Gurgling sink #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/gurgling-sink-1-s1026.html | CC0 1.0
+games/noise-complaint/audio/ui/foam.mp3
+  Shaving foam #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/shaving-foam-1-s3069.html | CC0 1.0
+games/noise-complaint/audio/ui/violin.mp3
+  Violin, 4-string, beginner #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/violin-4-string-beginner-1-s1559.html | CC0 1.0
+games/noise-complaint/audio/ui/buzzer.mp3
+  Operation (Game) #4, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/operation-game-4-s1685.html | CC0 1.0
+games/noise-complaint/audio/ui/bikebrake.mp3
+  Bike Brake #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/bike-brake-1-s1087.html | CC0 1.0
+games/noise-complaint/audio/ui/coinspin.mp3
+  Coin spinning on a table #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/coin-spinning-on-a-table-1-s2697.html | CC0 1.0
+games/noise-complaint/audio/ui/bigspring.mp3
+  Large spring, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/large-spring-s0206.html | CC0 1.0
+games/noise-complaint/audio/ui/saturn.mp3
+  Bizarre Sounds of Saturn's Radio Emissions (PIA07967) | https://commons.wikimedia.org/wiki/File:Bizarre_Sounds_of_Saturn%E2%80%99s_Radio_Emissions_(PIA07967).wav | Public domain (NASA)
+games/noise-complaint/audio/ui/popcorn.mp3
+  Pop-Corn: Corn bursting, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/pop-corn-corn-bursting-s0413.html | CC0 1.0
+games/noise-complaint/audio/ui/mud.mp3
+  Steps in the Mud, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/steps-in-the-mud-s0495.html | CC0 1.0
+games/noise-complaint/audio/ui/adder.mp3
+  Calculator-printer #1, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/calculator-printer-1-s3553.html | CC0 1.0
+games/noise-complaint/audio/ui/shoes.mp3
+  Gnashing basketball, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/gnashing-basketball-s0938.html | CC0 1.0
+games/noise-complaint/audio/ui/rover.mp3
+  Sounds of Perseverance Mars rover driving highlights | https://commons.wikimedia.org/wiki/File:Sounds_of_Perseverance_Mars_rover_driving_highlights.oga | Public domain (NASA)
+games/noise-complaint/audio/ui/suckers.mp3
+  Suction cup on window, by Joseph SARDIN, BigSoundBank | https://bigsoundbank.com/suction-cup-on-window-s1262.html | CC0 1.0
+
+Announcer
+---------
+src/audio/ui/shared-*.mp3 and games/<id>/audio/ui/<id>-*.mp3
+  Synthetic speech generated locally with Chatterbox-Turbo by Resemble AI, MIT licence.
+  https://huggingface.co/ResembleAI/chatterbox-turbo and https://huggingface.co/ResembleAI/chatterbox-turbo-ONNX
+  The reference voice is synthetic too, generated with Kokoro-82M by hexgrad, Apache License 2.0.
+  https://huggingface.co/hexgrad/Kokoro-82M
+  No real person was recorded or imitated.
+
+Software
+--------
 Browser library notices are in licenses/network.txt.
 QRCode for JavaScript, copyright 2009 Kazuhiko Arase, MIT licence.

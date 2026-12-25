@@ -1,6 +1,8 @@
 import { Mixer, soundKey, voiceFor, joinLevel, type Voice } from '../core/audio'
 import { games } from './catalog'
 import { tracks } from './tracks'
+import { effects } from './audio/round'
+import type { RoundEffect } from '../core/feedback'
 import { portrait } from './portrait'
 
 const player = new Mixer()
@@ -37,6 +39,17 @@ for (const track of tracks) {
   get('tracks').append(button)
 }
 get('stop').onclick = () => { player.stop(); select('tracks') }
+
+// The pack's round moments. A game may swap some of them in its own audio/round.ts.
+const moments:Partial<Record<RoundEffect,string>> = {start:'Round start',sent:'Answer in',allIn:'Everyone’s in',reveal:'Reveal',
+  voted:'Vote in',caught:'Caught!',escaped:'Got away!',win:'Winner',tie:'Tie',final:'Final scores'}
+for (const event of Object.keys(moments) as RoundEffect[]) {
+  const button = document.createElement('button')
+  button.dataset.effect = event
+  button.textContent = moments[event]!
+  button.onclick = () => void player.cue(effects[event],false).catch(() => status('Unable to play this sound.'))
+  get('moments').append(button)
+}
 
 function showVoice() {
   fileVersion++

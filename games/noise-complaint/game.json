@@ -74,23 +74,23 @@
     {
       "icon": "🤐",
       "title": "Check your secret sound",
-      "text": "Your phone shows a silly scene and one sound you must use."
+      "text": "The TV shows a silly prompt. Your phone has one sound you must use."
     },
     {
       "icon": "🎛️",
       "title": "Build a noise story",
-      "text": "Put four sounds in order. Preview it, but keep it quiet!"
+      "text": "Answer the prompt in four sounds. Phones down low, no spoilers!"
     },
     {
       "icon": "📺",
-      "title": "Listen on the TV",
-      "text": "Play every story out loud for the whole room."
+      "title": "Enjoy the show",
+      "text": "The TV plays every story, one by one. Phones down, ears open!"
     },
     {
       "icon": "🗳️",
-      "title": "Vote for the funniest",
-      "text": "Choose your favourite on your phone. You can’t vote for yourself."
+      "title": "Vote for your favourite",
+      "text": "Voting opens after the last story. No voting for yourself!"
     }
   ],
-  "scoring": "1 point for each vote, plus 1 for the top story."
+  "scoring": "1 point for each vote, plus 1 for the top story. Ties all get it!"
 }

@@ -14,7 +14,13 @@
     "test:family": "tsx tools/register.ts && tsx tests/family.ts",
     "test:sprites": "tsx tools/register.ts && tsx tests/sprites.ts",
     "test:practice": "tsx tools/register.ts && tsx tests/practice.ts",
-    "test:core": "tsx --test tests/core.test.ts"
+    "test:sleepy": "tsx tools/register.ts && tsx tests/sleepy.ts",
+    "test:drafts": "tsx tools/register.ts && tsx tests/drafts.ts",
+    "test:missing": "tsx tools/register.ts && tsx tests/missing.ts",
+    "test:editor": "tsx tools/register.ts && tsx tests/photo-editor.ts",
+    "test:ten": "tsx tools/register.ts && tsx tests/tenplayers.ts",
+    "test:core": "tsx --test tests/core.test.ts",
+    "test:rules": "tsx --test tests/*.test.ts"
   },
   "devDependencies": {
     "@types/express": "^4.17.25",

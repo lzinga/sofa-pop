@@ -13,8 +13,8 @@ export class Match {
     if (round.phase !== 'result' || round.standings) return
     this.played++
     const points = round.points()
-    for (const p of round.players)
-      this.totals.set(p.number,(this.totals.get(p.number) ?? 0)+points.get(p.number)!)
+    // Whoever missed this round keeps the total they had.
+    for (const [seat,earned] of points) this.totals.set(seat,(this.totals.get(seat) ?? 0)+earned)
     round.standings = this.standings()
     round.final = this.finished
   }

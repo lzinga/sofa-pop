@@ -13,7 +13,7 @@ export function joinPanel(s: PartyScene, x: number, y: number, session: Session)
   const help = s.button(x,y+259,235,'Need help?',() => {
     if (session.status === 'ready') {
       if(session.practice) return s.message('Practice room','Pick a different character on each controller. Once everyone has joined, start the round on the TV.')
-      if(!session.link) return s.message('Local controllers','Open phone.html on this computer and enter the room code. To scan from phones, connect to Wi-Fi and restart the preview.')
+      if(!session.link) return s.message('Local controllers','Open phone.html on this computer and enter the room code. To scan from phones, connect this computer to Wi-Fi. The code then appears by itself.')
       const address = new URL(session.link)
       s.message('Join on your phone','Open '+address.host+address.pathname+' and enter '+session.room.code+
         (address.hostname.endsWith('.local') ? '. Use the same Wi-Fi as the TV.' : '.'))

@@ -15,8 +15,32 @@ export type Seat = {
   name: string
   online: boolean
   local: boolean
+  /** When an offline phone was last heard. */
+  lost?: number
 }
 type Owner = { token: string; seat: Seat }
+export type HostButton = 'next' | 'pause' | 'back' | 'skip'
+/** The TV buttons that the host's phone mirrors. It holds labels only, never prompts or answers. */
+export type HostMenu = {
+  /** Names the current screen. Every press has to quote it. */
+  id: string
+  /** The main button. `why` is a short reason while it is off. */
+  next?: { label: string; on: boolean; why?: string }
+  pause?: string
+  /** `sure` is the label for the second tap. */
+  back?: { label: string; sure: string }
+  /** Go on without missing players. */
+  skip?: { label: string; sure: string }
+}
+/** The TV side. `screen` changes whenever a button starts to mean something else. */
+export type HostDesk = {
+  menu: () => (Omit<HostMenu, 'id'> & { screen: string }) | undefined
+  press: (button: HostButton) => void
+}
+/** How long a host may be offline before somebody else takes over. */
+export const hostGrace = 10000
+/** A screen this young ignores the host, so a double tap cannot act on two screens. */
+export const hostPause = 500
 type Command = { type: string; i?: number; name?: string }
 const segmenter =
   typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
@@ -46,6 +70,13 @@ export class Room {
   round?: RoundState
   locked = false
   ended = false
+  desk?: HostDesk
+  /** Replaced in tests. */
+  clock = () => Date.now()
+  private lead?: Owner
+  private screen = ''
+  private screens = 0
+  private since = -Infinity
   private roomCode = randomKey(6)
   get code() { return this.roomCode }
   newCode() {
@@ -62,8 +93,49 @@ export class Room {
   private own(token: string) {
     return this.owners.find((o) => o.token === token)
   }
+  /**
+   * The longest-seated phone that is online runs the show. Whoever joined first gets it back on return.
+   * A short dropout changes nothing.
+   */
+  private leader() {
+    const phones = this.owners.filter(o => !o.seat.local)
+    const first = phones.find(o => o.seat.online)
+    const lead = this.lead && phones.includes(this.lead) ? this.lead : undefined
+    const waiting = !!lead && !lead.seat.online && this.clock() - (lead.seat.lost ?? 0) < hostGrace &&
+      !(first && phones.indexOf(first) < phones.indexOf(lead))
+    this.lead = waiting ? lead : first ?? lead
+    return this.lead
+  }
+  get host(): Seat | undefined {
+    return this.leader()?.seat
+  }
+  private menu(): HostMenu | undefined {
+    const now = this.desk?.menu()
+    if (!now) return
+    const { screen, ...menu } = now
+    if (screen !== this.screen) {
+      this.screen = screen
+      this.screens++
+      this.since = this.clock()
+    }
+    return { id: String(this.screens), ...menu }
+  }
+  /** A press from a phone. The TV decides whether that button may be used right now. */
+  press(token: string, button: unknown, id: unknown): string | undefined {
+    const own = this.own(token)
+    if (this.ended || !own?.seat.online || own !== this.leader()) return 'Only the host can do that.'
+    const menu = this.menu()
+    if (!menu || id !== menu.id || this.clock() - this.since < hostPause) return 'The TV has moved on.'
+    if (button === 'next') {
+      if (!menu.next?.on) return menu.next?.why || 'Not yet.'
+    } else if (button !== 'pause' && button !== 'back' && button !== 'skip' || !menu[button]) return 'Not available now.'
+    this.desk!.press(button)
+  }
+  /** A match is running, so nobody can join. The final scores are a good moment to come in. */
+  private get busy() { return !!this.round && !this.round.podium }
   view(token: string) {
     const own = this.own(token)
+    const host = own && own === this.leader() ? this.menu() : undefined
     const privateView =
       own && this.settings.network?.capabilities.includes('private')
         ? this.hooks.privateView?.(own.seat.number)
@@ -72,10 +144,13 @@ export class Room {
       type: 'lobby' as const,
       game: this.settings.id,
       code: this.code,
-      locked: this.locked || !!this.round,
+      locked: this.locked || this.busy,
+      playing: this.busy,
       round: own ? this.round?.view(own.seat.number) : undefined,
       privateView,
       mine: own?.seat.number ?? null,
+      // Only the host's own phone gets this. Older phones ignore it.
+      host,
       seats: this.seats.map(({ number, i, name, online }) => ({ number, i, name, online })),
     }
   }
@@ -93,10 +168,11 @@ export class Room {
     if (this.round) return this.round.act(owner.seat.number,action,value)
     return this.hooks.action(owner.seat.number, action, value)
   }
-  presence(token: string, online: boolean) {
+  presence(token: string, online: boolean, lost = this.clock()) {
     const own = this.own(token)
     if (!own || own.seat.online === online) return false
     own.seat.online = online
+    own.seat.lost = online ? undefined : lost
     return true
   }
   remove(number: number) {
@@ -114,13 +190,15 @@ export class Room {
     this.round = undefined
     this.ended = true
     this.hooks = {}
+    this.desk = undefined
+    this.lead = undefined
     this.owners = []
   }
   // The local flag is assigned by the TV, never read from an inbound payload.
   act(token: string, msg: Command, local = false): string | undefined {
     if (this.ended) return 'This game has closed.'
-    if (this.round) return 'Wait until the round ends.'
     if (!msg || typeof msg !== 'object') return 'Try that again.'
+    if (this.round && (this.busy || msg.type !== 'join')) return 'Wait until the round ends.'
     const owner = this.own(token)
     if (msg.type === 'leave') {
       if (owner) this.remove(owner.seat.number)

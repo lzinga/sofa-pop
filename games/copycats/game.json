@@ -99,24 +99,24 @@
   "steps": [
     {
       "icon": "🎟️",
-      "title": "Read your ticket",
-      "text": "Everyone gets the same question on their phone. One sneaky cat gets a slightly different one!"
+      "title": "Get a question",
+      "text": "It’s on your phone. One sneaky cat gets a slightly different one!"
     },
     {
       "icon": "🤫",
       "title": "Answer in secret",
-      "text": "Write, draw, pick snacks or set the Meow Meter. Don’t say it out loud."
+      "text": "Type, draw, pick snacks or set the Meow Meter. No blabbing!"
     },
     {
       "icon": "🔎",
       "title": "Compare the clues",
-      "text": "All the answers appear on the TV. Which one doesn’t quite fit?"
+      "text": "The TV shows every answer. Was your question different? Bluff!"
     },
     {
       "icon": "🐾",
       "title": "Catch the copycat",
-      "text": "Talk it over, then vote on your phone. A tie lets the copycat escape."
+      "text": "Talk it over, then vote. A tie lets the copycat escape!"
     }
   ],
-  "scoring": "Spot the copycat: 2 points. Escape as the copycat: 3 points."
+  "scoring": "Vote for the copycat: 2 points. Escape as the copycat: 3 points."
 }

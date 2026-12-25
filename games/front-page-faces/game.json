@@ -1,7 +1,7 @@
 {
   "id": "front-page-faces",
   "title": "Front Page Faces",
-  "hook": "Turn a selfie or gallery photo into a mystery front page.",
+  "hook": "Stretch and scribble on a face to make the front page!",
   "minPlayers": 3,
   "maxPlayers": 10,
   "minutes": [
@@ -73,19 +73,19 @@
   "steps": [
     {
       "icon": "📰",
-      "title": "Read the headline",
-      "text": "Everyone gets the same silly news story."
+      "title": "Read the story",
+      "text": "“Your face when…” Everyone gets the same silly moment."
     },
     {
       "icon": "🤳",
-      "title": "Make your front page",
-      "text": "Take a selfie, pick a photo or choose a funny face."
+      "title": "Mess up a face",
+      "text": "Start with a selfie, a photo or a famous face. Smudge it, grow it, draw on it!"
     },
     {
       "icon": "🗳️",
       "title": "Vote for the funniest",
-      "text": "See every front page on the TV, then vote on your phone. You can’t vote for yourself."
+      "text": "Every front page lands on the TV. Vote on your phone, but not for yourself!"
     }
   ],
-  "scoring": "1 point for each vote, plus 1 for the top front page."
+  "scoring": "1 point for each vote, plus 1 for the top front page. Ties all get it!"
 }

@@ -1,57 +1,59 @@
 import * as draw from './draw'
 import * as pantry from './pantry'
 import type { RoundDefinition } from '../../core/round'
-import { playerName } from '../../core/net/room'
+import { challenges, deck, type Variant } from './prompts'
+import { graphemes, playerName } from '../../core/net/room'
 
-const pairs = [
-  ['What sound brings a cat running to the kitchen?', 'What sound wakes a cat from a nap?'],
-  ['Where would you hide a tin of tuna?', 'Where would you hide an empty tuna tin?'],
-  ['What would you knock off the counter for attention?', 'What would you knock off the counter by accident?'],
-  ['What would you steal from a picnic basket?', 'What would you steal from a lunchbox?'],
-  ['What would you wear to sneak past the dog?', 'What would you wear to impress the dog?'],
-  ['What do you do when the fridge opens?', 'What do you do when the front door opens?'],
-  ['What would a cat bring to a dinner party?', 'What would a cat bring home from a dinner party?'],
-  ['Where would a cat wait for dinner?', 'Where would a cat nap after dinner?']
-]
-const challenges = [
-  {variant:'text', title:'One cat already ate. Who’s back for seconds?', questions:pairs},
-  {variant:'drawing', title:'Sketch the evidence. No words allowed!', questions:[
-    ['Draw a fish you’d serve for dinner.', 'Draw a fish you’d keep as a pet.'],
-    ['Draw a hiding place for a stolen snack.', 'Draw a hiding place for a sleepy cat.'],
-    ['Draw a cat asking for food.', 'Draw a cat asking for a cuddle.'],
-    ['Draw a disguise to fool the chef.', 'Draw a disguise to fool the dog.']
-  ]},
-  {variant:'snack', title:'Raid the pantry! Pick two snacks.', questions:[
-    ['Which two treats would you save for midnight?', 'Which two treats would you sneak before dinner?'],
-    ['Pack two treats for a picnic.', 'Pack two treats for a long car ride.'],
-    ['Pick two snacks to distract the dog.', 'Pick two snacks to distract the chef.'],
-    ['Pick two toppings for a birthday pizza.', 'Pick two toppings for a breakfast pizza.']
-  ]},
-  {variant:'meter', title:'Set the Meow Meter from 0 to 10.', questions:[
-    ['How loudly would you beg for tuna?', 'How loudly would you beg to go outside?'],
-    ['How sneaky is a cat near an open fridge?', 'How sneaky is a cat near a sleeping dog?'],
-    ['How guilty would you feel stealing a sausage?', 'How guilty would you feel stealing a chair?'],
-    ['How excited are you to hear a tin open?', 'How excited are you to hear a bag rustle?']
-  ]}
-]
+// What the TV says for each activity. Phones only ever get the question.
+const words:Record<Variant,{brief:string[]; coach:string; deal:number; patience:number}> = {
+  text:{brief:['🎟️ Your phone has a secret question.','😼 One cat got a slightly different one. Even they don’t know!','🤫 Type a short answer. No peeking, no blabbing!'],
+    coach:'Answer your secret question. Short and sweet: 24 letters at most.',deal:2,patience:60},
+  drawing:{brief:['✏️ Same trick, now with pictures.','😼 One cat has a different question. Draw your answer!','🎨 Artists welcome. Stick cats also welcome.'],
+    coach:'Draw your secret answer. No words!',deal:2,patience:120},
+  snack:{brief:['🥓 Same trick, now with snacks.','😼 One cat has a different question. Pick two snacks that fit yours!'],
+    coach:'Pick the two snacks that fit your secret question.',deal:1.5,patience:45},
+  meter:{brief:['🌡️ Same trick, now with numbers.','😼 One cat has a different question. Slide to your answer!','🙀 0 means not at all. 10 means maximum!'],
+    coach:'0 = not at all   •   10 = maximum',deal:1.5,patience:45},
+}
+// One shuffled deck per activity, so a rematch keeps going instead of repeating questions.
+const decks=challenges.map(c=>deck(c.questions))
+
 export const round: RoundDefinition = {
+  // Two cats would know at once who is odd.
+  fewest:3,
+  redeal:'🔄 The kitchen mixed up the orders. New secret questions for everybody!',
   create(players,n) {
-    const {variant,title,questions}=challenges[(n-1)%challenges.length]
-    const cycle=Math.floor((n-1)/challenges.length)
-    const pair=questions[cycle%questions.length]
+    const turn=(n-1)%challenges.length
+    const {variant,title}=challenges[turn]
+    const pair=[...decks[turn]()]
+    // Either side can be the odd question, so knowing a pair never gives it away.
+    if(Math.random()<.5) pair.reverse()
     const odd=players[Math.floor(Math.random()*players.length)]
     return { title, variant, odd, oddLabel:'Copycat',
       prompt:seat=>pair[Number(seat===odd)],
-      question:pair[0]+'  •  Who copied a dinner ticket?',
-      reveal:'The copied ticket asked “'+pair[1]+'”',
-      outcome:(name,caught)=>name+(caught?' was caught! One dinner per cat.':' fooled the room and got a second dinner!') }
+      brief:n>challenges.length?['😼 New secret questions. One cat got a different one!',words[variant].coach]:words[variant].brief,
+      recap:['😼 Everybody types a short answer. Even the odd cat doesn’t know who they are!'],
+      coach:words[variant].coach,
+      // Seeing the real question is how the odd cat finds out, so everybody hears how to play it.
+      voteCoach:'Talk it over, then vote on your phone! Different question? Bluff!',
+      ballot:'Who’s the copycat?',
+      nudge:names=>'Still cooking: '+names+'. No rush, but the soup is getting cold.',
+      nudgeAfter:words[variant].patience,
+      deal:words[variant].deal,
+      // Two lines each, so nothing jumps. round.css shrinks the first one.
+      tease:'Here come the clues…\nWhat on earth was the question?',
+      question:'Most cats were asked:\n'+pair[0],
+      // Never before the vote. Until then the question is still a secret.
+      aloud:{vote:pair[0]},
+      reveal:'Most cats were asked: “'+pair[0]+'”\nThe copycat was asked: “'+pair[1]+'”',
+      outcome:(name,caught,votes,cats)=>name+(
+        caught ? cats>4 && votes===cats-1 ? ' was caught! Every single cat smelled the tuna!' : ' was caught! One dinner per cat.' :
+        votes ? ' fooled the room and got a second dinner!' : ' fooled every single cat! Second dinner and dessert!') }
   },
   compose(root,prompt,submit,variant) {
     const question=document.createElement('h2')
     question.textContent=prompt
-    const ticket=document.createElement('strong')
-    ticket.textContent='Dinner ticket • Keep it secret'
-    root.append(ticket,question)
+    root.append(question)
     if(variant==='drawing') return draw.compose(root,submit)
     if(variant==='snack' || variant==='meter') return pantry.compose(root,submit,variant)
     const form=document.createElement('form')
@@ -61,16 +63,28 @@ export const round: RoundDefinition = {
     field.required=true
     field.maxLength=96
     field.autocomplete='off'
+    field.enterKeyHint='send'
+    // Only shows up when space is running out, like the count under a text message.
+    const room=document.createElement('output')
     const send=document.createElement('button')
     send.textContent='Send answer'
-    form.append(field,send)
+    form.append(field,room,send)
     form.onsubmit=e=>{
       e.preventDefault()
       const answer=playerName(field.value)
       if (answer) submit(answer)
-      else { field.setCustomValidity('Use 1–24 characters without addresses.'); field.reportValidity() }
+      else {
+        field.setCustomValidity(field.value.trim() ? 'No web addresses, please.' : 'Type an answer first.')
+        field.reportValidity()
+      }
     }
-    field.oninput=()=>field.setCustomValidity('')
+    field.oninput=()=>{
+      field.setCustomValidity('')
+      const left=24-graphemes(field.value.trim()).length
+      room.value=left>8 ? '' : left<0 ? -left+' too many' : left+' left'
+      room.classList.toggle('over',left<0)
+      send.disabled=left<0
+    }
     root.append(form)
   },
   valid(entry,_prompt,variant) {
@@ -81,6 +95,7 @@ export const round: RoundDefinition = {
   card(root,entry,_volume,variant) {
     if(variant==='drawing') return draw.card(root,entry)
     if(variant==='snack' || variant==='meter') return pantry.card(root,entry,variant)
+    root.className='said'
     root.textContent='“'+entry+'”'
   }
 }
