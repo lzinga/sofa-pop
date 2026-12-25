@@ -13,7 +13,6 @@ function fill(draft='---') {
   return [...draft].map(n=>n==='-' ? unused.pop()! : Number(n))
 }
 const dealScene = deck(scenes,4)
-const label = (s:Sound) => s.emoji+' '+s.name
 // Each round of a match judges the prompt another way. It only changes the vote, never what counts as a story.
 const twists = [
   {brief:'🎛️ Fresh noises! Make the whole room laugh.', coach:'Tap a beat, then a sound',
@@ -55,10 +54,10 @@ export const round:RoundDefinition = {
     return {
       title,seconds:45,
       prompt:seat=>prompts.get(seat)!,
-      brief: n > 1 ? [twist.brief,'🎛️ Pick three different sounds from your new pads.','🔈 Phones down low. The TV does the shouting!'] : [
+      brief: n > 1 ? [twist.brief,'🎛️ Pick three different sounds from your new pads.','📺 Only the TV plays your story!'] : [
         '🎛️ Tap a beat, then a sound. Use three different sounds.',
         '🎧 Everyone has eight different sounds to play with.',
-        '🔈 Turn phones down low. No spoilers!'],
+        '📺 Pick by name. Hear the sounds together on TV!'],
       recap: ['🎛️ Tap a beat, then a sound. Pick three different sounds.'],
       coach: twist.coach+'   •   Three different sounds   •   Your mix sends at zero',
       voteCoach: 'Pick your favourite. Not your own, nice try!',
@@ -76,9 +75,8 @@ export const round:RoundDefinition = {
 
   compose(root,prompt,submit,_variant,draft) {
     const {scene,palette}=readPrompt(prompt)!
-    preload(palette)
     const story = [-1,-1,-1]
-    let active = 0, stop = () => {}
+    let active = 0
 
     add(root,'h2','scene',scene)
     add(root,'p','swapHint','Tap three pads. Reuse a pad to swap beats.')
@@ -86,26 +84,24 @@ export const round:RoundDefinition = {
     const slots = story.map((_,i) => {
       const beat = add(beats,'button')
       beat.dataset.slot = String(i+1)
-      beat.onclick = () => { stop(); active = i; draw(); if(story[i]>=0)hear([palette[story[i]]]) }
+      beat.onclick = () => { active = i; draw() }
       return beat
     })
     const pads = add(root,'div','pads')
     palette.forEach((sound,i) => {
       const pad = add(pads,'button')
       pad.dataset.pad = sound.id
-      face(pad,sound)
+      pad.textContent = sound.name
       pad.onclick = () => {
         set(active,i)
         active = (active+1)%story.length
         if(story[active]!==-1 && story.includes(-1)) active=story.indexOf(-1)
         draw()
-        hear([sound],pad)
       }
     })
 
-    const tools = add(root,'div','tools')
-    const preview = add(tools,'button','','▶ Preview'), mix = add(tools,'button','','🎲 Surprise me')
-    preview.dataset.preview = mix.dataset.mix = ''
+    const mix = add(root,'button','','🎲 Surprise me')
+    mix.dataset.mix = ''
     const send = add(root,'button','','Send story')
     send.dataset.submit = ''
 
@@ -117,8 +113,8 @@ export const round:RoundDefinition = {
       const select = add(row,'select')
       select.dataset.beat = String(i+1)
       select.add(new Option('Empty','-'))
-      palette.forEach((s,index) => select.add(new Option(label(s),String(index))))
-      select.onchange = () => { stop(); set(i,select.selectedIndex-1); draw() }
+      palette.forEach((s,index) => select.add(new Option(s.name,String(index))))
+      select.onchange = () => { set(i,select.selectedIndex-1); draw() }
       return select
     })
 
@@ -130,7 +126,7 @@ export const round:RoundDefinition = {
     let lastDraft='---'
     function draw() {
       const current=story.map(n=>n===-1?'-':n).join('')
-      send.disabled=preview.disabled=story.includes(-1)
+      send.disabled=story.includes(-1)
       pads.querySelectorAll('button').forEach((pad,n)=>{
         const index=story.indexOf(n)
         if(index===-1)delete pad.dataset.used
@@ -140,7 +136,7 @@ export const round:RoundDefinition = {
       slots.forEach((el,i) => {
         selects[i].selectedIndex=story[i]+1
         const sound = palette[story[i]]
-        if(sound)face(el,sound)
+        if(sound)el.textContent = sound.name
         else {
           el.replaceChildren()
           add(el,'i','','+')
@@ -150,36 +146,13 @@ export const round:RoundDefinition = {
         el.setAttribute('aria-label','Beat '+(i+1)+': '+(sound?.name ?? 'Empty')+(i === active ? '. Tap a sound to change it.' : ''))
       })
     }
-    function hear(sounds:Sound[],pad?:HTMLElement) {
-      const whole = sounds.length > 1
-      stop = playStory(sounds,.75,{
-        beat(i) {
-          if (whole) {
-            preview.textContent = '■ Stop'
-            slots.forEach((el,n) => el.classList.toggle('on',n === i))
-          } else pad?.classList.add('on')
-        },
-        end() {
-          preview.textContent = '▶ Preview'
-          for (const el of [...slots,pad]) el?.classList.remove('on')
-          stop = () => {}
-        },
-      })
-    }
-    preview.onclick = () => {
-      if (preview.textContent!.startsWith('■')) stop()
-      else hear(story.map(i => palette[i]))
-    }
     mix.onclick = () => {
-      stop()
       story.splice(0,story.length,...fill())
       active = 0
       draw()
-      hear(story.map(i => palette[i]))
     }
-    send.onclick = () => { stop(); submit(story.join('')) }
+    send.onclick = () => submit(story.join(''))
     draw()
-    return () => stop()
   },
 
   card(root,entry,volume,_variant,duck,prompt) {

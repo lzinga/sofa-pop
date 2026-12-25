@@ -31,7 +31,7 @@ export function build(dest: string, live=false) {
     emit(sheet,Buffer.from(files.filter(file => fs.existsSync(file)).map(file => fs.readFileSync(file,'utf8')).join('\n')))
   }
   menuAtlas(root,'src/art/room',emit)
-  copy(root,'src/art/room/mascot.png')
+  copy(root,'src/art/room/backdrop.webp')
   for (const card of shelf) copy(root,gamePath(card.id)+'/art/cover.png')
   for (const game of games) {
     if (game.cast.length < game.maxPlayers || game.maxPlayers > 10 ||

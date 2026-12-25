@@ -1,6 +1,6 @@
 import type { Sound } from './sounds'
 
-// Relative, so clips also load when the site lives in a subfolder. Shared by the phone and the TV card.
+// Relative, so clips also load when the site lives in a subfolder.
 const url = (id:string) => 'games/noise-complaint/audio/ui/'+id+'.mp3'
 const beatMs = 1000
 /** The held breath before the last sound of a story on the big stage. round.css wobbles for as long. */
@@ -22,7 +22,7 @@ export function storyVolume(volume:number) {
 function audio() {
   if (!window.AudioContext) return
   if (!context) {
-    // Lets iPhones play the pads with the side switch on silent.
+    // Lets iOS devices hosting the TV play stories with the side switch on silent.
     const session = (navigator as {audioSession?:{type:string}}).audioSession
     if (session) try { session.type = 'playback' } catch {}
     context = new AudioContext()
@@ -48,7 +48,7 @@ function load(id:string) {
   return clip
 }
 
-/** Fetch and decode ahead of the first tap. */
+/** Fetch and decode ahead of the TV reveal. */
 export function preload(palette:Sound[]) { for (const {id} of palette) void load(id) }
 
 /**

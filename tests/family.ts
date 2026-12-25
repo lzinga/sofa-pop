@@ -66,7 +66,7 @@ async function run() {
       viewport:{width:[390,320,360,412][i],height:680},isMobile:true,hasTouch:true
     }))))
     const overheard:string[]=[]
-    for(const p of family) p.on('request',r=>{ if(spoken.test(new URL(r.url()).pathname) || r.url().includes('announcer')) overheard.push(r.url()) })
+    for(const p of family) p.on('request',r=>{ if(r.url().includes('/noise-complaint/audio/ui/') || spoken.test(new URL(r.url()).pathname) || r.url().includes('announcer')) overheard.push(r.url()) })
 
     async function snap(page:Page,file:string) {
       if(process.env.SOFA_PREVIEW) await page.screenshot({
@@ -281,6 +281,7 @@ async function run() {
             await round.locator('[data-slot="1"]').tap()
             await pads.nth(2).tap()
             assert.deepEqual(await values(),['2','1','0'])
+            if(i===3)await round.locator('[data-mix]').tap()
             stories[i]=await round.locator('[data-slot]').allTextContents()
             if(i===2) {
               // On a small phone the button stays in sight, and scrolling down uncovers everything above it.
@@ -290,12 +291,12 @@ async function run() {
               const first=await send()
               assert.ok(first.y>0 && first.y+first.height<=553,'Send story is in sight')
               await p.evaluate(()=>scrollTo(0,document.body.scrollHeight))
-              const tool=(await round.locator('[data-preview]').boundingBox())!, last=await send()
+              const tool=(await round.locator('[data-mix]').boundingBox())!, last=await send()
               assert.ok(tool.y+tool.height<=last.y,'Nothing stays under the button')
               await p.evaluate(()=>scrollTo(0,0))
               await p.setViewportSize(size)
             }
-            await round.locator('[data-preview]').tap()
+            assert.equal(await round.locator('[data-preview]').count(),0)
           }
           assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),title+' phone overflow')
           return round.locator('h2').last().innerText()
@@ -349,7 +350,7 @@ async function run() {
           assert.equal(new Set(stories.map(s=>s.join())).size,4)
           for(const [i,story] of stories.entries()){
             const card=tv.locator('article[data-seat="'+seats[i]+'"]')
-            assert.deepEqual(await card.locator('.story>span').allTextContents(),story)
+            assert.deepEqual(await card.locator('.story>span>span').allTextContents(),story)
           }
           const play=tv.locator('[data-play]')
           assert.equal(await play.count(),4)
@@ -446,7 +447,7 @@ async function run() {
     console.log('Speaker level: '+db(levels.voice)+' dB with the announcer, '+db(levels.band)+' dB without.')
     assert.ok(said.length>3,'The announcer speaks on the TV')
     assert.deepEqual(clashes,[],'Nobody talks over a story')
-    assert.deepEqual(overheard,[],'Phones never load the announcer')
+    assert.deepEqual(overheard,[],'Phones never load the announcer or story audio')
     assert.deepEqual(early,[],'Copycats questions stay secret until the vote')
     assert.deepEqual(errors,[])
   } finally { await browser.close() }

@@ -14,7 +14,7 @@ const routes:Record<string,Destination> = {
   home: { label:'Sofa Pop!',files:[
     {type:'atlas',key:'home',textureURL:'src/art/room.png',atlasURL:'src/art/room.json',
       frames:Object.keys(room.frames)},
-    {type:'image',key:'sofa:mascot',url:'src/art/room/mascot.png'}
+    {type:'image',key:'sofa:room',url:'src/art/room/backdrop.webp'}
   ] },
   shelf: { label:'game shelf', fallback:'home',
     files:shelf.map(({id}) => ({type:'image',key:id,url:'games/'+id+'/art/cover.png'})) }
