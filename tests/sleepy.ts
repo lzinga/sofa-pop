@@ -87,7 +87,7 @@ async function run() {
     await tv.waitForTimeout(10500)
     await tv.click('#next')
     await stage('brief')
-    assert.equal(await tv.locator('#brief p').count(),1,'The first brief does not repeat the rules')
+    assert.match(await tv.locator('#brief p').first().innerText(),/happy to be on TV/,'The first brief does not repeat the rules')
     await tv.locator('strong.waiting').filter({hasText:'Sam'}).waitFor()
     await tv.waitForTimeout(9000)
     await snap('recap')

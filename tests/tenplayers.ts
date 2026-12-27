@@ -15,6 +15,7 @@ import { roundScreen } from './core/RoundScreen'
 import { showGuide } from './core/Guide'
 import { preferences } from './core/PartyScene'
 import { games } from './src/catalog'
+import { sample } from './tests/sample'
 
 preferences.motion = false
 // One name of the full 24 characters may end in an ellipsis. The others must fit.
@@ -111,10 +112,11 @@ function audit() {
   return [...new Set(issues)]
 }
 
-window.ids = games.filter(g=>g.round).map(g => g.id)
+// Wild Cards has paired ballots, which tests/wild-browser.ts plays.
+window.ids = games.filter(g => g.play || g.round && g.id !== 'wild-cards').map(g => g.id)
 window.play = async (id, size, matches) => {
   const game = games.find(g => g.id === id)
-  const players = Math.max(size,game.minPlayers)
+  const players = Math.min(game.maxPlayers,Math.max(size,game.minPlayers))
   const room = { round:undefined, host:{name:names[4]}, seats:Array.from({length:players},(_,i) =>
     ({number:i+1,i:(i*3)%game.cast.length,name:names[i],online:true,local:false})) }
   // Three slots can repeat on a roster whose size is divisible by three. Keep them distinct.
@@ -147,6 +149,49 @@ window.play = async (id, size, matches) => {
   await check('guide')
   next()
   document.querySelector('#partyRound #pause').click()
+  if (game.play) {
+    // Steps may come in any order, so follow the round and answer whatever it asks.
+    const length = game.play.rounds?.(players) ?? game.rounds ?? 1
+    for (let n=1; n<=length; n++) {
+      const round = room.round
+      await check(n+'-brief')
+      next()
+      for (let guard=0; round.phase !== 'result'; guard++) {
+        if (guard > 200) throw Error(id+' never ends')
+        const stage = n+'-step'+(round.index+1)
+        if (round.revealing) {
+          await check(stage+'-reveal')
+          next()
+          continue
+        }
+        if (round.held) next()
+        await check(stage)
+        // Two people drop out while everybody else has answered.
+        const away = !round.index && players > 4 ? [3,5] : [], crowd = [...round.crowd]
+        for (const {number} of crowd.sort((a,b) => away.includes(a.number)-away.includes(b.number))) {
+          if (number === away[0]) {
+            view.update()
+            await missing(stage+'-away',away)
+          }
+          const {name,index,prompt} = round.view(number).step
+          // The longest thing the phone lets people send.
+          const texts = [72,64,56,48,40,32,24,16,8].map(size => number+' '+long.slice(0,size-2).trim())
+          const value = sample(game.play.steps[name],prompt,number,texts)
+          const issue = round.act(number,'step:'+round.id+':'+index,value)
+          if (issue) throw Error(id+' '+stage+' refused: '+issue)
+        }
+        view.update()
+        next()
+      }
+      await check(n+'-result')
+      if (players > 4) await missing(n+'-result-away',[3,5])
+      next()
+    }
+    await check('final')
+    document.querySelector('#partyRound #return').click()
+    if (document.querySelector('#partyRound')) throw Error(id+' did not return to the lobby')
+    return
+  }
   for (let n=1; n<=matches*game.rounds; n++) {
     const round = room.round, act = (seat,phase,value) => {
       const issue = round.act(seat,phase+':'+round.id,value)

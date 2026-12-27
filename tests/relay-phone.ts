@@ -42,7 +42,10 @@ async function run() {
   const browser=await launch('--host-resolver-rules=MAP *.local 127.0.0.1')
   const errors:string[]=[]
   try {
-    const watch=(p:Page)=>{p.setDefaultTimeout(30000);p.on('pageerror',e=>errors.push(e.message));return p}
+    const watch=(p:Page)=>{p.setDefaultTimeout(30000);p.on('pageerror',e=>{
+      // PeerJS answers a step of the handshake after its connection was closed, because the relay won. Nobody notices.
+      if(!/^Cannot read properties of null \(reading 'emitError'\)$/.test(e.message)) errors.push(e.message)
+    });return p}
     const tv=watch(await browser.newPage({viewport:{width:1280,height:720}}))
     const screen=async (name:string)=>{
       const canvas=tv.locator('canvas[aria-label*="'+name+'"]')

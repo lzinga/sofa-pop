@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "register": "tsx tools/register.ts",
+    "new-game": "tsx tools/new-game.ts",
     "start": "tsx tools/register.ts && tsx tools/serve.ts",
     "check": "tsx tools/register.ts && tsc --noEmit",
     "build": "npm run check && tsx tools/build.ts",

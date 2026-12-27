@@ -1,4 +1,4 @@
-/** Run with npx tsx tools/rosters.ts to regenerate casts that provide roster.ts. */
+/** Run with npx tsx tools/rosters.ts to regenerate casts that provide roster.ts. Add game IDs to limit it. */
 import fs from 'node:fs'
 import path from 'node:path'
 import { PNG } from 'pngjs'
@@ -104,12 +104,10 @@ function chime(i:number, roster:Roster){
   return wav
 }
 
-for(const id of fs.readdirSync(path.resolve(__dirname,'../games'))){
-  const base=path.resolve(__dirname,'../games',id)
-  const file=path.join(base,'roster.ts')
-  if(!fs.existsSync(file)) continue
-  const {roster}:{roster:Roster}=require(file)
-  const {cast}=JSON.parse(fs.readFileSync(path.join(base,'game.json'),'utf8'))
+/** Draw the portraits and join sounds of the game in one folder. */
+export function drawCast(base:string){
+  const {roster}:{roster:Roster}=require(path.join(base,'roster.ts'))
+  const {id,cast}=JSON.parse(fs.readFileSync(path.join(base,'game.json'),'utf8'))
   for(const subdir of ['art/cast','audio/joins']) fs.mkdirSync(path.join(base,subdir),{recursive:true})
   for(const [i,actor] of cast.entries()){
     if(!/^[a-z][a-z0-9-]*$/.test(actor.id)||i>=10) throw Error('Check cast for '+id)
@@ -119,4 +117,12 @@ for(const id of fs.readdirSync(path.resolve(__dirname,'../games'))){
     fs.writeFileSync(path.join(base,'audio/joins',actor.id+'.wav'),chime(i,roster))
   }
   console.log(id,cast.length,'portraits and join chimes')
+}
+
+if(require.main===module) {
+  const games=path.resolve(__dirname,'../games')
+  const wanted=process.argv.slice(2)
+  for(const id of wanted) if(!fs.existsSync(path.join(games,id,'roster.ts'))) throw Error('No roster.ts in games/'+id)
+  for(const id of wanted.length?wanted:fs.readdirSync(games))
+    if(fs.existsSync(path.join(games,id,'roster.ts'))) drawCast(path.join(games,id))
 }
