@@ -1,4 +1,4 @@
-import { deck } from '../../core/deck'
+import { unseen } from '../../core/unseen'
 import { ballotStep } from '../../core/steps/ballot'
 import { favourite } from '../../core/steps/favourite'
 import { defineRound } from '../../core/steps/step'
@@ -9,8 +9,7 @@ import { forgetFaces } from './studio'
 
 const face = faceStep(90)
 const vote = ballotStep({seconds:25,letters:false})
-/** Shuffled once per page load. Every prompt runs before the deck is dealt again. */
-export const dealPrompt = deck(prompts)
+export const dealPrompt = unseen('front-page-faces',prompts)
 
 const consent = '💛 Only use pictures of people who are happy to be on TV.'
 const news = [

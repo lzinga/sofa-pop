@@ -8,7 +8,7 @@ import { Backdrop } from '../backdrop'
 import { liveScreen } from '../liveScreen'
 import type { Config, Seat } from '../net'
 import { roundScreen } from '../RoundScreen'
-import { Session } from '../Session'
+import { visit, type Session } from '../Session'
 import { JoinPanel } from './JoinPanel'
 import { menu } from './menu'
 import { editName } from './NameEditor'
@@ -44,10 +44,10 @@ export interface LobbySpec {
   voice?:Announcer
 }
 
-/** Holds the room of one visit to a lobby: its connection, the rounds in it and what the announcer says. */
+/** One visit to a lobby: the game it brings to the room, the rounds and what the announcer says. */
 function openLobby(spec:LobbySpec,redraw:()=>void,react:React) {
   const {game,voice} = spec
-  const session = new Session(game,game.cast.map(actor => actor.name),game.lobby,spec.connection?.() ?? network(),update,react)
+  const session = visit({settings:game,names:game.cast.map(actor => actor.name),lobby:game.lobby,redraw:update,react},spec.connection?.() ?? network())
   const {room} = session
   const play = spec.preview ? undefined : game.live ? liveScreen(session,game.live) : game.play && roundScreen(session,game,{
     audio:spec.roundAudio ?? (() => 1),score:spec.score,effect:spec.effect,duck:spec.duck,mute:spec.mute,voice,countdown:spec.countdown
@@ -107,7 +107,7 @@ function openLobby(spec:LobbySpec,redraw:()=>void,react:React) {
     const {host} = room, few = missing() > 0 ? missing()+' more to start' : ''
     if (room.seats.some(p => !p.online)) return asleep()+', wake your phone!'+(blocked() ? few && '   •   '+few :
       game.live ? '   •   Or start now.' : '   •   Or start now. Late players join the next question.')
-    if (host) return host.name+' runs the show from their phone!   •   '+(few || (played ? 'Another game? Choose End game here.' : 'Everyone in?'))
+    if (host) return host.name+' runs the show from their phone!   •   '+(few || (played ? 'Another game? Choose Change game here.' : 'Everyone in?'))
     return few ? (session.practice ? 'Choose characters   •   ' : 'Join on a phone   •   ')+few : 'Everyone in? Start when you’re ready!'
   }
   return {
@@ -115,19 +115,12 @@ function openLobby(spec:LobbySpec,redraw:()=>void,react:React) {
     enter() {
       spec.music()
       if (play) voice?.say(game.id,'lobby-welcome',{delay:.8,fresh:4})
-      // A TV page that comes back from the browser's memory keeps its room.
-      const hide = (e:PageTransitionEvent) => e.persisted ? session.suspend() : session.close()
-      const show = (e:PageTransitionEvent) => { if (e.persisted) void session.connect() }
-      window.addEventListener('pagehide',hide)
-      window.addEventListener('pageshow',show)
       void session.connect()
       return () => {
         clearTimeout(settle)
         play?.close()
         voice?.stop()
-        window.removeEventListener('pagehide',hide)
-        window.removeEventListener('pageshow',show)
-        session.close()
+        session.rest()
       }
     }
   }
@@ -141,11 +134,11 @@ export function Lobby(spec:LobbySpec) {
   const {session,playable} = lobby, {room} = session, {seats} = room
   const total = seats.length+' / '+game.maxPlayers+' joined'
 
-  const end = () => menu.open('End this game?',<Panel title="End this game?" width={790} height={408} class="confirm">
-    <p>Everyone will need to scan a new code.</p>
+  const end = () => !seats.length ? leave() : menu.open('Pick another game?',<Panel title="Pick another game?" width={790} height={408} class="confirm">
+    <p>Phones stay connected. Everyone picks a new character.</p>
     <footer>
       <Button onClick={() => menu.dismiss()}>Stay</Button>
-      <Button class="gold" onClick={leave}>End game</Button>
+      <Button class="gold" onClick={leave}>Pick a game</Button>
     </footer>
   </Panel>)
 
@@ -154,7 +147,7 @@ export function Lobby(spec:LobbySpec) {
       ...seats.map(seat => seat.name+(seat.online ? '' : ' (saved)'))].join(', ')}>
     <Backdrop game={game} phase="lobby"/>
     {Decor && <Decor/>}
-    <Button class="end" onClick={end}>End game</Button>
+    <Button class="end" onClick={end}>Change game</Button>
     <Button class="settings" onClick={settings}>Settings</Button>
     <header><Title color={game.accent}>{game.title}</Title><Star size={28} class="left"/><Star size={28}/></header>
     <JoinPanel session={session}/>

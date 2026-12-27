@@ -52,17 +52,19 @@ export const tv=gamePages(game,{colors:['#7a4fd0','#2a1552']})
   'What is a terrible name for a boat?'
 ]
 `,
-    'round.tsx':`import { deck, shuffle } from '../../core/deck'
+    'round.tsx':`import { shuffle } from '../../core/deck'
 import { defineRound } from '../../core/steps/step'
 import { textStep } from '../../core/steps/text'
 import { voteStep } from '../../core/steps/vote'
+import { unseen } from '../../core/unseen'
 import { view } from '../../core/view'
 import { questions } from './prompts'
 
 const write=textStep({seconds:60,limit:60,placeholder:'Your answer',button:'Send'})
 const vote=voteStep({seconds:30})
 
-const next=deck(questions)
+// The TV remembers what it asked, so nothing repeats until every question has been used.
+const next=unseen('${id}',questions)
 
 export const round=defineRound({
   // Every step the game uses. Phones find their controls by these names.

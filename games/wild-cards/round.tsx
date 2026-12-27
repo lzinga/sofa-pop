@@ -4,21 +4,16 @@ import { letter } from '../../core/steps/choice'
 import { defineRound, type Placed } from '../../core/steps/step'
 import type { StepRound } from '../../core/StepRound'
 import { view } from '../../core/view'
+import { unseen } from '../../core/unseen'
 import { cardsStep, spares, type Hand } from './cards'
 import { prompts } from './prompts'
 
-type Prompt=typeof prompts[number]
-let deck:Prompt[]=[]
-// Keep the last full match away from the top when a new deck starts.
-let recent:Prompt[]=[]
+const next=unseen('wild-cards',prompts,prompt=>prompt.question)
 function draw(n:number,names:string[]) {
-  if(deck.length<n){
-    const held=new Set([...recent,...deck])
-    deck.push(...shuffle(prompts.filter(p=>!held.has(p))),...shuffle([...held]))
-  }
-  const hand=deck.splice(0,n)
-  recent=[...recent,...hand].slice(-21)
-  return hand.map(p=>({...p,question:p.question.replace('{name}',()=>names[Math.floor(Math.random()*names.length)])}))
+  // A deck that starts over in the middle of a hand could repeat a prompt.
+  const hand=new Set<typeof prompts[number]>()
+  while(hand.size<n) hand.add(next())
+  return [...hand].map(p=>({...p,question:p.question.replace('{name}',()=>names[Math.floor(Math.random()*names.length)])}))
 }
 
 const write=cardsStep(60)

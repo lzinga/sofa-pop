@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks'
 import { menu, type MenuPage } from '../../core/menu/menu'
-import { Button, Fit, Screen, Star, Title } from '../../core/menu/parts'
+import { Button, Fit, Panel, Screen, Star, Title } from '../../core/menu/parts'
+import { openRoom } from '../../core/Session'
 import { shelf } from '../catalog'
 import { desktop, practice } from '../connection'
 import { settings } from './Settings'
@@ -19,7 +20,15 @@ export const shelfPage:MenuPage = {
 function Shelf() {
   const [page,setPage] = useState(last), [shown,setShown] = useState(0)
   const pages = Math.ceil(shelf.length/perPage), games = shelf.slice(page*perPage,(page+1)*perPage), game = games[shown]
-  const home = () => menu.go('home')
+  const guests = openRoom()?.room.guests
+  // Home closes the room.
+  const home = () => !guests ? menu.go('home') : menu.open('End the party?',<Panel title="End the party?" width={790} height={408} class="confirm">
+    <p>The room closes. Next time, everyone scans a new code.</p>
+    <footer>
+      <Button onClick={() => menu.dismiss()}>Stay</Button>
+      <Button class="gold" onClick={() => menu.go('home')}>End party</Button>
+    </footer>
+  </Panel>)
   const turn = (by:number) => { setPage(last = (page+by+pages)%pages); setShown(0) }
   // The highlight stays when the pointer leaves, so the bar always describes something.
   const show = ({dataset}:HTMLElement) => { if (dataset.tile) setShown(Number(dataset.tile)) }
@@ -47,7 +56,7 @@ function Shelf() {
     <Button class="home" tone="back" onClick={home}>Home</Button>
     <Button class="settings" onClick={settings}>Settings</Button>
     <aside>
-      {desktop && !practice ? <Button class="gold practice" onClick={() => location.assign('practice.html')}>Practice on this computer</Button>
+      {guests ? <p>Your phones are still connected. Pick the next game!</p> : desktop && !practice ? <Button class="gold practice" onClick={() => location.assign('practice.html')}>Practice on this computer</Button>
         : <p>{practice ? 'Your four controllers connect automatically.' : 'Pick a game, then scan its QR code with your phones.'}</p>}
       {pages > 1 && <nav>
         <Button tone="back" onClick={() => turn(-1)}>Previous</Button>

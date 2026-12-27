@@ -72,6 +72,10 @@ export function validCode(code: string, size=6) {
 }
 export class Room {
   private owners: Owner[] = []
+  /** Every phone that took a seat, in the order they came. It outlives a change of game, but not a removal. */
+  private known: string[] = []
+  /** The TV is between two games. Phones stay connected and wait. */
+  resting = false
   round?: Round
   live?: LiveInputs
   locked = false
@@ -86,14 +90,35 @@ export class Room {
   private roomCode: string
   get code() { return this.roomCode }
   newCode() {
-    if (!this.ended && !this.seats.some(seat => !seat.local)) this.roomCode = randomKey(this.roomCode.length)
+    if (!this.ended && !this.guests) this.roomCode = randomKey(this.roomCode.length)
   }
   constructor(
-    readonly settings: Settings,
+    public settings: Settings,
     private names: string[],
     private hooks: RoomHooks = {},
     codeLength = 6,
   ) { this.roomCode=randomKey(codeLength) }
+  /** Phones that belong to this room, whether they have a character right now or not. */
+  get guests() { return this.known.length }
+  /** The game is over and the next one is not chosen yet. The seats go, the phones stay. */
+  rest() {
+    this.live = undefined
+    this.round = undefined
+    this.desk = undefined
+    this.lead = undefined
+    this.hooks = {}
+    this.owners = []
+    this.resting = true
+  }
+  /** Another game in the same room. Everybody picks a character again. */
+  change(settings: Settings, names: string[], hooks: RoomHooks = {}) {
+    if (this.ended) return
+    this.rest()
+    this.settings = settings
+    this.names = names
+    this.hooks = hooks
+    this.resting = false
+  }
   get seats() {
     return this.owners.map((o) => o.seat).sort((a, b) => a.number - b.number)
   }
@@ -151,8 +176,10 @@ export class Room {
       type: 'lobby' as const,
       game: this.settings.id,
       code: this.code,
-      locked: this.locked || this.busy,
+      // A lock keeps strangers out. Whoever was in the last game may always join the next.
+      locked: this.locked && !this.known.includes(token) || this.busy,
       playing: this.busy,
+      resting: this.resting,
       live: own ? this.live?.id : undefined,
       round: own ? this.round?.view(own.seat.number) : undefined,
       privateView,
@@ -194,6 +221,7 @@ export class Room {
     const index = this.owners.findIndex((o) => o.seat.number === number)
     if (index < 0) return
     const [removed] = this.owners.splice(index, 1)
+    this.known = this.known.filter(token => token !== removed.token)
     this.live?.set(number,[])
     return removed.token
   }
@@ -210,11 +238,13 @@ export class Room {
     this.desk = undefined
     this.lead = undefined
     this.owners = []
+    this.known = []
   }
   // The local flag is assigned by the TV, never read from an inbound payload.
   act(token: string, msg: Command, local = false): string | undefined {
     if (this.ended) return 'This game has closed.'
     if (!msg || typeof msg !== 'object') return 'Try that again.'
+    if (this.resting) return 'Look at the TV!'
     if (this.live) return 'Wait until the game ends.'
     if (this.round && (this.busy || msg.type !== 'join')) return 'Wait until the round ends.'
     const owner = this.own(token)
@@ -230,7 +260,7 @@ export class Room {
     }
     if (msg.type !== 'join') return 'Choose a character first.'
     if (owner) return // A lost acknowledgement or double tap must not create a second seat.
-    if (this.locked) return 'The TV has paused new joins.'
+    if (this.locked && !this.known.includes(token)) return 'The TV has paused new joins.'
     if (this.owners.length >= this.settings.maxPlayers) return 'All seats are taken.'
     const i = msg.i
     if (typeof i !== 'number' || !Number.isInteger(i) || !this.names[i]) return 'Choose a character.'
@@ -238,5 +268,9 @@ export class Room {
     let number = 1
     while (this.seats.some((s) => s.number === number)) number++
     this.owners.push({ token, seat: { number, i, name: clean || this.names[i], online: true, local } })
+    if (local) return
+    if (!this.known.includes(token)) this.known.push(token)
+    // Whoever was here first stays the host in the next game too.
+    this.owners.sort((a, b) => this.known.indexOf(a.token) - this.known.indexOf(b.token))
   }
 }

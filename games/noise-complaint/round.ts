@@ -1,13 +1,14 @@
 import { ballotStep } from '../../core/steps/ballot'
 import { favourite } from '../../core/steps/favourite'
+import { unseen } from '../../core/unseen'
 import { defineRound } from '../../core/steps/step'
-import { dealPalette, deck, scenes } from './sounds'
+import { dealPalette, scenes } from './sounds'
 import { storyStep } from './story'
 
 const story=storyStep(45)
 const vote=ballotStep({seconds:25,letters:false})
 
-const dealScene=deck(scenes,4)
+const dealScene=unseen('noise-complaint',scenes)
 // Each round of a match judges the prompt another way. It only changes the vote, never what counts as a story.
 export const twists=[
   {brief:'Fresh noises! Make the whole room laugh.', coach:'Tap a beat, then a sound',

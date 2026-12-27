@@ -45,6 +45,33 @@ test('seat ownership, locks and private data are isolated per room',()=>{
   assert.ok(room.act('token-c',join(0)))
 })
 
+test('phones keep their room and their turn as host when the game changes',()=>{
+  let cheers=0
+  const room=new Room({...settings,maxPlayers:3},['One','Two','Three'],{action:()=>{cheers++;return undefined}}), {code}=room
+  room.act('phone-a',join(0,'Ann'))
+  room.act('phone-b',join(1,'Ben'))
+  room.act('tv',join(2),true)
+  assert.equal(room.guests,2,'Somebody on the TV has no phone to keep')
+  room.locked=true
+  room.rest()
+  assert.deepEqual([room.view('phone-a').resting,room.view('phone-a').mine,room.seats.length],[true,null,0])
+  assert.ok(room.act('phone-a',join(0)) && room.action('phone-a','wave',{}))
+  assert.equal(cheers,0,'The old game hears nothing any more')
+  room.newCode()
+  room.change({...settings,id:'next'},['Uno','Dos'])
+  assert.deepEqual([room.view('phone-b').game,room.view('phone-b').resting,room.code],['next',false,code])
+  assert.equal(room.view('phone-b').locked,false)
+  assert.equal(room.view('stranger').locked,true)
+  assert.ok(room.act('stranger',join(0)))
+  room.act('phone-b',join(0))
+  assert.equal(room.host?.name,'Uno')
+  room.act('phone-a',join(1))
+  assert.equal(room.host?.name,'Dos','Whoever was here first leads again')
+  room.remove(room.seats.find(seat=>seat.name==='Dos')!.number)
+  assert.ok(room.act('phone-a',join(1)),'A removed phone is a stranger')
+  assert.equal(room.guests,1)
+})
+
 /** A room with a pretend TV screen. Each press moves it on. */
 function hosted(phones:number){
   const room=new Room({...settings,maxPlayers:10},game.cast.map(c=>c.name),{})

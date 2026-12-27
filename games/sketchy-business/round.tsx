@@ -1,6 +1,7 @@
-import { deck, shuffle } from '../../core/deck'
+import { shuffle } from '../../core/deck'
 import { letter, choiceStep } from '../../core/steps/choice'
 import { drawStep } from '../../core/steps/draw'
+import { unseen } from '../../core/unseen'
 import { defineRound, type Placed } from '../../core/steps/step'
 import { textStep } from '../../core/steps/text'
 import { Answer, view } from '../../core/view'
@@ -47,7 +48,7 @@ export function list({real,decoys}:Phrase,fakes:ReadonlyMap<number,string>):Titl
   return shuffle(titles)
 }
 
-const deal=deck(phrases)
+const deal=unseen('sketchy-business',phrases,phrase=>phrase.real)
 
 export const round=defineRound({
   steps:{sketch,fake,pick},
