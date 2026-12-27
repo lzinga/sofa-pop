@@ -83,7 +83,7 @@ function audit() {
   }
   // Game controls must stay off the stage until requested.
   if (root.querySelector('#tvControls:not([hidden])')) add('controls on stage',root)
-  for (const show of root.querySelectorAll('.doorstep .frontPage,.stage')) {
+  for (const show of root.querySelectorAll('.doorstep .frontPage,.gazette,.stage')) {
     const box = show.getBoundingClientRect()
     if (outside(box,screen,1)) add('show off screen',show)
     for (const [rect,el] of words(show)) if (outside(rect,el.closest('.before') ? screen : box,2)) add('text outside the show',el)
@@ -228,6 +228,16 @@ window.play = async (id, size, matches) => {
     room.round.podium = true
     view.update()
     await check('final-rematch')
+    if (game.play.credits) {
+      const button = () => document.querySelector('#partyRound #next').textContent
+      let page = 0
+      while (button() !== 'New game') {
+        next()
+        await check('credits-'+ ++page)
+        if (page > length+1) throw Error(id+' never ends its credits')
+      }
+      if (!page) throw Error(id+' has no credits')
+    }
     if (n < matches*length) next()
   }
   document.querySelector('#partyRound #return').click()
@@ -258,7 +268,7 @@ async function run() {
     await page.exposeFunction('report',async (stage:string,issues:string[]) => {
       screens++
       problems.push(...issues.map(issue => stage+': '+issue))
-      if (process.env.SOFA_PREVIEW && (issues.length || /guide|final|-[1-4]-/.test(stage)))
+      if (process.env.SOFA_PREVIEW && (issues.length || /guide|final|credits|-[1-4]-/.test(stage)))
         await page.screenshot({path:path.join(process.env.SOFA_PREVIEW,'ten-'+stage+'.png')})
     })
     await page.goto(base+'harness.html')

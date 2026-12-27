@@ -74,6 +74,13 @@ function* match():Generator<Moment> {
     press('next')
   }
   yield {part:'Match',name:'Final scores'}
+  if(!game.play!.credits) return
+  press('next')
+  for(let n=1;;n++){
+    yield {part:'Match',name:'Credits '+n}
+    if(document.querySelector('#partyRound #next')!.textContent==='New game') return
+    press('next')
+  }
 }
 
 const moments:Moment[]=[]

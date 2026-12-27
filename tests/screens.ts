@@ -34,7 +34,7 @@ async function run() {
     await Promise.all(made.flatMap(game=>[game.minPlayers,game.maxPlayers].map(async size=>{
       const page=await open('game='+game.id+'&players='+size), stage=page.frameLocator('#tv')
       const names=await page.locator('#moment option').allTextContents()
-      assert.ok(names.length>5 && names.at(-1)==='Final scores',game.id+' plays to the end')
+      assert.ok(names.length>5 && (game.play!.credits?/^Credits \d+$/:/^Final scores$/).test(names.at(-1)!),game.id+' plays to the end')
       for(const [i,name] of names.entries()) {
         assert.equal(await page.locator('#moment').inputValue(),String(i))
         assert.ok(await stage.locator('#partyRound').isVisible(),game.id+' '+name)

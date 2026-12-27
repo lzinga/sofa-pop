@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact'
 import type { StepRound } from '../StepRound'
 
 /** What one card on the TV may use. */
@@ -154,6 +155,18 @@ export interface StepRules {
   /** What the announcer comments on: a moment in announcer.json, for example 'tie'. */
   ending?(round:StepRound):string | undefined
 }
+/** Somebody in the closing credits, best first. */
+export interface CreditsPerson { seat:number; name:string; place:number; total:number; portrait:ComponentChildren }
+/** Pages the TV turns after the final scores, with highlights of the match. Make one with defineCredits. */
+export interface Credits<Kept=any> {
+  title:string
+  /** Runs after every round, while its answers are still there. What it returns is gone once the credits are over. */
+  keep(round:StepRound):Kept
+  /** One screen each. Style them in round.scss with phase(credits). */
+  pages(kept:Kept[],people:CreditsPerson[]):ComponentChildren[]
+  /** Seconds per page. Defaults to 9. */
+  seconds?:number
+}
 export interface StepGame {
   /** Every step the game uses. Phones find the controls by these names. */
   steps:Record<string,Step>
@@ -167,6 +180,7 @@ export interface StepGame {
   renderTimer?(root:HTMLElement,time:{seconds:number;duration:number;paused:boolean}):void
   /** The first line of the brief when a round is dealt again because somebody left. */
   redeal?:string
+  credits?:Credits
   /** Forget what this page kept during a match, such as photos. The TV and the phones run it when the match or the room ends. */
   cleanup?():void
   /** turn counts from one and keeps counting through rematches in one room. */
@@ -179,6 +193,7 @@ export function defineStep<Prompt,Answer>(spec:StepSpec<Prompt,Answer>):Step<Pro
     return {...options,step:this,prompt:typeof prompt==='function'?prompt as (seat:number,round:StepRound)=>Prompt:()=>prompt}
   }}
 }
+export const defineCredits=<Kept>(credits:Credits<Kept>)=>credits
 export const defineRound=(game:StepGame)=>game
 
 /** What most steps ask. note is private to the seat, for example a secret role. */

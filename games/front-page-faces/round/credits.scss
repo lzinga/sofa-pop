@@ -1,0 +1,69 @@
+// The final edition. One broad sheet per page, readable from the sofa.
+@include phase(credits) {
+  gap: 1vh;
+  padding-block: 2vh;
+
+  main { display: grid; place-items: center; padding: 1vh; overflow: visible }
+  #progress { margin: 0 }
+}
+.gazette {
+  display: grid;
+  gap: 1.6vh 3.4vh;
+  box-sizing: border-box;
+  width: 142vh;
+  max-width: 100%;
+  height: 72vh;
+  padding: 2vh 4vh 3vh;
+  color: $print;
+  background: $paper;
+  box-shadow: 0 1.6vh 5vh #0009;
+
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    padding-bottom: 1vh;
+    font: italic 700 2.8vh/1.2 $serif;
+    border-bottom: 1vh double $print;
+
+    b { font: 900 7.4vh/1 "Old English Text MT", "UnifrakturCook", $serif }
+    span:first-child { text-align: left }
+    span:last-child { text-align: right }
+  }
+  h2 { margin: 0; font: 900 6vh/1.04 $serif; text-wrap: balance; overflow-wrap: anywhere }
+}
+.story {
+  grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr);
+
+  header { grid-column: 1/-1 }
+  .photos { display: grid; align-content: center; gap: 1vh }
+  .photos .photo { --size: 52vh }
+  .of2, .of3, .of4 { grid-template-columns: repeat(2, auto) }
+  .of2 .photo { --size: 33vh }
+  .of3 .photo, .of4 .photo { --size: 25.5vh }
+  .text { display: grid; align-content: center; gap: 1.8vh; text-align: left }
+  i { font: italic 700 3.4vh/1.15 $serif; color: #a61636; overflow-wrap: anywhere }
+  q { padding-left: 2vh; font: italic 700 3.6vh/1.15 $serif; border-left: .8vh solid #a61636; overflow-wrap: anywhere }
+  p { margin: 0; font: 3.3vh/1.32 $serif }
+  .of2 ~ .text h2, .of3 ~ .text h2, .of4 ~ .text h2, h2:has(~ q) { font-size: 4.8vh }
+}
+.staff {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+
+  ol { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); align-content: space-evenly; gap: 1vh 2vh; margin: 0; padding: 0; list-style: none }
+  li { display: grid; justify-items: center; align-content: start; min-width: 0 }
+  .portrait { width: 13vh !important }
+  .few .portrait { width: 22vh !important }
+  li b { max-width: 100%; font: 900 3.2vh/1.15 $serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  small { font: italic 2.8vh/1.12 $serif }
+  .chief small { color: #a61636; font-weight: 700 }
+  footer { font: italic 3vh/1.2 $serif; border-top: .4vh solid $print; padding-top: 1.4vh }
+}
+
+@include motion {
+  .gazette { animation: facesTurn .6s cubic-bezier(.2, .8, .3, 1) backwards; transform-origin: 0 50% }
+  .story .photos { animation: facesStick .4s .45s ease-out backwards }
+  .staff li { animation: facesStick .35s calc(.4s + var(--n, 0) * .1s) ease-out backwards }
+}
+@keyframes facesTurn { from { opacity: 0; transform: perspective(200vh) rotateY(70deg) } }
+@keyframes facesStick { from { opacity: 0; transform: scale(1.25) rotate(-4deg) } }

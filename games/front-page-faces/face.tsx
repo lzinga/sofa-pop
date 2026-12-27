@@ -11,6 +11,10 @@ import { side } from './warp'
 const printed = new Map<string,string>()
 export const clearPrints = () => printed.clear()
 
+/** The finished picture, or the emoji of somebody without one. */
+export const Photo = ({face}:{face:string}) => masks.has(face) ? <div class="photo face" role="img" aria-label={masks.get(face)}>{face}</div> :
+  <div class="photo"><img width={side} height={side} alt="Front page photo" src={face}/></div>
+
 /** One rival newspaper. The finished face is its front page photo. big adds what only the full page shows. */
 function Paper({answer:{face,quote},tv,byline,before}:{answer:FrontPage; tv?:CardTv; byline?:string; before?:{src:string; from:number}}) {
   const place = tv?.position ?? 1
@@ -20,8 +24,7 @@ function Paper({answer:{face,quote},tv,byline,before}:{answer:FrontPage; tv?:Car
       <div class="smallPrint">{printLine(place,tv.round.turn)}</div>
       <div class="headline">{tv.round.rules.title}</div>
     </>}
-    {masks.has(face) ? <div class="photo face" role="img" aria-label={masks.get(face)}>{face}</div> :
-      <div class="photo"><img width={side} height={side} alt="Front page photo" src={face}/></div>}
+    <Photo face={face}/>
     <figcaption class={quote && quote.length > 22 ? 'caption long' : 'caption'}>{quote && '“'+quote+'”'}</figcaption>
     {byline && <div class="byline">{byline}</div>}
     {before && <div class="before">

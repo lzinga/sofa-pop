@@ -83,7 +83,7 @@ async function run(){
       assert.equal(await root.getAttribute('aria-label'),seat)
       const target=PNG.sync.read(png)
       const {width,height}=target
-      const frame=await sharp(path.join(dist,'games/copycats/art/cast.webp')).extract({left:0,top:0,width,height}).ensureAlpha().raw().toBuffer()
+      const frame=await sharp(fs.readFileSync(path.join(dist,'games/copycats/art/cast.webp'))).extract({left:0,top:0,width,height}).ensureAlpha().raw().toBuffer()
       // The sheet is WebP, so it is close to the portrait and not the same to the last bit.
       let off=0
       for(let i=0;i<frame.length;i+=4) for(let c=0;c<3;c++) off+=Math.abs(frame[i+c]-target.data[i+c])*target.data[i+3]/255

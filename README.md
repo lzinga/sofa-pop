@@ -54,7 +54,7 @@ Before you start, set the screen timeout on every phone to five minutes or longe
 | Reveal | Cards are dealt, front pages open or stories play, one at a time | By itself, then voting opens |
 | Vote | The question and how many have voted. Nobody can vote for themselves | 2 seconds after everyone votes or 25 seconds expire |
 | Result | A short suspense, the result, then an encore of the winner. Copycats has no encore, and Noise Complaint skips it above six players | After 6 seconds, including any encore |
-| Final scores | Places after three rounds in Wild Cards, one to three in Sketchy Business and four in the other games | **New game** keeps the seats |
+| Final scores | Places after three rounds in Wild Cards, one to three in Sketchy Business and four in the other games | **New game** keeps the seats. Front Page Faces turns the pages of a closing newspaper first |
 
 Watch the paw ring empty in Copycats, read the print deadline in Front Page Faces, or follow the sound meter shrinking toward the bottom left in Noise Complaint. Each TV indicator shows the exact time left. Phones keep the same numerical countdown across all games.
 
@@ -65,6 +65,8 @@ At zero, the TV sends what a Copycats player has so far, fills in missing answer
 The TV keeps prompts, entries and the countdown in view. Open **•••** for the current action, extra time, pause, sound and returning to the lobby. Opening the menu leaves the clock running. Tap outside it to close it.
 
 If a phone drops out, wake it, or open the link again in the same browser. Its seat, answer and points are kept. The TV waits only when it needs that phone, so one that locks itself during a show or after its answer holds nobody up. After 30 seconds offline, or a long silence, the host can choose **Go without ...**. The missing player joins the next question when they return. The input deadline continues during a disconnection unless paused. Wild Cards restores the latest draft the TV received and fills empty cards at timeout. Typed answers in Copycats and Sketchy Business and the beats in Noise Complaint come back too. Otherwise reloading a phone drops an answer that has not been sent. **Try again**, a lost connection and a swipe back keep it.
+
+The TV remembers which prompts it has shown, also on another evening in the same browser. A prompt returns once all of them have been used. Clearing the browser's data for the site starts them over.
 
 A match can start while a phone in the lobby is asleep, as long as enough others are awake. It joins the next question. Somebody new can join in the lobby or while the final scores are up.
 
@@ -79,7 +81,7 @@ Wild Cards divides 100 points per matchup by vote share, 50 per Flip question an
 
 A recorded host talks on the TV only. **Settings** in the lobby has volume, sound, announcer and motion switches.
 
-Pictures are 480-pixel JPEGs. They stay in the memory of the phone and the TV page, are never written to disk and never go to other phones. Only use pictures of people who are happy to be on TV. The browser and device determine camera availability.
+Pictures are 480-pixel JPEGs. They stay in the memory of the phone and the TV page until the match is over, or the closing newspaper with the winners, are never written to disk and never go to other phones. Only use pictures of people who are happy to be on TV. The browser and device determine camera availability.
 
 TV round controls support pointer, touch, keyboard and directional remote events. Arrow keys move between controls. Use Enter or OK to activate. During rounds, Escape or remote Back opens and closes the TV controls. With the controls closed and nothing focused, OK advances when the main action is available. A gamepad moves between controls in menus and rounds alike.
 
@@ -93,7 +95,7 @@ Use a current Node.js LTS installation. On Windows, double-click **Start.cmd** a
 2. Scan the code on the same Wi-Fi. The local host advertises a .local name, follows the computer to another network and runs its own PeerJS signaling server. The network must support local name discovery and communication between devices. The name is kept in `tv-name.local`, which Git ignores, so open phone pages and the code still work after the server restarts. Delete the file for a new name. **Join here** also works directly on the TV.
 3. Pick a cat, optionally enter a name and try a reaction. Reload the same phone tab to get the same seat back. A new tab in the same browser takes over the seat when the old one is closed, or on a phone when it is in the background.
 4. On the TV choose **Join here → Use a custom name** to open the on-screen keyboard. Use the arrows and OK, click the keys, or type directly. Choose **Done**, then pick a character. To change a TV player’s name, select their seat and choose **Rename**. Clear the field to restore the character name. Phone players edit their own names.
-5. Use **Lock room** to pause new players or select a seat to free it. **End game** closes the room and returns to the shelf. The next lobby gets a fresh code. Waiting phones show the picker automatically when the room is unlocked and has space.
+5. Use **Lock room** to pause new players or select a seat to free it. **Change game** returns to the shelf. The room, its code and its phones stay, and everybody picks a new character in the next game. A lock keeps strangers out and lets the people who already played back in. **Home** on the shelf ends the party and closes the room. Waiting phones show the picker automatically when the room is unlocked and has space.
 
 ## How phones connect
 
@@ -117,7 +119,7 @@ If a network blocks the direct connection, a relay passes the messages on:
 
 What that means on game night:
 
-- If the TV tab closes or reloads, the room is gone.
+- If the TV tab closes or reloads, the room is gone. The browser asks first, and the TV page keeps its screen from going dark while a room is open.
 - If the PeerJS server goes down, connected phones usually keep playing. New phones cannot join and dropped phones cannot return until it is back.
 - "Can't connect to the TV" on a phone means that its network blocks the connection. Use the same Wi-Fi as the TV, without a VPN.
 - A phone that drops out gets its seat back and sends its latest draft again.
@@ -239,7 +241,7 @@ For a recording, put a WAV, MP3, OGG or M4A in `games/<id>/audio/ui/` and use `{
 - `npm run test:rules` runs every unit test, including rules, scoring, missing players and the announcer.
 - `npm run test:core` exercises networking, privacy and ten-seat voting without a browser.
 - `npm run test:wild` plays all three Wild Cards rounds on four practice phones.
-- `npm run test:family` runs one TV and four independent phone contexts across the original three games. It plays a full four-round Copycats match from the host's phone, and tests contested seats, private prompts, reloads, a Noise Complaint round on the clock, the announcer, results and fresh codes.
+- `npm run test:family` runs one TV and four independent phone contexts across the original three games. It plays a full four-round Copycats match from the host's phone, and tests contested seats, private prompts, reloads, a Noise Complaint round on the clock, the announcer, results and the room that stays open between games.
 - `npm run test:ten` checks that every TV screen fits 1280x720 with small, medium and ten-player tables.
 - `npm run test:missing` closes a phone in the middle of each game, goes on without it and takes it back. It needs about four minutes.
 - `npm run test:drafts` starts a match without a sleeping phone and checks that unsent work survives a swipe back and a lost connection, and that the code appears once the Wi-Fi is up.
@@ -247,6 +249,7 @@ For a recording, put a WAV, MP3, OGG or M4A in `games/<id>/audio/ui/` and use `{
 - `npm run test:editor` drives the photo editor with simulated touches and sends pictures from ten phones.
 - `npm run test:sprites` checks a live portrait swap and restoration against a disposable copy of the source sprites.
 - `npm run test:shelf` checks the shelf with two to twelve games, using keys, mouse, touch and a gamepad.
+- `npm run test:evening` plays from one game to the next with the same phones, a reload in between, a locked room and the end of the party.
 - `npm run test:live` checks two phones moving separate objects on the TV. Set `SOFA_PEER=1` for direct local PeerJS.
 - `npm run test:practice` checks a four-controller round, seat restoration, a fresh second game, instrument downloads and TV audio output across all four phases.
 - `npm run test:audio` uses Chromium to check studio preview, invalid audio rejection, saved pitch and clip settings, mute and reset.

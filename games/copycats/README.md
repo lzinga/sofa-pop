@@ -88,7 +88,7 @@ The TV validates submissions against the current activity. Typing, drawing and v
 
 ## Character sheet
 
-The build creates `games/copycats/art/cast.png`. The TV and phones use it as a background picture. `<Portrait game={game} actor={0}/>` from `core/menu/parts.tsx` draws one cat.
+The build creates `games/copycats/art/cast.webp`. The TV and phones use it as a background picture. `<Portrait game={game} actor={0}/>` from `core/menu/parts.tsx` draws one cat.
 
 The title screen uses the illustration made from **art/menu/** by the build. Its three buttons are real ones. Edit their labels, icons and actions in `scenes.tsx`, and their places in `menu.scss`. The old button PNGs are reference art only. The lamps, paw prints and dishes behind the lobby are in `Cafe.tsx`. The eyes, the tracks and the cat behind them, and behind every round, are in `backdrop.tsx`. The shelf uses its own `art/cover.png`.
 
