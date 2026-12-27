@@ -238,6 +238,8 @@ async function run() {
     console.log('TV name entry, directional controls and live rename passed.')
     await press('End game')
     await press('End game')
+    await wait('Pick a game')
+    assert.equal(await tv.locator('#menu').getAttribute('aria-description'),null,'The panel is gone for screen readers too')
     await one.getByText('Game over!').waitFor()
     assert.notEqual(await enter(),code)
     await wait('0 / 10 joined')

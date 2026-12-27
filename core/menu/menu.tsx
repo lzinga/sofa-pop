@@ -103,6 +103,7 @@ class Menu {
     this.visit++
     this.leaving = this.panel = this.returnTo = this.leave = this.focused = undefined
     this.root!.dataset.scene = page.id
+    this.root!.removeAttribute('aria-description')
     this.describe(page.id)
     page.enter?.()
     this.draw()

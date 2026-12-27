@@ -1,7 +1,9 @@
 #partyRound{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;text-align:center;color:#fff0d3;font:3vh Nunito;background:radial-gradient(#ffffff12 1px,transparent 2px) 0 0/10px 10px,linear-gradient(145deg,#441d50,#21132e);padding:3vh 4vw}
 #partyRound strong{color:var(--accent);font:4vh Lilita}
 #partyRound h1{font:5.6vh/1.02 Lilita;overflow-wrap:anywhere;margin:0;max-width:92vw}
-#partyRound main{display:grid;width:100%;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:2vh;min-height:0;overflow:auto;padding:1vh}
+#partyRound main{display:grid;width:100%;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:2vh;min-height:0;overflow:auto;scrollbar-width:none;padding:1vh}
+/* Cards that fly in may pass the edge for a moment. */
+#partyRound main::-webkit-scrollbar{display:none}
 #partyRound article{background:#fff0d3;border-radius:2.5vh;color:#31162f;display:grid;align-content:center;gap:1vh;padding:1.4vh;box-shadow:0 .65vh #170e20}
 #partyRound article.sent{background:#93ead8}
 #partyRound article.winner{background:#ffce16}

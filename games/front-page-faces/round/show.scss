@@ -63,7 +63,7 @@
 // Stays small while it turns, so a card never leaves the grid.
 @keyframes facesToss {
   0% { opacity: 0; transform: translateY(-30vh) rotate(-200deg) scale(.2) }
-  70% { opacity: 1; transform: rotate(7deg) scale(.8) }
+  70% { opacity: 1; transform: rotate(7deg) scale(.66) }
   100% { transform: none }
 }
 @keyframes facesDusk { from { opacity: 0 } }
