@@ -1,5 +1,6 @@
 import type { LobbyGame } from './game'
 import type { Announcer } from './Announcer'
+import { stageBackdrop } from './backdrop'
 import { menu } from './menu/menu'
 import { preferences } from './preferences'
 import { remote } from './remote'
@@ -20,6 +21,7 @@ export function overlay(game:LobbyGame,back:(root:HTMLElement)=>void) {
   root.style.setProperty('--accent',game.accent)
   root.classList.toggle('motion',preferences.motion)
   menu.cover(true)
+  const clear=stageBackdrop(game,root)
   const corner=()=>root.querySelector<HTMLButtonElement>('#tvMenu')
   const drawer=()=>root.querySelector<HTMLElement>('#tvControls:not([hidden])')
   const input=remote(root,{
@@ -35,6 +37,7 @@ export function overlay(game:LobbyGame,back:(root:HTMLElement)=>void) {
     if(!open)return
     open=false
     input.stop()
+    clear()
     root.remove()
     menu.cover(false)
   }}

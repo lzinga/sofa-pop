@@ -1,0 +1,20 @@
+// The scene behind a game: its title screen, lobby and rounds. Sizes are in cqw and cqh, a hundredth of the scene.
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  contain: strict;
+  pointer-events: none;
+
+  *, &::before, &::after, ::before, ::after { box-sizing: border-box }
+  * { position: absolute }
+  svg { overflow: visible }
+  svg * { position: static }
+
+  // Behind a round, which has no background of its own then.
+  &.behind { position: fixed; z-index: 1 }
+}
+// A round is in front of the lobby, so nobody would see this one move.
+#menu.covered .backdrop { display: none }

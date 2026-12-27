@@ -1,0 +1,83 @@
+background:
+  radial-gradient(circle at 50% 4%, #13ac9e, transparent 54%),
+  radial-gradient(#002f443d 1px, transparent 2px) 0 0/9px 9px,
+  linear-gradient(160deg, #067978, #003b52);
+
+// Pools of lamplight that swing with the lamps
+.light {
+  top: -30cqh;
+  width: 60cqh;
+  height: 130cqh;
+  margin-left: -30cqh;
+  background: radial-gradient(ellipse at 50% 20%, #ffe9a83d, transparent 68%);
+  transform-origin: 50% 0;
+}
+.eyes {
+  display: flex;
+  gap: 1.1cqh;
+  scale: var(--size);
+  translate: -50% 0;
+
+  i {
+    position: relative;
+    width: 2.7cqh;
+    height: 3.1cqh;
+    border-radius: 50%;
+    background: radial-gradient(ellipse 22% 80%, #062b38 70%, transparent 76%), #ffe27a;
+    box-shadow: 0 0 2.4cqh #ffdf6d66;
+  }
+}
+.trail { width: 8cqh; height: 0; transform-origin: 50% 100% }
+.track {
+  bottom: calc(var(--at) * 9cqh);
+  width: 4.4cqh;
+  fill: $cream;
+
+  &:nth-child(even) { left: 4.6cqh }
+  opacity: .13;
+}
+
+.ground { inset: auto 0 0; height: 6.4cqh; background: linear-gradient(#00263866, #002638b3) }
+.prowler { left: 0; bottom: 5cqh; width: 100%; height: 0 }
+.turn { left: 62cqw; bottom: 0 }
+.cat {
+  bottom: 0;
+  width: 24cqh;
+  height: 15cqh;
+  translate: -50% 0;
+
+  .body { inset: auto 0 2cqh; width: 100%; fill: #04303d }
+  .look { fill: #ffe27a }
+  .leg { bottom: 0; width: 1.9cqh; height: 5cqh; border-radius: 1cqh; background: #04303d; transform-origin: 50% 0 }
+  .tail { left: -3.4cqh; bottom: 5cqh; width: 7.4cqh; fill: none; stroke: #04303d; stroke-width: 9; stroke-linecap: round; transform-origin: 90% 95% }
+}
+
+// Everybody holds their breath
+@include phase(result) { .eyes { scale: calc(var(--size) * 1.35) } }
+@include phase(step, reveal) { .light { opacity: .7 } }
+
+@include motion {
+  .eyes { transition: scale .3s }
+  .light { animation: cafeLight 5.5s calc(var(--i) * -1.9s) ease-in-out infinite alternate }
+  .eyes i { animation: cafeBlink 6.4s calc(var(--i, 0) * -1s) infinite }
+  .eyes:nth-of-type(odd) i { animation-duration: 8.7s }
+  .eyes:nth-of-type(3n) i { animation-duration: 5.3s }
+  .track { opacity: 0; animation: cafeStep 14s calc(var(--i) * .7s) infinite }
+  .turn { left: 0; animation: cafeProwl 52s linear infinite }
+  .leg { animation: cafeLeg .55s calc(var(--i) * -.55s) ease-in-out infinite alternate }
+  .tail { animation: cafeTail 1.7s ease-in-out infinite alternate }
+  .look { transform-box: fill-box; transform-origin: center; animation: cafeBlink 4.7s infinite }
+}
+@keyframes cafeLight { from { rotate: -5deg } to { rotate: 5deg } }
+@keyframes cafeBlink { 0%, 93%, 100% { transform: none } 96% { transform: scaleY(.06) } }
+@keyframes cafeStep { 0% { opacity: 0 } 3%, 45% { opacity: .2 } 65%, 100% { opacity: 0 } }
+@keyframes cafeLeg { from { rotate: -24deg } to { rotate: 24deg } }
+@keyframes cafeTail { from { rotate: -9deg } to { rotate: 14deg } }
+// Across, a pause behind the door, and back the other way
+@keyframes cafeProwl {
+  0% { transform: translateX(-20cqh) }
+  42% { transform: translateX(calc(100cqw + 20cqh)) }
+  49.9% { transform: translateX(calc(100cqw + 20cqh)) }
+  50% { transform: translateX(calc(100cqw + 20cqh)) scaleX(-1) }
+  92%, 100% { transform: translateX(-20cqh) scaleX(-1) }
+}

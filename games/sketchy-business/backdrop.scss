@@ -1,0 +1,68 @@
+background: linear-gradient(145deg, $blue, $night);
+
+// Blueprint paper that slides past
+.grid {
+  inset: -20cqh;
+  background:
+    repeating-linear-gradient(#ffffff1c 0 .25cqh, transparent 0 20cqh),
+    repeating-linear-gradient(90deg, #ffffff1c 0 .25cqh, transparent 0 20cqh),
+    repeating-linear-gradient(#ffffff0e 0 .14cqh, transparent 0 4cqh),
+    repeating-linear-gradient(90deg, #ffffff0e 0 .14cqh, transparent 0 4cqh);
+}
+.doodle, .line > svg { fill: none; stroke: #dcebff; stroke-linecap: round; stroke-linejoin: round }
+.doodle {
+  translate: -50% -50%;
+  stroke-width: 3.4;
+  opacity: .42;
+
+  path { stroke-dasharray: 1 }
+}
+.line {
+  left: 0;
+  bottom: 2.4cqh;
+  width: 100%;
+  height: 5cqh;
+  opacity: .5;
+
+  > svg { width: 100%; height: 100%; stroke-width: 3; path { stroke-dasharray: 1 } }
+}
+.hand { left: 60cqw; top: 0; width: 0; height: 100% }
+.pencil {
+  bottom: 50%;
+  width: 4.6cqh;
+  margin-left: -2.3cqh;
+  rotate: 28deg;
+  transform-origin: 50% 100%;
+
+  .lead { fill: #18203a }
+  .wood { fill: #ffdfae }
+  .paint { fill: #ffc53d }
+  .tin { fill: #cfd8ea }
+  .rubber { fill: #ff8fa3 }
+}
+
+// People are drawing for real now
+@include phase(step, reveal) {
+  .doodle { opacity: .22 }
+  .line { opacity: .28 }
+}
+
+@include motion {
+  .doodle, .line { transition: opacity .8s }
+  .grid { animation: sketchyPaper 24s linear infinite }
+  .doodle path { stroke-dashoffset: 1; animation: sketchyDraw 18s calc(var(--i) * -5.2s) infinite }
+  .line > svg path { stroke-dashoffset: 1; animation: sketchyLine 21s linear infinite }
+  .hand { left: 0; animation: sketchyHand 21s linear infinite }
+  .pencil { animation: sketchyWiggle .45s ease-in-out infinite alternate }
+}
+@keyframes sketchyPaper { to { transform: translate(-20cqh, -20cqh) } }
+@keyframes sketchyDraw {
+  0% { stroke-dashoffset: 1; opacity: 0 }
+  1% { opacity: 1 }
+  28% { stroke-dashoffset: 0 }
+  82% { stroke-dashoffset: 0; opacity: 1 }
+  88%, 100% { stroke-dashoffset: 0; opacity: 0 }
+}
+@keyframes sketchyLine { 0% { stroke-dashoffset: 1; opacity: 1 } 70% { stroke-dashoffset: 0 } 88% { stroke-dashoffset: 0; opacity: 1 } 95%, 100% { stroke-dashoffset: 0; opacity: 0 } }
+@keyframes sketchyHand { from { transform: none } 70% { transform: translateX(100cqw) } 74%, 100% { transform: translateX(calc(100cqw + 20cqh)) } }
+@keyframes sketchyWiggle { from { transform: translateY(-.7cqh) rotate(-5deg) } to { transform: translateY(.7cqh) rotate(6deg) } }

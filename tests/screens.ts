@@ -38,6 +38,11 @@ async function run() {
       for(const [i,name] of names.entries()) {
         assert.equal(await page.locator('#moment').inputValue(),String(i))
         assert.ok(await stage.locator('#partyRound').isVisible(),game.id+' '+name)
+        if(fs.existsSync(path.join(root,'games',game.id,'backdrop.tsx'))) {
+          const scene=stage.locator('.backdrop')
+          assert.equal(await scene.count(),1,'one scene behind '+name)
+          assert.equal(await scene.getAttribute('data-phase'),await stage.locator('#partyRound').getAttribute('data-phase'),'the scene follows '+name)
+        }
         for(const bar of await stage.locator('#partyRound main').evaluateAll(all=>all.map(m=>getComputedStyle(m).scrollbarWidth)))
           assert.equal(bar,'none','no scrollbar while cards fly in')
         if(process.env.SOFA_PREVIEW) await page.screenshot({path:path.join(process.env.SOFA_PREVIEW,'screens-'+game.id+'-'+size+'-'+i+'.png')})

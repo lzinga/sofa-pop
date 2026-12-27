@@ -25,7 +25,7 @@ Choose one gameplay entry on LobbyGame. **play** lists reusable steps and leaves
 
 ## Making a game from steps
 
-Run `npm run new-game -- space-chefs "Space Chefs"`. It makes a small game that already plays: everybody writes, then votes. Change its `round.tsx`, `round.scss`, `prompts.ts` and `game.json`, then replace the art. `games/sketchy-business/` is a larger example. A game needs `game.json`, `game.ts`, `scenes.ts`, `round.ts` or `round.tsx`, `art/cover.png`, and a portrait and join sound per character. Its `roster.ts` draws both when you run `npx tsx tools/rosters.ts <id>`. `npm run check` reports what is missing.
+Run `npm run new-game -- space-chefs "Space Chefs"`. It makes a small game that already plays: everybody writes, then votes. Change its `round.tsx`, `round.scss`, `backdrop.tsx`, `prompts.ts` and `game.json`, then replace the art. `games/sketchy-business/` is a larger example. A game needs `game.json`, `game.ts`, `scenes.ts`, `round.ts` or `round.tsx`, `art/cover.png`, and a portrait and join sound per character. Its `roster.ts` draws both when you run `npx tsx tools/rosters.ts <id>`. `npm run check` reports what is missing.
 
 `round.tsx` exports `defineRound({steps, deal})`. Read [the contract](core/steps/step.ts) first.
 
@@ -66,6 +66,16 @@ Write screens as JSX with the helpers in `core/view.tsx`. Files with JSX end in 
 - `core/remote.ts` moves the focus for keyboard, TV remote and gamepad between any buttons on screen. A new page needs no code for it.
 - 1rem is a hundred-and-sixtieth of the width of the TV picture, so a full page is 160rem by 90rem.
 
+### Backdrops
+
+`backdrop.tsx` exports `Backdrop`, the moving scene behind the title screen, lobby and rounds of a game. `backdrop.scss` styles it. A game without one keeps the plain rays and the background in its `round.scss`. An illustrated title screen covers it.
+
+- Sizes are in `cqw` and `cqh`, a hundredth of the width and height of the scene. Every element is `position:absolute`.
+- It stays while the screens in front of it change, so animations never restart. `@include phase(result)` and `step(vote)` work in it, with `title` and `lobby` as extra phases. Calm it down in `step`, when people read.
+- Put animations in `@include motion`, and place everything so the still picture looks finished too. Animate `transform`, `translate`, `rotate` and `opacity`, which are cheap on a TV.
+- It is the same for everybody and must never hint at a secret. Avoid bright flashes more than once a second.
+- The build refuses a class name that the menus use as well.
+
 ### Styles in SCSS
 
 `round.scss` styles the rounds on the TV, `menu.scss` its title screen and lobby, and `phone.scss` the phones. **Never write the name of the game.** `tools/styles.ts` limits every rule to it.
@@ -87,6 +97,7 @@ Write screens as JSX with the helpers in `core/view.tsx`. Files with JSX end in 
 | --- | --- |
 | A game | `npm run new-game`, or delete its folder in `games/` and the tests that name it |
 | An extra for every game, such as vibration | Add or delete one file in `src/extras/` |
+| A moving background | `backdrop.tsx` and `backdrop.scss` in the folder of the game |
 | A step | Add a file to `core/steps/`, or keep it in the folder of the game |
 | Colors and style helpers | `theme.scss` for one game, `src/kit.scss` for all |
 
@@ -115,7 +126,7 @@ Rules (once per lobby visit), brief, the steps of the game, result, and final sc
 - Put each game's labels, entry and draft validation, scoring exceptions, and presentation in its folder. `favourite` gives one point per vote plus a winner bonus, and nothing without votes. Another `score` can replace it. Customize game styles in its phone and round sheets.
 - Keep the engine reusable. Shared TV flow lives in `core/menu/Lobby.tsx`, `core/Guide.ts`, `core/BaseRound.ts` and `core/RoundScreen.ts`. `core/StepRound.ts` runs the steps. The phone shell lives in `src/phone.ts` and `src/phoneRound.ts`.
 - Keep game rules, prompts, character art and sounds inside each game folder. Read `game.json`, `game.ts`, `scenes.ts` and `round.ts` together. All games share `src/quickGame.tsx`. Use stable character IDs. Change individual sprites and let the build pack the sheets.
-- Run `npm run register` after game registration changes. It writes `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts`, `src/recordings.ts` and `src/extras.ts`. Keep Tone out of phone imports.
+- Run `npm run register` after game registration changes. It writes `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts`, `src/recordings.ts`, `src/backdrops.ts` and `src/extras.ts`. Keep Tone out of phone imports.
 - All games' styles share one sheet per screen. SCSS is scoped by the build.
 - Add a line to `CREDITS.txt` for every recording. Use only CC0, public domain or CC BY sources.
 - Keep private actions scoped to each seat. Validate on the TV, preserve accepted answers through reconnects and never show numeric network addresses in the UI or QR links. Use synthetic fixtures for tests. Keep personal media, local paths, logs and secrets out of Git.

@@ -1,0 +1,105 @@
+background:
+  radial-gradient(circle at 50% 116%, #ff7bac40, transparent 52%),
+  linear-gradient(170deg, $wall, #210e35);
+
+.moon {
+  right: 19cqw;
+  top: 4cqh;
+  width: 11cqh;
+  height: 11cqh;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 34%, #e9d592 0 11%, transparent 12%), radial-gradient(circle at 64% 62%, #e9d592 0 15%, transparent 16%), #fff3c4;
+  box-shadow: 0 0 0 3cqh #fff3c414, 0 0 0 7cqh #fff3c40d;
+}
+.cloud {
+  left: var(--rest);
+  width: 34cqh;
+  height: 7cqh;
+  border-radius: 9cqh;
+  background: #8b6fe0;
+  opacity: .28;
+
+  &::before { content: ""; position: absolute; left: 22%; bottom: 30%; width: 42%; aspect-ratio: 1; border-radius: 50%; background: inherit }
+}
+// The houses across the street
+.street {
+  inset: auto 0 0;
+  height: 34cqh;
+  opacity: .5;
+  background: 0 100%/60cqh 100% repeat-x url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 100'%3E%3Cpath fill='%23261040' d='M0 100V44H26V22H58V52H70V36L88 20 106 36V60H118V30H128V18H134V30H156V48H180V100Z'/%3E%3Cpath fill='%23ffd86a' opacity='.35' d='M34 32H40V40H34ZM46 54H52V62H46ZM84 46H92V54H84ZM126 42H132V50H126ZM142 60H148V68H142ZM10 58H16V66H10Z'/%3E%3C/svg%3E");
+}
+.house {
+  bottom: 0;
+  width: 36cqh;
+  height: 90cqh;
+  border: solid #1b0b2e;
+  border-width: 1.4cqh .8cqh 0;
+  background: #3a1f63;
+
+  &.left { left: -4cqh }
+  &.right { right: -4cqh }
+  // Dark windows everywhere. The flats below are the ones where something happens.
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 4cqh 2cqh 0;
+    background: linear-gradient(90deg, #1d0c33 7.4cqh, transparent 0) 0 0/10.4cqh 100%;
+    mask: linear-gradient(#000 9.6cqh, transparent 0) 0 0/100% 14cqh;
+  }
+}
+.flat {
+  left: calc(2cqh + var(--x) * 10.4cqh);
+  top: calc(4cqh + var(--y) * 14cqh);
+  width: 7.4cqh;
+  height: 9.6cqh;
+  overflow: hidden;
+  background: linear-gradient(#fff5, transparent), var(--tint);
+  opacity: .5;
+
+  &.party { opacity: .85 }
+}
+.neighbour {
+  left: 8%;
+  bottom: -.6cqh;
+  width: 84%;
+  fill: #2a1145;
+  transform-origin: 50% 100%;
+
+  .arms { stroke: #2a1145; stroke-width: 7; stroke-linecap: round }
+  .grin { fill: #fff3d8 }
+}
+// The noise everybody complains about
+.bass {
+  inset: auto 34cqh 0;
+  height: 13cqh;
+  display: flex;
+  gap: 1cqh;
+  opacity: .22;
+
+  i {
+    position: relative;
+    flex: 1;
+    border-radius: 1cqh 1cqh 0 0;
+    background: linear-gradient(#bcff55, #4fd8e8);
+    transform: scaleY(var(--rest));
+    transform-origin: 50% 100%;
+  }
+}
+
+// Quiet while people think, and the whole house is up for the result
+@include phase(step, reveal) { .bass { opacity: .15 } .flat { filter: brightness(.75) } }
+@include phase(result, final) { .bass { opacity: .4 } }
+
+@include motion {
+  .bass { transition: opacity .6s }
+  .moon { animation: noiseMoon 9s ease-in-out infinite alternate }
+  .cloud { left: 0; animation: noiseCloud 70s var(--wait) linear infinite }
+  .flat:not(.party) { animation: noiseWindow 11s calc(var(--i) * -2.3s) infinite }
+  .neighbour { animation: noiseDance .62s calc(var(--i) * -.17s) cubic-bezier(.4, 0, .6, 1) infinite alternate }
+  .bass i { animation: noiseBass var(--pace) calc(var(--i) * -.13s) ease-in-out infinite alternate }
+}
+@keyframes noiseMoon { from { transform: none } to { transform: translateY(1.6cqh) rotate(8deg) } }
+@keyframes noiseCloud { from { transform: translateX(-40cqh) } to { transform: translateX(calc(100cqw + 10cqh)) } }
+@keyframes noiseWindow { 0%, 46% { opacity: .5 } 47%, 92% { opacity: .06 } 93% { opacity: .4 } 94.5% { opacity: .1 } 96%, 100% { opacity: .5 } }
+@keyframes noiseDance { from { transform: scale(1.06, .86) rotate(-5deg) } to { transform: translateY(-1cqh) scale(.96, 1.06) rotate(5deg) } }
+@keyframes noiseBass { from { transform: scaleY(.14) } to { transform: scaleY(calc(var(--rest) + .3)) } }

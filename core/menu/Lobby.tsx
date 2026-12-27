@@ -4,6 +4,7 @@ import type { Announcer } from '../Announcer'
 import type { MusicState } from '../audio'
 import type { RoundEffect } from '../feedback'
 import { network, type LobbyGame } from '../game'
+import { Backdrop } from '../backdrop'
 import { liveScreen } from '../liveScreen'
 import type { Config, Seat } from '../net'
 import { roundScreen } from '../RoundScreen'
@@ -151,6 +152,7 @@ export function Lobby(spec:LobbySpec) {
   return <Screen class="lobby" game={game.id} colors={colors} back={end} label={room.live ? game.title+', playing' :
     [game.title,session.status,room.code,total,room.locked ? 'locked' : 'open',
       ...seats.map(seat => seat.name+(seat.online ? '' : ' (saved)'))].join(', ')}>
+    <Backdrop game={game} phase="lobby"/>
     {Decor && <Decor/>}
     <Button class="end" onClick={end}>End game</Button>
     <Button class="settings" onClick={settings}>Settings</Button>

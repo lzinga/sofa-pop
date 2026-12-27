@@ -5,7 +5,9 @@ import { sample } from '../../core/sample'
 import type { Session } from '../../core/Session'
 import type { StepRound } from '../../core/StepRound'
 import { games } from '../catalog'
+import { useBackdrops } from '../../core/backdrop'
 import { useExtras } from '../../core/extras'
+import { backdrops } from '../backdrops'
 import { extras } from '../extras'
 
 /** One screen of a match. */
@@ -19,6 +21,7 @@ export interface StageFrame extends Window {
 }
 
 useExtras(extras)
+useBackdrops(backdrops)
 const names=['Grandma','Uncle Bob','Maximilian','Sam','Great-Aunt Wilhelmina W.','Alexandra','Dad','Mum','Zoë','Christopher']
 const query=new URLSearchParams(location.search)
 const game=games.find(g=>g.id===query.get('game'))!, size=Number(query.get('players'))

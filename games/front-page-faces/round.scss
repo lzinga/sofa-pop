@@ -1,8 +1,4 @@
-// A busy newsroom. Every entry is the front page photo of its own newspaper, in full colour.
-background:
-  radial-gradient(#0003 1px, transparent 2px) 0 0/8px 8px,
-  repeating-conic-gradient(from 0deg at 50% 45%, #ffffff0d 0 8deg, transparent 0 16deg),
-  linear-gradient(160deg, #c93476, #4d1042);
+// Every entry is the front page photo of its own newspaper, in full colour.
 
 strong { background: $ink; border-radius: 2vh; padding: .3vh 2vh }
 &:not([data-phase=guide], [data-phase=final]) article { align-content: start; gap: .6vh; padding: 1vh; border: .4vh solid $ink }

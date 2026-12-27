@@ -8,7 +8,7 @@ const ids = fs.readdirSync(dir,{withFileTypes:true})
   .filter(entry => entry.isDirectory() && fs.existsSync(path.join(dir,entry.name,'game.json')))
   .map(entry => entry.name).sort()
 const catalog = ["import type { GameCard, LobbyGame } from '../core/game'"]
-const tv: string[] = []
+const tv: string[] = [], scenery: string[] = [], painted: string[] = []
 const tracks = ["import { shelfMusic } from './audio/music'"]
 const cards:string[] = [], active:string[] = [], modules:string[] = [], songs:string[] = []
 const voices = ["import shared from './audio/announcer.json'"]
@@ -51,6 +51,10 @@ for (const [i,id] of ids.entries()) {
   active.push(name)
   tv.push("import { tv as "+name+" } from '"+base+"/scenes'")
   modules.push(name)
+  if (fs.existsSync(path.join(gameDir,'backdrop.tsx'))) {
+    scenery.push("import { Backdrop as "+name+" } from '"+base+"/backdrop'")
+    painted.push("  '"+id+"': "+name)
+  }
   if (fs.existsSync(path.join(gameDir,'audio/announcer.json'))) {
     voices.push("import "+name+" from '"+base+"/audio/announcer.json'")
     packs.push("  'games/"+id+"': "+name)
@@ -71,4 +75,5 @@ write('extras',["import type { Extra } from '../core/extras'",...extras.map(id=>
   'export const extras: Record<string,Extra> = {'+extras.join(', ')+'}'])
 write('tracks',[...tracks,'','export const tracks = ['+['shelfMusic',...songs].join(', ')+']'])
 write('scenes',[...tv,'','export const titles = ['+modules.join(', ')+']'])
+write('backdrops',["import type { FunctionComponent } from 'preact'",...scenery,'','export const backdrops: Record<string,FunctionComponent> = {',painted.join(',\n'),'}'])
 write('recordings',[...voices,'','export const voicePacks = {',packs.join(',\n'),'}'])

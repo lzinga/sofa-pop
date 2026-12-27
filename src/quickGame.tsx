@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact'
+import { Backdrop } from '../core/backdrop'
 import type { Track } from '../core/audio'
 import type { ButtonSounds, RoundSounds } from '../core/feedback'
 import type { LobbyGame } from '../core/game'
@@ -49,6 +50,7 @@ export function gamePages(game:LobbyGame,{colors,sound={},title,lobby}:GameLook)
     id:game.id,label:game.title,fallback:'shelf',sounds:buttons,files:() => title?.files ?? [cover],
     view:() => <Screen class="title" game={game.id} colors={title ? undefined : colors} back={leave} label={game.title+'. Play, How to play, Back to shelf'}>
       {title ? title.view(actions) : <>
+        <Backdrop game={game} phase="title"/>
         <Title size={90} color={game.accent}>{game.title}</Title>
         <img class="cover" src={cover} alt=""/>
         <Star at={[550,270]} size={36}/><Star at={[1050,270]} size={36}/>

@@ -28,6 +28,7 @@ html { font-size: min(calc(100vw / 160), calc(100vh / 90)) }
 }
 #menu .frame, #menu .layer, #menu .page { position: absolute; inset: 0 }
 #menu .frame { overflow: hidden }
+#menu .page { isolation: isolate }
 
 // Pages
 

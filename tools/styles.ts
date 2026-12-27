@@ -3,11 +3,11 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { compile, compileString, type Importer } from 'sass'
 
-/** round is the TV during a round, menu the TV before it. */
-export type Sheet='round'|'phone'|'menu'
-export const sheets:Sheet[]=['round','phone','menu']
+/** round is the TV during a round, menu the TV before it, backdrop the scene behind both. */
+export type Sheet='round'|'phone'|'menu'|'backdrop'
+export const sheets:Sheet[]=['round','phone','menu','backdrop']
 /** What each screen's styles sit inside. */
-const panels:Record<Sheet,string>={round:'#partyRound',phone:'#round',menu:'#menu .page'}
+const panels:Record<Sheet,string>={round:'#partyRound',phone:'#round',menu:'#menu .page',backdrop:'.backdrop'}
 
 /** round.scss first, then the files in round/ by name. */
 function parts(dir:string,sheet:Sheet) {
@@ -37,12 +37,23 @@ function gameStyles(root:string,sheet:Sheet,id:string) {
   }).join('\n')
 }
 
+/** Every class a sheet styles. */
+const classes=(css:string)=>new Set([...css.replace(/url\(.*?\)|"[^"]*"/g,'').matchAll(/\.(-?[a-z_][\w-]*)/gi)].map(m=>m[1]))
+
 /** The shared sheet, then each game's own. */
 export function styles(root:string,sheet:Sheet,ids:string[]) {
   const shared=path.join(root,'src',sheet+'.scss')
+  // The scene of a game also stands behind the menus, whose styles would reach into it.
+  const menu=sheet==='backdrop' && fs.existsSync(path.join(root,'src/menu.scss'))?compile(path.join(root,'src/menu.scss'),{charset:false}).css:''
   const all=[fs.existsSync(shared)?compile(shared,{charset:false}).css:fs.readFileSync(path.join(root,'src',sheet+'.css'),'utf8')], owners=new Map<string,string>()
+  const own=new Set(['backdrop','motion'])
   for(const id of ids) {
     const css=gameStyles(root,sheet,id)
+    if(menu) {
+      const taken=classes(menu+gameStyles(root,'menu',id))
+      const clash=[...classes(css)].filter(name=>!own.has(name) && taken.has(name))
+      if(clash.length) throw Error('Rename in games/'+id+'/backdrop.scss, because the menus use the same class: '+clash.join(', '))
+    }
     // Browsers share animation names between all games.
     for(const name of new Set([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m=>m[1]))) {
       if(owners.has(name)) throw Error('Rename the animation '+name+'. Both '+owners.get(name)+' and '+id+' use it.')

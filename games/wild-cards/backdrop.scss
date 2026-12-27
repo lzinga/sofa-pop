@@ -1,0 +1,76 @@
+background: radial-gradient(ellipse at 50% 43%, #d74493, #78228b 58%, #310e50);
+
+&::after { content: ""; position: absolute; inset: 0; background: radial-gradient(#240d4122 1.5px, transparent 2px) 0 0/9px 9px }
+
+.turning {
+  left: 50%;
+  top: 47%;
+  width: 124cqmax;
+  height: 124cqmax;
+  margin: -62cqmax;
+  background: repeating-conic-gradient(transparent 0 10deg, #39085b30 0 20deg);
+}
+.beam {
+  top: -8cqh;
+  width: 62cqh;
+  height: 150cqh;
+  margin-left: -31cqh;
+  transform-origin: 50% 0;
+  background: linear-gradient(#fff3b0a6, #fff3b000 88%);
+  clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
+  opacity: .42;
+
+  &.left { left: 12cqw; rotate: -24deg }
+  &.right { left: 88cqw; rotate: 24deg }
+}
+.flyer {
+  top: var(--rest);
+  width: 0;
+  height: 0;
+  opacity: .62;
+  scale: var(--size);
+  perspective: 60cqh;
+}
+.card {
+  left: -5cqh;
+  width: 10cqh;
+  height: 14cqh;
+  border: .8cqh solid $pink;
+  border-radius: 1.8cqh;
+  outline: .35cqh solid $plum;
+  background: #fff8de;
+  rotate: var(--lean);
+
+  &.teal { border-color: #20dbc9 }
+  svg { inset: 0; width: 100%; height: 100%; padding: 1.2cqh; fill: $plum; fill-rule: evenodd }
+}
+// Every second bulb is on
+.bulbs {
+  inset-inline: 0;
+  height: 2.2cqh;
+
+  &.top { top: 0 }
+  &.bottom { bottom: 0 }
+  i { inset: 0; background: radial-gradient(circle, #fff6cf 0 .42cqh, $gold .5cqh .72cqh, #ffce2740 .8cqh, transparent 1.1cqh) 0 0/6cqh 100%; opacity: .95 }
+  i + i { background-position-x: 3cqh; opacity: .25 }
+}
+
+// The lights leave the table alone while people read, and meet in the middle for the result
+@include phase(step, reveal) { .beam { opacity: .16 } .flyer { opacity: .32; &:nth-of-type(n + 7) { opacity: .12 } } }
+@include phase(result, final) { .beam { opacity: .6 } }
+
+@include motion {
+  .beam, .flyer { transition: opacity .8s }
+  .turning { animation: wildTurn 140s linear infinite }
+  .beam.left { animation: wildSweep 9s ease-in-out infinite alternate }
+  .beam.right { animation: wildSweep 11s -4s ease-in-out infinite alternate-reverse }
+  .flyer { top: 0; animation: wildFly 24s var(--wait) linear infinite }
+  .card { animation: wildFlip 7s var(--wait) ease-in-out infinite }
+  .bulbs i { animation: wildChase 1.1s steps(1) infinite }
+  .bulbs i + i { animation-delay: -.55s }
+}
+@keyframes wildTurn { to { rotate: 360deg } }
+@keyframes wildSweep { from { rotate: -30deg } to { rotate: 30deg } }
+@keyframes wildFly { from { transform: translateY(108cqh) } to { transform: translateY(-26cqh) } }
+@keyframes wildFlip { from { transform: rotateY(0) rotateZ(-8deg) } 50% { transform: rotateY(180deg) rotateZ(12deg) } to { transform: rotateY(360deg) rotateZ(-8deg) } }
+@keyframes wildChase { 0%, 100% { opacity: .95 } 50% { opacity: .25 } }

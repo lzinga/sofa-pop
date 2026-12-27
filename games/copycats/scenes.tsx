@@ -1,4 +1,4 @@
-import { Button } from '../../core/menu/parts'
+import { Button, px } from '../../core/menu/parts'
 import { preferences } from '../../core/preferences'
 import type { RoundEffect } from '../../core/feedback'
 import { gamePages } from '../../src/quickGame'
@@ -54,6 +54,12 @@ function react(event: RoundEffect, actor?: number) {
   roundEffect(event,suspense ? effects : calmEffects)
 }
 
+/** The painted spotlights and bulbs of the title screen glow. */
+const Footlights = () => <div class="footlights" aria-hidden="true">
+  {[172,1428].map(x => <i class="lens" style={{left:px(x)}}/>)}
+  {[163,287,412,548,687,823,958,1096,1235,1377,1500].map((x,i) => <i class="glow" style={{left:px(x),'--i':i}}/>)}
+</div>
+
 const picture = 'games/copycats/art/menu.png'
 
 export const tv = gamePages(game,{
@@ -61,6 +67,7 @@ export const tv = gamePages(game,{
   // The illustration has room for three buttons. menu.scss puts them there.
   title: {files: [picture], view: ({play,rules,leave}) => <>
     <img src={picture} alt=""/>
+    <Footlights/>
     <Button class="printed gold play" icon="play" tone="launch" onClick={play}>Play</Button>
     <Button class="printed rules" onClick={rules}>How to play</Button>
     <Button class="printed back" tone="back" onClick={leave}>Back to shelf</Button>

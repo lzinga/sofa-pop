@@ -1,0 +1,77 @@
+background: linear-gradient(160deg, #c93476, #4d1042);
+
+.burst {
+  left: 50%;
+  top: 45%;
+  width: 124cqmax;
+  height: 124cqmax;
+  margin: -62cqmax;
+  background: repeating-conic-gradient(#ffffff0d 0 8deg, transparent 0 16deg);
+}
+.dots { inset: 0; background: radial-gradient(#0003 1px, transparent 2px) 0 0/8px 8px }
+
+// Printed papers on their way through the press, one after another
+.belt {
+  left: -10cqw;
+  width: 120cqw;
+  height: 25cqh;
+  overflow: hidden;
+  opacity: .17;
+  rotate: -9deg;
+  background: #21082a;
+  border-block: .6cqh solid #21082a;
+
+  i {
+    inset: 0 -32cqh 0 -32cqh;
+    background: 0 0/32cqh 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 100' preserveAspectRatio='none'%3E%3Cpath fill='%23f7efdc' d='M6 6H122V94H6Z'/%3E%3Cpath fill='%23231a22' d='M14 13H114V24H14ZM14 32H60V70H14Z'/%3E%3Ccircle cx='37' cy='48' r='11' fill='%23f7efdc'/%3E%3Cpath stroke='%23231a22' stroke-width='3' d='M68 35H114M68 44H114M68 53H114M68 62H104M14 78H114M14 86H90'/%3E%3C/svg%3E");
+  }
+}
+.falling {
+  top: var(--rest);
+  width: 9cqh;
+  margin-left: -4.5cqh;
+  opacity: .5;
+
+  .sheet { width: 100%; rotate: var(--turn) }
+  .paper { fill: $paper }
+  .ink { fill: $print }
+  .text { stroke: $print; stroke-width: 2.4; opacity: .6 }
+}
+.flash {
+  width: 34cqh;
+  height: 34cqh;
+  margin: -17cqh;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 50% 3%, #fff, transparent),
+    radial-gradient(ellipse 3% 50%, #fff, transparent),
+    radial-gradient(#fff 5%, #fff6 14%, transparent 62%);
+}
+
+// Everybody has a paper in hand now, so the room calms down
+@include phase(step, reveal) {
+  .belt { opacity: .1 }
+  .falling { opacity: .28 }
+}
+
+@include motion {
+  .belt, .falling { transition: opacity .8s }
+  .burst { animation: facesTurn 160s linear infinite }
+  .belt i { animation: facesPress 5s linear infinite }
+  .belt.back i { animation-direction: reverse; animation-duration: 7s }
+  .falling { top: 0; animation: facesFall 17s var(--wait) linear infinite }
+  .sheet { animation: facesFlutter 17s var(--wait) ease-in-out infinite }
+  .flash { animation: facesFlashbulb 7.5s calc(var(--i) * 1.7s) infinite }
+  @include phase(result, final) { .belt { opacity: .24 } .falling { opacity: .7 } }
+}
+@keyframes facesTurn { to { rotate: 360deg } }
+@keyframes facesPress { to { transform: translateX(32cqh) } }
+@keyframes facesFall { from { transform: translateY(-14cqh) } to { transform: translateY(104cqh) } }
+@keyframes facesFlutter {
+  from { transform: none; rotate: 0deg }
+  25% { transform: translateX(5cqh) scaleX(.5) }
+  50% { transform: translateX(-3cqh) scaleX(1) }
+  75% { transform: translateX(4cqh) scaleX(.35) }
+  to { transform: none; rotate: var(--turn) }
+}
+@keyframes facesFlashbulb { 0%, 9%, 100% { opacity: 0; scale: .5 } 1.5% { opacity: .7; scale: 1 } }

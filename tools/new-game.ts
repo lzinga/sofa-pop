@@ -100,7 +100,6 @@ export const round=defineRound({
 })
 `,
     'round.scss':`// The TV. Everything in here is only for this game. $ink, $cream and phase() come from src/kit.scss.
-background: linear-gradient(145deg, #7a4fd0, #2a1552);
 
 .answers {
   list-style: none;
@@ -121,6 +120,22 @@ background: linear-gradient(145deg, #7a4fd0, #2a1552);
     box-shadow: 0 .6vh #170b2e;
   }
 }
+`,
+    'backdrop.tsx':`/** The scene behind the title screen, the lobby and the rounds. Style it in backdrop.scss. */
+export const Backdrop=()=><>{Array.from({length:12},(_,i)=><i class="bubble" style={{'--i':i,left:i*37 % 100+'cqw',top:i*23 % 90+'cqh'}}/>)}</>
+`,
+    'backdrop.scss':`// Sizes are in cqw and cqh, a hundredth of the width and height of the scene.
+background: linear-gradient(145deg, #7a4fd0, #2a1552);
+
+.bubble {
+  width: calc(5cqh + var(--i) * .8cqh);
+  aspect-ratio: 1;
+  border: .5cqh solid #fff;
+  border-radius: 50%;
+  opacity: .14;
+}
+@include motion { .bubble { animation: ${id}-float calc(14s + var(--i) * 1.3s) calc(var(--i) * -2.9s) linear infinite } }
+@keyframes ${id}-float { from { translate: 0 110cqh } to { translate: 0 -110cqh } }
 `,
     'phone.scss':`// The phones. The shared look is in src/phone.css.
 h2 { font-size: clamp(22px, 6.4vw, 30px) }

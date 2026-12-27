@@ -133,7 +133,7 @@ Use **Settings** to set TV volume, mute and motion preferences. **Sound studio**
 - For a shelf preview, add `games/<id>/game.json` and `art/cover.png` in that folder. Copy the fields from an existing preview, match the lowercase folder ID and use status `coming-soon`. Discovery sorts by folder ID.
 - For status `lobby`, export a lightweight `game` implementing `LobbyGame` from `game.ts`, and `tv` from `scenes.ts` with `gamePages(game,{colors,sound})`. Supply matching character PNGs and WAVs. Optionally export a `music` list from `audio/music.ts`. Keep Tone imports out of the game definition.
 - Run `npm run new-game -- space-chefs "Space Chefs"` to start a new game. It already plays: everybody writes, then votes. Then change its rules, prompts and art. Open [Screens](http://localhost:3218/screens.html) to see any screen of it while you edit. See [the handoff](AGENTS.md) for the steps a game can use.
-- Run `npm run register` to regenerate `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts`, `src/recordings.ts` and `src/extras.ts`. Changes made directly in those generated files will be overwritten. The start, check and build commands run registration automatically.
+- Run `npm run register` to regenerate `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts`, `src/recordings.ts`, `src/backdrops.ts` and `src/extras.ts`. Changes made directly in those generated files will be overwritten. The start, check and build commands run registration automatically.
 
 The build packs the cast sheets and checks that every picture a page asks for exists. If a picture fails to load, choose **Retry** or **Go back** where available.
 

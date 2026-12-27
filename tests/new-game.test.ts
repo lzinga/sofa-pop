@@ -25,6 +25,7 @@ test('a new game passes the type check',()=>{
 
 test('the styles of a new game are its own',()=>{
   assert.ok(styles(work,'round',['space-chefs']).includes('#partyRound[data-game=space-chefs] .answers li {'))
+  assert.ok(styles(work,'backdrop',['space-chefs']).includes('.backdrop[data-game=space-chefs] .bubble {'))
   assert.ok(styles(work,'phone',['space-chefs']).includes('#round[data-game=space-chefs] h2 {'))
 })
 

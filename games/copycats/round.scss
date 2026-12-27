@@ -1,9 +1,5 @@
 // Second Dinner café: the room and the cards. Leave the center clear for clues.
 isolation: isolate;
-background:
-  radial-gradient(circle at 50% 4%, #13ac9e, transparent 54%),
-  radial-gradient(#002f443d 1px, transparent 2px) 0 0/9px 9px,
-  linear-gradient(160deg, #067978, #003b52);
 
 // The awning
 &::before, &::after {

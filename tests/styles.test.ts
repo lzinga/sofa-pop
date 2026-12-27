@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { after } from 'node:test'
-import { styles } from '../tools/styles'
+import { styles, type Sheet } from '../tools/styles'
 
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'sofa-styles-'))
 after(()=>fs.rmSync(root,{recursive:true,force:true}))
@@ -13,7 +13,7 @@ for(const sheet of ['round','phone']) fs.writeFileSync(path.join(root,'src',shee
 
 let count=0
 /** The sheet of one made-up game, from its files. */
-function made(files:Record<string,string>,sheet:'round'|'phone'='round',more:string[]=[]) {
+function made(files:Record<string,string>,sheet:Sheet='round',more:string[]=[]) {
   const id='game-'+ ++count
   for(const [name,text] of Object.entries(files)) {
     const file=path.join(root,'games',id,name)
@@ -76,4 +76,12 @@ test('plain css still works, but not beside scss',()=>{
 test('two games cannot use one name for different animations',()=>{
   const first=made({'round.scss':'@keyframes pop { to { opacity: 0 } }'})
   assert.throws(made({'round.scss':'@keyframes pop { to { opacity: 1 } }'},'round',[first.id]).css,/pop.*game-/)
+})
+
+test('a backdrop never shares a class with the menus it stands behind',()=>{
+  fs.writeFileSync(path.join(root,'src/backdrop.scss'),'')
+  fs.writeFileSync(path.join(root,'src/menu.scss'),'#menu .room { width: 9rem }')
+  assert.ok(made({'backdrop.scss':'@include phase(result) { .cloud { left: 0 } }'},'backdrop').css().includes('[data-phase=result] .cloud {'))
+  assert.throws(made({'backdrop.scss':'.room { left: 0 }'},'backdrop').css,/same class: room$/)
+  assert.throws(made({'backdrop.scss':'.lamp { left: 0 }','menu.scss':'.lamp { top: 0 }'},'backdrop').css,/same class: lamp$/)
 })

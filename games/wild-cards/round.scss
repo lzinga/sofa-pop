@@ -1,9 +1,4 @@
-// The Wild Cards revue: a spotlight and turning rays.
 color: #fff7da;
-background:
-  radial-gradient(#240d4122 1.5px, transparent 2px) 0 0/9px 9px,
-  repeating-conic-gradient(from 2deg at 50% 47%, transparent 0deg 10deg, #39085b30 10deg 20deg),
-  radial-gradient(ellipse at 50% 43%, #d74493, #78228b 58%, #310e50);
 
 strong { font-size: 3vh; background: $plum; border: .32vh solid #ffbe24; border-radius: 6vh; padding: .65vh 2vw }
 h1 { max-width: 81vw; text-shadow: 0 .55vh $plum }

@@ -1,11 +1,5 @@
-$blue: #2f6fd0;
-$night: #142a5c;
 $shadow: #0f1c40;
 $real: #6ee7a8;
-
-background:
-  radial-gradient(#ffffff14 .3vh, transparent .4vh) 0 0/3vh 3vh,
-  linear-gradient(145deg, $blue, $night);
 
 // The drawing in its frame
 .easel {

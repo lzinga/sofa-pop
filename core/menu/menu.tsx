@@ -148,6 +148,7 @@ class Menu {
     if (!root || !page) return
     root.inert = this.covered || !!leaving
     root.classList.toggle('motion',preferences.motion)
+    root.classList.toggle('covered',this.covered)
     const View = page.view
     render(<>
       <div class="frame" inert={!!panel} data-leaving={leaving} key={this.visit}><View/></div>

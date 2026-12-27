@@ -3,6 +3,20 @@
 .rules { @include at(788, 573, 498, 120); font-size: 7.1rem }
 .back { @include at(788, 722, 498, 133); font-size: 6.8rem }
 
+// Light on top of the painted spotlights and bulbs
+.footlights i {
+  position: absolute;
+  width: 14rem;
+  height: 14rem;
+  margin: -7rem;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(#fff6c4, #ffd75980 30%, transparent 68%);
+  pointer-events: none;
+}
+.footlights .glow { top: 89rem }
+.footlights .lens { top: 11rem; width: 40rem; height: 40rem; margin: -20rem }
+
 // Every drawing in Cafe.tsx has its own middle at 0, 0.
 .cafe svg {
   position: absolute;
@@ -41,9 +55,14 @@
 }
 
 @include motion {
+  .footlights .glow { animation: copycats-bulb 1.65s calc(var(--i) * -1.1s) ease-in-out infinite }
+  .footlights .lens { animation: copycats-lens 4.3s ease-in-out infinite alternate }
+  .footlights .lens + .lens { animation-delay: -2.9s }
   .lamp {
     animation: copycats-swing 2.765s cubic-bezier(.37, 0, .63, 1) infinite alternate;
     animation-delay: calc(-1.38s - (1 - var(--side)) * .88s);
   }
 }
 @keyframes copycats-swing { from { rotate: -4deg } to { rotate: 4deg } }
+@keyframes copycats-bulb { 0%, 60%, 100% { opacity: 0 } 25% { opacity: .85 } }
+@keyframes copycats-lens { from { opacity: .1 } 40% { opacity: .55 } 55% { opacity: .4 } to { opacity: .75 } }
