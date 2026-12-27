@@ -6,8 +6,7 @@ import type {Server} from 'node:http'
 import {castSheet,type LobbyGame} from '../core/game'
 import {castAtlas,spriteDirectory} from './atlas'
 
-// Changes to roster order or frame sizes require a new build. A saved portrait
-// with unchanged dimensions can replace just the texture, even during a round.
+// Changes to the roster require a new build. A saved portrait replaces just the picture, even during a round.
 export function liveSprites(app:Express,server:Server,root:string,dist:string,games:LobbyGame[]){
   const clients=new Set<Response>()
   const latest=new Map<string,string>()
@@ -21,15 +20,12 @@ export function liveSprites(app:Express,server:Server,root:string,dist:string,ga
   for(const game of games){
     const key=castSheet(game.id)
     const target=path.join(dist,key+'.png')
-    const layout=fs.readFileSync(path.join(dist,key+'.json'))
     let timer:NodeJS.Timeout|undefined
     function refresh(){
       try {
-        const files=new Map<string,Buffer>()
-        castAtlas(root,key,game,(file,data)=>files.set(file,Buffer.from(data)))
-        const png=files.get(key+'.png')!
-        if(!layout.equals(files.get(key+'.json')!))throw Error('Restart after changing frame sizes.')
-        const version=createHash('sha256').update(png).update(layout).digest('hex').slice(0,16)
+        let png=Buffer.alloc(0)
+        castAtlas(root,key,game,(_,data)=>{png=Buffer.from(data)})
+        const version=createHash('sha256').update(png).digest('hex').slice(0,16)
         const event='data: '+JSON.stringify({id:game.id,version})+'\n\n'
         if(latest.get(game.id)===event)return
         fs.writeFileSync(target+'.next',png)

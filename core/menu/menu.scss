@@ -1,0 +1,220 @@
+@use '../../src/kit' as *;
+
+// The TV outside the rounds. 1rem is 10 units of a 1600 x 900 stage, so everything grows with the TV.
+$plum: #360d2b;
+$gold: #ffc72e;
+$night: #21142d;
+$bounce: cubic-bezier(.34, 1.56, .64, 1);
+
+html { font-size: min(calc(100vw / 160), calc(100vh / 90)) }
+#stage { display: grid; place-items: center }
+
+#menu {
+  position: relative;
+  width: 160rem;
+  height: 90rem;
+  overflow: hidden;
+  font: 3rem Lilita;
+  color: $ink;
+  background: $night;
+  user-select: none;
+  -webkit-user-select: none;
+
+  *, ::before, ::after { box-sizing: border-box }
+  button { margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent }
+  button:disabled { cursor: auto }
+  p, h1, h2 { margin: 0; font-weight: 400 }
+  img { display: block; -webkit-user-drag: none }
+}
+#menu .frame, #menu .layer, #menu .page { position: absolute; inset: 0 }
+#menu .frame { overflow: hidden }
+
+// Pages
+
+#menu .rays {
+  color: $cream;
+  background:
+    conic-gradient(at .2rem .2rem, #0000 75%, #1d0b321c 0) .3rem .3rem/.7rem 1.2rem,
+    conic-gradient(at .2rem .2rem, #0000 75%, #1d0b321c 0) .2rem .9rem/.7rem 1.2rem,
+    repeating-conic-gradient(from 85.064deg at 50% 46rem, #fffbb80e 0 8.318deg, #fffbb800 8.38deg 17.1429deg),
+    radial-gradient(circle at 50% 46rem, var(--center) 4rem, var(--edge) 103rem);
+}
+#menu h1 {
+  position: relative;
+  z-index: 1;
+  width: max-content;
+  rotate: -2deg;
+  line-height: 1.2;
+  color: $cream;
+  -webkit-text-stroke: .9rem $ink;
+  paint-order: stroke fill;
+
+  // The coral copy underneath
+  &::before {
+    content: attr(data-text);
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    top: 1.3rem;
+    color: #ff6258;
+    -webkit-text-stroke-width: 1.2rem;
+  }
+}
+#menu .star {
+  position: absolute;
+  overflow: visible;
+  stroke: $ink;
+  stroke-width: 5;
+
+  &.thin { stroke: none }
+}
+#menu .page > .star { rotate: 15deg }
+
+// One line that shrinks. The parent decides how it is aligned.
+#menu .fit {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  font-weight: 400;
+  white-space: nowrap;
+
+  span { flex: none; scale: var(--fit, 1) }
+}
+
+// Buttons
+
+#menu .pill {
+  --h: 6.1rem;
+  position: relative;
+  flex: none;
+  height: var(--h);
+  border-radius: 9rem;
+  color: $plum;
+  font-size: 3rem;
+
+  // The shadow stays where it is while the face moves.
+  &::before { content: ""; position: absolute; inset: .6rem 0 -.6rem; border-radius: inherit; background: $plum }
+  .face {
+    position: absolute;
+    inset: -.3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--h) * .14);
+    padding: 0 calc(var(--h) * .27 - .3rem);
+    border: .6rem solid $plum;
+    border-radius: inherit;
+    background: $paper;
+  }
+  .icon { flex: none; width: calc(var(--h) * .59); height: calc(var(--h) * .59); overflow: visible; fill: currentColor }
+  b.icon { font: calc(var(--h) * .61)/calc(var(--h) * .59) Lilita; text-align: center }
+
+  &[data-focus]:enabled { outline: .5rem solid #fffbab; outline-offset: .45rem }
+  &[data-held] .face { opacity: .87 }
+  &:disabled { opacity: .5 }
+  &.gold .face { background-color: $gold }
+}
+// Heavier, on grainy paper, for buttons in an illustration
+#menu .pill.printed {
+  &::before { inset: 1rem 0 -1rem }
+  .face {
+    inset: -.4rem;
+    overflow: hidden;
+    border-width: .8rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .16 0 0 0 0 .03 .9 0 0 0 -.42'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23a)' opacity='.5'/%3E%3C/svg%3E");
+    background-size: 16rem;
+
+    &::after { content: ""; position: absolute; inset: .05rem .05rem -.6rem; border: .5rem solid #fffff378; border-radius: inherit; pointer-events: none }
+  }
+  &.gold .face { background-color: #ffcf10 }
+}
+#menu .hit {
+  position: absolute;
+  border-radius: 3.2rem;
+
+  &[data-focus]::after { @include ring(3.2rem) }
+  &[data-held]::after { opacity: .5 }
+}
+
+// Panels over a page
+
+#menu .layer {
+  display: grid;
+  place-items: center;
+  background: #31162fc2;
+}
+#menu .panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2.8rem 3rem 4.2rem;
+  text-align: center;
+  background: $paper;
+  border: .6rem solid $ink;
+  border-radius: 2.7rem;
+  box-shadow: 0 1rem $ink;
+  // The border of the size it was asked for runs along the middle of the line.
+  outline: .3rem solid $ink;
+
+  h2 { font-size: 5.9rem; line-height: 7.2rem }
+  p { font-family: Nunito; font-weight: 400; white-space: pre-wrap }
+  footer { margin-top: auto; display: flex; justify-content: center; gap: 5rem }
+  footer .pill { width: 23.8rem }
+}
+// One text or name in the middle, such as a question
+#menu .panel:is(.message, .confirm, .manage) {
+  p { margin: auto 2.6rem; font-size: 3.3rem; line-height: 1.17 }
+  footer { margin-top: 0 }
+}
+
+// While something loads, and when it cannot
+
+#menu .loading {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4rem;
+  color: $cream;
+  font-size: 5.2rem;
+  // Most pages load at once. No need to flash this.
+  animation: menu-late .25s step-end backwards;
+
+  i { width: 52.6rem; height: 2.4rem; background: linear-gradient($gold 0 0) 0/calc(var(--part) * 100%) 100% no-repeat #67455e }
+  small { font: 2.6rem Nunito }
+}
+#menu .failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 23.5rem;
+  color: $cream;
+
+  p { margin: 7rem 0 7.6rem; font: 3.4rem Nunito }
+  footer { display: flex; gap: 5.4rem }
+  .pill { width: 24.2rem }
+}
+
+// A live game has the whole TV.
+#menu .live {
+  position: absolute;
+  inset: 0;
+  background: $night;
+
+  > div { position: absolute; inset: 0 }
+  .pill { @include at(1470, 55, 210, 56); font-size: 2.6rem }
+}
+
+// From one page to the next. The times are also in menu.tsx.
+#menu .curtain { position: absolute; inset: 0; background: $night; animation: menu-wipe .165s cubic-bezier(.65, 0, .35, 1) both }
+#menu [data-leaving=fade], #menu [data-leaving=zoom] { opacity: 0; transition: opacity .15s linear, scale .15s cubic-bezier(.55, .06, .68, .19) }
+#menu [data-leaving=zoom] { scale: 1.06 }
+
+#menu.motion .pill {
+  .face { transition: translate .145s $bounce, scale .145s $bounce }
+  &[data-focus]:enabled .face { translate: 0 -.3rem; scale: 1.015 }
+  &[data-held] .face { translate: 0 .6rem; scale: .985; transition: none }
+  &.printed[data-held] .face { translate: 0 1rem }
+}
+@keyframes menu-late { from { opacity: 0 } }
+@keyframes menu-wipe { from { translate: -100% } }

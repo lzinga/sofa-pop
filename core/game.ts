@@ -35,7 +35,7 @@ export function network(namespace?: string): Config {
   return { mode: local ? 'local' : 'pages', namespace }
 }
 
-// Stable IDs are also file names and atlas frame names. The wire protocol uses roster order.
+// Stable IDs are also file names. The wire protocol uses roster order.
 export const gamePath = (id: string) => 'games/' + id
 export const castSheet = (id: string) => gamePath(id) + '/art/cast'
 export const sheetColumns = (count: number) => Math.min(5, Math.ceil(Math.sqrt(count)))

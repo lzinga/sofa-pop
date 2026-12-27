@@ -37,7 +37,7 @@ for (const [i,id] of ids.entries()) {
     // Without it the TV refuses everything the phones send.
     if (!meta.network?.capabilities?.includes('actions'))
       throw Error('Add "network":{"capabilities":["actions","private"]} to games/'+id+'/game.json')
-    required.push('game.ts','scenes.ts','assets.json')
+    required.push('game.ts',fs.existsSync(path.join(gameDir,'scenes.tsx'))?'scenes.tsx':'scenes.ts')
   }
   for (const file of required) if (!fs.existsSync(path.join(gameDir,file))) throw Error('Missing games/'+id+'/'+file)
   const name = 'title'+i

@@ -1,5 +1,5 @@
 import { launch } from './launch'
-import { cardAt } from './shelf'
+import { menuOf } from './menu'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -39,18 +39,13 @@ async function run(){
     assert.equal(await studio.getAttribute('#grid','href'),'grid.html?game=copycats')
     const tv=await open(base)
     await tv.setViewportSize({width:1280,height:720})
-    const screen=async(text:string)=>{
-      const c=tv.locator('canvas[aria-label*="'+text+'"]')
-      await c.waitFor()
-      await tv.waitForTimeout(700)
-      return (await c.getAttribute('aria-label'))!
-    }
+    const {root,screen,press}=menuOf(tv)
     await screen('Host a party')
-    await tv.mouse.click(268,458)
+    await press('Host a party')
     await screen('Pick a game')
-    await tv.mouse.click(cardAt('Copycats')[0]*.8,40+cardAt('Copycats')[1]*.8)
+    await press('Copycats')
     await screen('Copycats. Play')
-    await tv.mouse.click(632,326)
+    await press('Play')
     const code=(await screen('Copycats, ready')).split(', ')[2]
     const phone=await open(origin+'phone.html#'+code)
     await phone.locator('#cast button').first().click()
@@ -58,7 +53,7 @@ async function run(){
     await phone.locator('#face .portrait').waitFor()
     if(process.env.SOFA_PREVIEW){
       await grid.screenshot({path:path.join(process.env.SOFA_PREVIEW,'roster.png'),fullPage:true})
-      await tv.mouse.click(707,561)
+      await press('Start round').catch(()=>{})
       await tv.waitForTimeout(200)
       await tv.keyboard.press('Escape')
       await tv.waitForTimeout(250)
@@ -82,7 +77,7 @@ async function run(){
         Array.from(document.querySelectorAll<HTMLElement>('.portrait')).some(el=>el.offsetWidth && !el.style.backgroundImage.includes(old!)),prev)))
       for(const page of pages)assert.equal(await url(page),await url(grid))
       await tv.waitForTimeout(600)
-      assert.equal(await tv.locator('canvas').getAttribute('aria-label'),seat)
+      assert.equal(await root.getAttribute('aria-label'),seat)
       const atlas=PNG.sync.read(fs.readFileSync(path.join(dist,'games/copycats/art/cast.png')))
       const target=PNG.sync.read(png)
       const frame=new PNG({width:target.width,height:target.height})
@@ -90,12 +85,12 @@ async function run(){
       assert.ok(frame.data.equals(target.data))
     }
     await swap(other)
-    assert.ok(!before.equals(await crop()),'The live Phaser portrait did not change')
+    assert.ok(!before.equals(await crop()),'The live TV portrait did not change')
     await swap(original)
     assert.ok(before.equals(await crop()),'The restored portrait did not match')
     assert.equal(await url(grid),initial)
     assert.deepEqual(errors,[])
-    console.log('Live grid, studio, phone and Phaser seat updated and restored without closing the room.')
+    console.log('Live grid, studio, phone and TV seat updated and restored without closing the room.')
   } finally { await browser.close(); server.close() }
 }
 run().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})

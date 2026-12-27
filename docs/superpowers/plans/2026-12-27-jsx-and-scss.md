@@ -117,7 +117,7 @@ Order, each step playable by itself:
 4. `live` games get a plain element and the same phone input. A game that wants Phaser or PixiJS adds it in its own folder and only its players load it.
 5. Remove Phaser, `core/PartyScene.ts`, `core/Button.ts`, `core/graphics.ts`, `core/PackLoader.ts` and the license copy. Move `tests/buttons.ts`, `tests/browser.ts` and the other suites from canvas labels to real buttons.
 
-A trial of the shelf exists: `core/remote.ts` and `src/shelf/`, with [a page beside today's shelf](http://localhost:3218/screens-shelf.html). The real TV does not use it yet, and it is not part of the public site. The owner chose to keep it, so step 1 is done. Its button and page styles move to `core/menu/` when step 2 starts.
+Status: built. Phaser is gone and the TV downloads about 201 KB compressed, down from 634. What is left is the owner trying it with a real remote.
 
 Done when the browser suites pass without Phaser, the TV download is under 250 KB compressed, and the owner has used it with a real remote.
 

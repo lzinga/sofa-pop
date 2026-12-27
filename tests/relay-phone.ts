@@ -1,5 +1,5 @@
 import { launch } from './launch'
-import { cardAt } from './shelf'
+import { menuOf } from './menu'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -47,24 +47,15 @@ async function run() {
       if(!/^Cannot read properties of null \(reading 'emitError'\)$/.test(e.message)) errors.push(e.message)
     });return p}
     const tv=watch(await browser.newPage({viewport:{width:1280,height:720}}))
-    const screen=async (name:string)=>{
-      const canvas=tv.locator('canvas[aria-label*="'+name+'"]')
-      await canvas.waitFor()
-      return (await canvas.getAttribute('aria-label'))!
-    }
-    const press=async (x:number,y:number)=>{
-      await tv.mouse.click(x*.8,y*.8)
-      await tv.mouse.move(4,4)
-      await tv.waitForTimeout(700)
-    }
+    const {screen,press}=menuOf(tv)
     const stage=(phase:string)=>tv.locator('#partyRound'+(phase==='face' || phase==='vote'?'[data-step='+phase+']':'[data-phase='+phase+']')).waitFor({timeout:60000})
     await tv.goto(base)
     await screen('Host a party')
-    await press(335,572)
+    await press('Host a party')
     await screen('Pick a game')
-    await press(...cardAt('Front Page Faces'))
+    await press('Front Page Faces')
     await screen('Front Page Faces. Play')
-    await press(790,408)
+    await press('Play')
     const code=(await screen('Front Page Faces, ready')).split(', ')[2], link=origin+'phone.html#'+code
     const family:Page[]=[], took:string[]=[]
     for(const [i,[name,broken]] of Object.entries(phones).entries()) {
@@ -105,7 +96,7 @@ async function run() {
     const hellos=(await relays(kiddo)).flatMap(s=>s.sent).length
     assert.ok(await open(kiddo)===(hellos?1:0),'Only one of two connections stays')
 
-    await press(884,701)
+    await press('Start round')
     await stage('guide')
     await tv.click('#next')
     await stage('brief')

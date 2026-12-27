@@ -1,4 +1,4 @@
-import type { Pose } from '../../core/PlayerGrid'
+import type { Pose } from '../../core/menu/Seats'
 
 export const poses: Record<string,Pose> = {
   pounce: {y:-105,scaleX:.7,scaleY:1.2}, twirl: {angle:-235}, dash: {x:-113,angle:-17},

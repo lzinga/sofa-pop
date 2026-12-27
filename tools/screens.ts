@@ -3,11 +3,9 @@ import path from 'node:path'
 import type { Server } from 'node:http'
 import { build, buildSync, type BuildOptions } from 'esbuild'
 import type { Express, Response } from 'express'
-import { compile } from 'sass'
-import { styles } from './styles'
+import { sheets, styles } from './styles'
 
-const pages={page:'screens/page.ts',tv:'screens/tv.ts',phone:'screens/phone.ts',shelf:'shelf/compare.ts','shelf-new':'shelf/page.tsx'}
-const shelfStyles=(root:string)=>compile(path.join(root,'src/shelf/shelf.scss')).css
+const pages={page:'screens/page.ts',tv:'screens/tv.ts',phone:'screens/phone.ts'}
 const options=(root:string,dist:string)=>({
   absWorkingDir:root,entryPoints:Object.entries(pages).map(([page,file])=>({in:path.join(root,'src',file),out:'screens-'+page})),
   outdir:path.join(dist,'bundles'),bundle:true,sourcemap:'inline',logLevel:'silent',
@@ -20,9 +18,6 @@ export function buildScreens(root:string,dist:string) {
   const page=(name:string)=>fs.readFileSync(path.join(root,name),'utf8')
   const write=(name:string,html:string)=>fs.writeFileSync(path.join(dist,name),html)
   write('screens.html',page('screens.html'))
-  // A trial of the shelf without Phaser, beside today's.
-  for(const name of ['screens-shelf.html','screens-shelf-new.html']) write(name,page(name))
-  write('shelf.css',shelfStyles(root))
   // The same markup and styles as the real TV and phones, with another script.
   write('screens-tv.html',page('index.html').replace('bundles/tv.js','bundles/screens-tv.js'))
   write('screens-phone.html',page('phone.html').replace('bundles/phone.js','bundles/screens-phone.js'))
@@ -49,12 +44,11 @@ export function liveScreens(app:Express,server:Server,root:string,dist:string,id
     const news:{styles?:true; code?:true}={}
     try {
       if(look){
-        for(const sheet of ['round','phone'] as const){
+        for(const sheet of sheets){
           const file=path.join(dist,sheet+'.css')
           fs.writeFileSync(file+'.next',styles(root,sheet,ids))
           fs.renameSync(file+'.next',file)
         }
-        fs.writeFileSync(path.join(dist,'shelf.css'),shelfStyles(root))
         look=false
         news.styles=true
       }

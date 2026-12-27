@@ -1,0 +1,15 @@
+@use '../kit' as *;
+
+#menu .panel.settings {
+  > div { display: flex; align-items: center; justify-content: center; gap: 1.6rem }
+  > div .pill { width: 21.2rem }
+  > div .voice { width: 23.6rem }
+  .volume {
+    margin: 4.8rem 0 5.1rem;
+
+    strong { width: 34.2rem; font: 3.7rem Lilita; white-space: pre }
+    .pill.pill { width: 9.2rem }
+  }
+  .studio { margin-top: 4.5rem; width: 30rem }
+  footer .pill { width: 24.5rem }
+}

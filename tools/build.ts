@@ -7,8 +7,7 @@ import { tracks } from '../src/tracks'
 import { castSheet, gamePath } from '../core/game'
 import { menuAtlas, castAtlas } from './atlas'
 import { buildScreens } from './screens'
-import { styles } from './styles'
-import type { PackFile } from '../core/PackLoader'
+import { sheets, styles } from './styles'
 
 const root = path.resolve(__dirname, '..')
 
@@ -27,11 +26,13 @@ export function build(dest: string, live=false) {
   emit('.nojekyll', Buffer.alloc(0))
   for (const file of ['CREDITS.txt','licenses/network.txt','licenses/tone.md'])
     copy(root,file)
-  // Each game may add its own TV and phone styles after the shared sheets.
-  for (const sheet of ['round','phone'] as const) emit(sheet+'.css',Buffer.from(styles(root,sheet,games.map(game => game.id))))
-  menuAtlas(root,'src/art/room',emit)
-  copy(root,'src/art/room/backdrop.webp')
-  for (const card of shelf) copy(root,gamePath(card.id)+'/art/cover.png')
+  // Each game may add its own styles after the shared sheets.
+  for (const sheet of sheets) emit(sheet+'.css',Buffer.from(styles(root,sheet,games.map(game => game.id))))
+  const pictures = (folder:string) => {
+    for (const file of fs.readdirSync(path.join(root,folder))) if (/\.(png|jpe?g|webp)$/i.test(file)) copy(root,folder+'/'+file)
+  }
+  pictures('src/art/room')
+  for (const card of shelf) pictures(gamePath(card.id)+'/art')
   for (const game of games) {
     if (game.cast.length < game.maxPlayers || game.maxPlayers > 10 ||
         new Set(game.cast.map(actor => actor.name)).size !== game.cast.length)
@@ -39,44 +40,9 @@ export function build(dest: string, live=false) {
     const base = gamePath(game.id)
     const menu = base+'/art/menu'
     const cast = castSheet(game.id)
-    const generated = new Map([
-      [menu, !fs.existsSync(path.join(root,menu)) ? [] : menuAtlas(root,menu,emit)],
-      [cast, castAtlas(root,cast,game,emit)]
-    ])
-    versions[game.id] = createHash('sha256').update(fs.readFileSync(path.join(dest,cast+'.png')))
-      .update(fs.readFileSync(path.join(dest,cast+'.json'))).digest('hex').slice(0,16)
-    // Check both scene packs against their actual files before publishing the site.
-    const assets = JSON.parse(fs.readFileSync(path.join(root,base,'assets.json'),'utf8'))
-    for (const scene of ['title','lobby']) {
-      const files: PackFile[] = assets[scene]?.files
-      if (!Array.isArray(files)) throw Error('Missing '+scene+'.files for '+game.id)
-      const keys = new Set<string>()
-      for (const entry of files) {
-        if (!entry.key || keys.has(entry.key)) throw Error('Missing or duplicate texture key in '+base+' '+scene)
-        keys.add(entry.key)
-        const art = (url:string|undefined, ext:RegExp) => {
-          if (!url || !url.startsWith(base+'/art/') || !ext.test(url) || url.includes('..') || url.includes('\\'))
-            throw Error('Check '+entry.key+' asset path in '+base+'/assets.json')
-          if (!emitted.has(url)) copy(root,url)
-          return url
-        }
-        if (entry.type === 'image') {
-          art(entry.url,/\.(png|jpg|jpeg|webp)$/i)
-        } else if (entry.type === 'atlas') {
-          const png = art(entry.textureURL,/\.png$/)
-          const json = art(entry.atlasURL,/\.json$/)
-          const atlas = json.slice(0,-5)
-          const frames = generated.get(atlas)
-          if (frames && png!==atlas+'.png') throw Error('Wrong texture for '+json)
-          if (entry.frames) {
-            const names = frames ?? Object.keys(JSON.parse(fs.readFileSync(path.join(root,json),'utf8')).frames)
-            for (const name of entry.frames) if (!names.includes(name)) throw Error('Missing '+name+' in '+json)
-          }
-        } else throw Error('Unsupported texture type '+entry.type+' for '+entry.key)
-      }
-      if (scene==='lobby' && !files.some(f=>f.key===cast && f.atlasURL===cast+'.json'))
-        throw Error('Lobby must load its cast atlas: '+cast)
-    }
+    if (fs.existsSync(path.join(root,menu))) menuAtlas(root,menu,emit)
+    castAtlas(root,cast,game,emit)
+    versions[game.id] = createHash('sha256').update(fs.readFileSync(path.join(dest,cast+'.png'))).digest('hex').slice(0,16)
     for (const actor of game.cast) copy(root,base+'/audio/joins/'+actor.id+'.wav')
   }
   const audio = new Set(tracks.flatMap(track => track.instruments.flatMap(bank =>
@@ -97,7 +63,6 @@ export function build(dest: string, live=false) {
     copy(dir, 'LICENSE', 'fonts/' + name + '-license.txt')
   }
   copy(root,'node_modules/@noble/hashes/LICENSE','hashes-license.txt')
-  copy(root, 'node_modules/phaser/LICENSE.md', 'phaser-license.md')
   copy(root, 'node_modules/preact/LICENSE', 'preact-license.txt')
   for (const page of ['tv','phone','studio','grid','practice']) {
     const entry = page === 'tv' ? path.join(root, 'src/main.ts') : path.join(root,'src',page+'.ts')
@@ -110,12 +75,15 @@ export function build(dest: string, live=false) {
     for (const module of Object.keys(result.metafile.inputs)) {
       if (shelf.some(card=>card.status==='coming-soon' && module.startsWith(gamePath(card.id)+'/') &&
           module!==gamePath(card.id)+'/game.json')) throw Error('Preview loaded executable content: '+module)
-      if (module.startsWith('../') || (page === 'phone' && /node_modules\/(phaser|tone)\//.test(module)))
+      if (module.startsWith('../') || (page === 'phone' && /node_modules\/tone\//.test(module)))
         throw Error('Unexpected dependency on ' + page + ': ' + module)
     }
     const bundle = 'bundles/'+page+'.js'
     const bytes = result.outputFiles[0].contents
     emit(bundle,bytes)
+    // A misspelled picture would only show on the screen that needs it.
+    for (const [file] of result.outputFiles[0].text.matchAll(/(?<=["'`])games\/[\w/-]+\.(png|jpe?g|webp)(?=["'`])/g))
+      if (!emitted.has(file)) throw Error('There is no '+file)
     const html = page==='tv'?'index.html':page+'.html'
     const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16)
     const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"

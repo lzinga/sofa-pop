@@ -6,22 +6,21 @@ delete game.rounds
 delete game.scoring
 game.minPlayers=2
 game.live={
-  tv({scene,players,read}){
+  tv({root,players,read,frame}){
     const output=document.createElement('output')
     output.id='inputs'
-    document.body.append(output)
-    const dots=players.map((_,i)=>scene.add.circle(800,330+i*200,60,i?0xffaa11:0x11aaff))
-    scene.panel.add(dots)
-    const update=()=>{
+    const dots=players.map((_,i)=>{
+      const dot=document.createElement('i')
+      dot.className='dot'
+      dot.style.cssText='position:absolute;width:12rem;height:12rem;border-radius:50%;translate:-50% -50%;top:'+(37+i*22)+'%;background:'+(i?'#fa1':'#1af')
+      return dot
+    })
+    root.append(output,...dots)
+    frame(()=>{
       const inputs=players.map(p=>read(p.number))
-      dots.forEach((dot,i)=>dot.x=800+400*(inputs[i][0]??0))
+      dots.forEach((dot,i)=>dot.style.left=50+25*(inputs[i][0]??0)+'%')
       output.textContent=JSON.stringify(inputs)
-    }
-    scene.events.on('update',update)
-    return ()=>{
-      scene.events.off('update',update)
-      output.remove()
-    }
+    })
   },
   phone(root,seat,set){
     const button=document.createElement('button')

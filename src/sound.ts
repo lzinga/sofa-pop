@@ -3,7 +3,7 @@ import { effects } from './audio/round'
 import type { Feedback, ButtonSounds, RoundEffect, RoundSounds } from '../core/feedback'
 import { Mixer, type MusicState, type Track } from '../core/audio'
 import type { Character, LobbyGame } from '../core/game'
-import { PartyScene, preferences, gold } from '../core/PartyScene'
+import { preferences } from '../core/preferences'
 import { shelfMusic } from './audio/music'
 import { Announcer, type Playing } from '../core/Announcer'
 import { voicePacks } from './recordings'
@@ -140,28 +140,18 @@ export const mute = {
     save()
   },
 }
-export function settings(s: PartyScene) {
-  s.open('Settings',780,590)
-  const apply = () => {
+/** What the settings show and change. */
+export const levels = {
+  get volume() { return volume },
+  get sound() { return !muted },
+  get announcer() { return voiced },
+  set(change:{volume?:number; sound?:boolean; announcer?:boolean; motion?:boolean}) {
+    volume = Math.max(0,Math.min(1,change.volume ?? volume))
+    if (change.sound !== undefined) muted = !change.sound
+    voiced = change.announcer ?? voiced
+    preferences.motion = change.motion ?? preferences.motion
     save()
-    level.setText('Volume   ' + Math.round(volume * 100) + '%')
-    sound.label.setText(muted ? 'Sound off' : 'Sound on')
-    voice.label.setText(voiced ? 'Announcer on' : 'Announcer off')
-    motion.label.setText(preferences.motion ? 'Full motion' : 'Less motion')
   }
-  const level = s.label(800,338,'',37)
-  const adjust = (steps: number) => {
-    volume = Math.max(0,Math.min(10,Math.round(volume*10)+steps))/10
-    apply()
-  }
-  s.button(566,338,92,'−',() => adjust(-1))
-  s.button(1034,338,92,'+',() => adjust(1))
-  const sound = s.button(560,450,212,'',() => { muted = !muted; apply() })
-  const voice = s.button(800,450,236,'',() => { voiced = !voiced; apply() })
-  const motion = s.button(1040,450,212,'',() => { preferences.motion = !preferences.motion; apply() })
-  s.button(800,556,300,'Sound studio',() => window.open('studio.html','_blank','noopener'))
-  s.button(800,668,245,'Done',() => s.dismiss(), gold)
-  apply()
 }
 
 export function score(track:Track,state:MusicState,join=false) {

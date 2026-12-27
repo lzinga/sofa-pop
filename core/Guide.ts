@@ -1,6 +1,8 @@
 import type { LobbyGame } from './game'
 import type { Announcer } from './Announcer'
-import { preferences, type PartyScene } from './PartyScene'
+import { menu } from './menu/menu'
+import { preferences } from './preferences'
+import { remote } from './remote'
 import { portrait } from './portrait'
 
 export function element<K extends keyof HTMLElementTagNameMap>(tag:K,parent:HTMLElement,text='') {
@@ -10,56 +12,39 @@ export function element<K extends keyof HTMLElementTagNameMap>(tag:K,parent:HTML
   return el
 }
 
-/** A full-screen HTML layer over the Phaser scene with its own remote and keyboard focus. */
-export function overlay(scene:PartyScene,game:LobbyGame,back:(root:HTMLElement)=>void) {
+/** A full-screen layer over the menu. The remote, keyboard, gamepad and mouse work inside it until it closes. */
+export function overlay(game:LobbyGame,back:(root:HTMLElement)=>void) {
   const root=element('section',document.body)
   root.id='partyRound'
   root.dataset.game=game.id
   root.style.setProperty('--accent',game.accent)
   root.classList.toggle('motion',preferences.motion)
-  scene.input.enabled=false
-  function navigate(e:KeyboardEvent){
-    e.stopImmediatePropagation()
-    if(e.type!=='keydown')return
-    const menu=root.querySelector<HTMLButtonElement>('#tvMenu')
-    const drawer=root.querySelector<HTMLElement>('#tvControls:not([hidden])')
-    const buttons=Array.from((drawer ?? root).querySelectorAll<HTMLButtonElement>('button:enabled'))
-      .filter(b=>!b.closest('[hidden]'))
-    const i=buttons.indexOf(document.activeElement as HTMLButtonElement)
-    if(e.key.startsWith('Arrow')){
-      e.preventDefault()
-      const delta=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1
-      const next=root.querySelector<HTMLButtonElement>('#next:enabled')
-      if(i<0) (drawer ? buttons[0] : menu ?? next ?? buttons[0])?.focus()
-      else buttons[(i+delta+buttons.length)%buttons.length].focus()
-    } else if(['OK','Select','Enter',' '].includes(e.key)){
-      e.preventDefault()
-      // With nothing focused, only the main button may react. OK must never pause or leave by accident.
-      if(!e.repeat) (buttons[i] ?? (drawer ? menu : root.querySelector<HTMLButtonElement>('#next:enabled') ?? menu))?.click()
-    } else if(['Escape','GoBack','BrowserBack'].includes(e.key)){
-      e.preventDefault()
-      if(!e.repeat){if(menu)menu.click();else back(root)}
-    }
-  }
-  window.addEventListener('keydown',navigate,true)
-  window.addEventListener('keyup',navigate,true)
+  menu.cover(true)
+  const corner=()=>root.querySelector<HTMLButtonElement>('#tvMenu')
+  const drawer=()=>root.querySelector<HTMLElement>('#tvControls:not([hidden])')
+  const input=remote(root,{
+    // Rounds have sounds of their own.
+    cue(){},
+    back(){ const button=corner(); if(button) button.click(); else back(root) },
+    within:drawer,
+    // With nothing focused, only the main button may react. OK must never pause or leave by accident.
+    main:()=>drawer()?corner():root.querySelector<HTMLButtonElement>('#next:enabled') ?? corner()
+  })
   let open=true
   return {root,close(){
     if(!open)return
     open=false
-    window.removeEventListener('keydown',navigate,true)
-    window.removeEventListener('keyup',navigate,true)
+    input.stop()
     root.remove()
-    scene.input.enabled=true
+    menu.cover(false)
   }}
 }
 
 /** Illustrated rules. Pass start to offer the first round, or omit it for a plain help screen. */
-export function showGuide(scene:PartyScene,game:LobbyGame,start?:()=>void,cancelled?:()=>void,voice?:Announcer) {
+export function showGuide(game:LobbyGame,start?:()=>void,cancelled?:()=>void,voice?:Announcer) {
   voice?.stop()
   const cancel=()=>{voice?.stop();close();cancelled?.()}
-  const {root,close}=overlay(scene,game,cancel)
-  scene.events.once('shutdown',close)
+  const {root,close}=overlay(game,cancel)
   root.dataset.phase='guide'
   element('strong',root,game.title+'   •   How to play')
   element('h1',root,game.hook)

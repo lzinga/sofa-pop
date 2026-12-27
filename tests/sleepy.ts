@@ -1,5 +1,5 @@
 import { launch } from './launch'
-import { cardAt } from './shelf'
+import { menuOf } from './menu'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -25,24 +25,15 @@ async function run() {
     const snap=async (name:string)=>{
       if(process.env.SOFA_PREVIEW) await tv.screenshot({path:path.join(process.env.SOFA_PREVIEW,'sleepy-'+name+'.png')})
     }
-    const screen=async (name:string)=>{
-      const canvas=tv.locator('canvas[aria-label*="'+name+'"]')
-      await canvas.waitFor()
-      return (await canvas.getAttribute('aria-label'))!
-    }
-    const press=async (x:number,y:number)=>{
-      await tv.mouse.click(x*.8,y*.8)
-      await tv.mouse.move(4,4)
-      await tv.waitForTimeout(700)
-    }
+    const {screen,press}=menuOf(tv)
     const stage=(phase:string,timeout=30000)=>tv.locator('#partyRound'+(phase==='face' || phase==='vote'?'[data-step='+phase+']':'[data-phase='+phase+']')).waitFor({timeout})
     await tv.goto(base)
     await screen('Host a party')
-    await press(335,572)
+    await press('Host a party')
     await screen('Pick a game')
-    await press(...cardAt('Front Page Faces'))
+    await press('Front Page Faces')
     await screen('Front Page Faces. Play')
-    await press(790,408)
+    await press('Play')
     const link=origin+'phone.html#'+(await screen('Front Page Faces, ready')).split(', ')[2]
     // One browser per phone, so a second tab shares its storage like on a real one.
     const devices=await Promise.all([0,1,2].map(()=>browser.newContext({viewport:{width:360,height:680},isMobile:true,hasTouch:true})))
@@ -81,7 +72,7 @@ async function run() {
     console.log('A second scan keeps the seat.')
 
     // Sam's phone locks while everybody reads the rules, which stay up long enough to count as read.
-    await press(884,701)
+    await press('Start round')
     await stage('guide')
     await phones[2].close()
     await tv.waitForTimeout(10500)

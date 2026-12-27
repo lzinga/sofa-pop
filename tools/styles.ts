@@ -1,11 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { compileString, type Importer } from 'sass'
+import { compile, compileString, type Importer } from 'sass'
 
-export type Sheet='round'|'phone'
+/** round is the TV during a round, menu the TV before it. */
+export type Sheet='round'|'phone'|'menu'
+export const sheets:Sheet[]=['round','phone','menu']
 /** What each screen's styles sit inside. */
-const panels:Record<Sheet,string>={round:'#partyRound',phone:'#round'}
+const panels:Record<Sheet,string>={round:'#partyRound',phone:'#round',menu:'#menu .page'}
 
 /** round.scss first, then the files in round/ by name. */
 function parts(dir:string,sheet:Sheet) {
@@ -37,7 +39,8 @@ function gameStyles(root:string,sheet:Sheet,id:string) {
 
 /** The shared sheet, then each game's own. */
 export function styles(root:string,sheet:Sheet,ids:string[]) {
-  const all=[fs.readFileSync(path.join(root,'src',sheet+'.css'),'utf8')], owners=new Map<string,string>()
+  const shared=path.join(root,'src',sheet+'.scss')
+  const all=[fs.existsSync(shared)?compile(shared,{charset:false}).css:fs.readFileSync(path.join(root,'src',sheet+'.css'),'utf8')], owners=new Map<string,string>()
   for(const id of ids) {
     const css=gameStyles(root,sheet,id)
     // Browsers share animation names between all games.

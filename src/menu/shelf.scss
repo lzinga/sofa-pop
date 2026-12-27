@@ -1,0 +1,94 @@
+@use '../kit' as *;
+
+$bright: #ffce12;
+
+#menu .shelf {
+  h1 { position: absolute; left: 50%; top: 8.4rem; translate: -50% -50% }
+  > .home { @include at(146, 84, 157, 61) }
+  > .settings { @include at(1448, 84, 188, 61) }
+
+  aside {
+    position: absolute;
+    left: 121rem;
+    top: 72.7rem;
+    width: 34.4rem;
+    height: 12.2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.9rem;
+
+    p { text-align: center; font: 2.7rem Nunito }
+    .practice { --h: 8.4rem; font-size: 2.6rem; .face { background-color: $bright } }
+    nav { display: flex; align-items: center; justify-content: space-between; font-size: 2.7rem }
+    nav .pill { @include size(120, 52); font-size: 2.4rem }
+    &:has(nav) {
+      p { font-size: 2.2rem }
+      .practice { --h: 5.4rem }
+    }
+  }
+}
+
+// Up to four games in a row, the longer row on top
+#menu .tiles {
+  position: absolute;
+  inset: 16.2rem 0 auto;
+  width: calc(var(--columns) * 38.8rem - 4.4rem);
+  height: 54.2rem;
+  margin: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 3rem 4.4rem;
+}
+#menu .tile {
+  position: relative;
+  width: 34.4rem;
+  height: 25.6rem;
+  color: $cream;
+  font-size: 3.4rem;
+  background: $ink;
+  border-radius: 2.8rem;
+  box-shadow: 0 0 0 .3rem $ink, 0 .8rem $ink;
+
+  img { position: absolute; inset: .5rem; width: 33.4rem; height: 19.6rem; object-fit: cover; object-position: 50% 30%; border-radius: 2.4rem }
+  .fit { position: absolute; inset: auto 1.5rem .7rem; line-height: 4.2rem }
+
+  // The game that the bar describes
+  &.shown {
+    z-index: 1;
+    scale: 1.05;
+
+    &::before { content: ""; position: absolute; inset: -.4rem; border: .8rem solid $bright; border-radius: 3.2rem }
+  }
+  &[data-focus]:enabled::after { @include ring(3.1rem) }
+  &[data-held]::after { opacity: .5 }
+}
+#menu.motion .tile {
+  transition: scale .11s linear;
+  animation: shelf-tile .3s calc(var(--i) * 45ms) cubic-bezier(.34, 1.56, .64, 1) backwards;
+}
+@keyframes shelf-tile { from { opacity: 0; translate: 0 6rem } }
+
+#menu .details {
+  position: absolute;
+  left: 4.3rem;
+  top: 72.4rem;
+  width: 112.6rem;
+  height: 12.8rem;
+  padding: 0 3.2rem;
+  display: grid;
+  grid-template: 5.5rem 5.5rem / minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 2rem;
+  color: $ink;
+  border: .6rem solid $ink;
+  border-radius: 3.1rem;
+  box-shadow: 0 .6rem $ink;
+
+  .fit { justify-content: start; font-size: 4.2rem; span { transform-origin: 0 50% } }
+  b { font-weight: 400; font-size: 3.2rem; i { font-style: normal; margin: 0 1.9rem } }
+  .hook { grid-column: span 2; font: 3.1rem Nunito; translate: 0 .25rem }
+}

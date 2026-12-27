@@ -12,7 +12,6 @@ import { graphemes } from './net/room'
 import { Absence } from './Absence'
 import type { LobbyGame } from './game'
 import { onTV } from './extras'
-import type { PartyScene } from './PartyScene'
 
 export interface RoundSound {
   score?:(state:import('./audio').MusicState)=>void
@@ -41,13 +40,13 @@ const ordinals=['one','two','three','four']
  * While the round is held, only the TV has something to say and phones show "Look at the TV!".
  * #next always acts at once. A countdown presses it for the host, unless they paused it.
  */
-export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, sound:RoundSound) {
+export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
   const room=session.room
   let root:HTMLElement|undefined, phase='', id=0, number=0
   let watch:number|undefined, crest='', offered='', full=false, turns=0
   let layer:ReturnType<typeof overlay>|undefined
   let absence=new Absence()
-  let match:Match|undefined, briefed=false, guide=false, recap=false, sent=0
+  let match:Match|undefined, briefed=false, guide:(()=>void)|undefined, recap=false, sent=0
   const cleanups:(()=>void)[]=[]
   let clock:number|undefined, left=0, label='', paused=false, waited=0, stepped=-Infinity
   let early=false, previousSecond:number|undefined, deadline:number|undefined
@@ -92,6 +91,8 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     root?.removeAttribute('data-step')
   }
   function close(){
+    guide?.()
+    guide=undefined
     if(!root) return
     clear()
     clearInterval(watch)
@@ -123,7 +124,6 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     record:r=>match!.record(r)
   }
   const show:Show=stepShow(stage,game.play!)
-  scene.events.once('shutdown',close)
   const leave=()=>{close();session.publish()}
 
   // One authoritative clock on the TV. Only whole-second changes cross the network.
@@ -240,23 +240,22 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       if(room.seats.some(p=>p.local) || absence.present(room.seats).length<game.minPlayers) return
     }
     if(!briefed){
-      guide=true
       const opened=performance.now()
-      showGuide(scene,game,()=>{
-        guide=false
+      guide=showGuide(game,()=>{
+        guide=undefined
         briefed=true
         recap=performance.now()-opened>pace.rules*1000
         // A phone that locked itself during the rules is no reason to go back. The brief waits for it.
         start(true)
         // Somebody may have left while the rules were up.
         if(!room.round) session.publish()
-      },()=>{guide=false;session.publish()},sound.voice)
+      },()=>{guide=undefined;session.publish()},sound.voice)
       lead()
       session.publish()
       return
     }
     if(!root){
-      layer=overlay(scene,game,()=>{})
+      layer=overlay(game,()=>{})
       root=layer.root
       sound.audio(true)
       watch=window.setInterval(lookout,1000)
@@ -542,5 +541,5 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     if(button==='skip') return room.round && root?skip(leaveOut(room.round)?.key ?? ''):undefined
     document.querySelector<HTMLButtonElement>('#partyRound #'+(button==='back'?'return':button))?.click()
   }
-  return {start,update,menu,press}
+  return {start,update,menu,press,close}
 }

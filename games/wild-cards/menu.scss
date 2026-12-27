@@ -1,0 +1,19 @@
+// The title illustration is 1672 x 941. Everything on it uses its pixels.
+.painted {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  transform: scale(calc(1600/1672), calc(900/941));
+
+  .play { @include at(326, 595, 510, 133) }
+  .rules { @include at(329, 736, 435, 105); border-radius: 2.5rem }
+  .back { @include at(330, 849, 429, 87); border-radius: 2.2rem }
+  i { position: absolute; opacity: 0 }
+}
+@include motion {
+  .painted i { animation: wild-glint 2.96s calc(var(--i) * .28s) infinite }
+}
+@keyframes wild-glint {
+  0%, 25.68%, 100% { opacity: 0; rotate: 0deg; animation-timing-function: cubic-bezier(.45, 0, .55, 1) }
+  12.84% { opacity: 1; rotate: 65deg; animation-timing-function: cubic-bezier(.45, 0, .55, 1) }
+}

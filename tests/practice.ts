@@ -1,5 +1,5 @@
 import { launch } from './launch'
-import { cardAt } from './shelf'
+import { menuOf } from './menu'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
@@ -12,7 +12,7 @@ async function run() {
   await once(server,'listening')
   const base = 'http://localhost:'+(server.address() as AddressInfo).port+'/'
   // Canvas rendering keeps five frames bearable without a graphics chip.
-  const browser = await launch(...process.env.SOFA_GPU ? [] : ['--disable-webgl'])
+  const browser = await launch()
   try {
     const page = await browser.newPage({viewport:{width:1800,height:1000}})
     page.setDefaultTimeout(25000)
@@ -52,28 +52,12 @@ async function run() {
       await frame.waitForFunction('window.playing()',{},{timeout:12000})
     }
     const phones = [1,2,3,4].map(i=>page.frameLocator('#phone'+i))
-    const screen = async (label:string)=>{
-      const canvas = tv.locator('#stage canvas[aria-label*="'+label+'"]')
-      await canvas.waitFor()
-      return (await canvas.getAttribute('aria-label'))!
-    }
-    async function press(x:number,y:number) {
-      // The iframe scales its entire 1280x720 viewport using CSS.
-      const frame = page.locator('#tv')
-      await frame.scrollIntoViewIfNeeded()
-      const rect = await frame.boundingBox()
-      assert.ok(rect)
-      await page.mouse.click(rect.x+x*rect.width/1600,rect.y+y*rect.height/900)
-      await page.mouse.move(1,1)
-      await page.waitForTimeout(300)
-    }
+    const {screen,press}=menuOf(tv)
     async function enter(index:number,title:string) {
       await screen('Pick a game')
-      await page.waitForTimeout(700)
-      await press(...cardAt(title))
+      await press(title)
       await screen(title+'. Play')
-      await page.waitForTimeout(600)
-      await press(790,408)
+      await press('Play')
       const code = (await screen(title+', ready')).split(', ')[2]
       assert.match(code,/^[A-Z2-9]{6}$/)
       await page.locator('#room').filter({hasText:code}).waitFor()
@@ -86,7 +70,7 @@ async function run() {
       return code
     }
     await screen('Host a party')
-    await press(335,572)
+    await press('Host a party')
     const first = await enter(0,'Copycats')
     await music()
     assert.equal(await page.locator('iframe').count(),5)
@@ -198,8 +182,8 @@ async function run() {
     await tv.locator('#return').filter({hasText:'End this game?'}).click()
     await tv.locator('#partyRound').waitFor({state:'detached'})
     await screen('4 / 10 joined')
-    await press(166,80)
-    await press(945,575)
+    await press('End game')
+    await press('End game')
     const next = await enter(1,'Front Page Faces')
     assert.notEqual(next,first)
     await screen('0 / 10 joined')

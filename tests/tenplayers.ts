@@ -13,7 +13,7 @@ import { makeHost } from '../tools/serve'
 const harness = `
 import { roundScreen } from './core/RoundScreen'
 import { showGuide } from './core/Guide'
-import { preferences } from './core/PartyScene'
+import { preferences } from './core/preferences'
 import { games } from './src/catalog'
 import { sample } from './core/sample'
 
@@ -21,7 +21,6 @@ preferences.motion = false
 // One name of the full 24 characters may end in an ellipsis. The others must fit.
 const names = ['Grandma','Uncle Bob','Maximilian','Sam','Great-Aunt Wilhelmina W.','Alexandra','Dad','Mum','Zoë','Christopher']
 const long = 'Wobbly wombats want waffles while waltzing with wise walruses in wellies'
-const scene = { events:{ once(){} }, input:{ enabled:true } }
 const tick = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
 
 // Edit a face on the real controller the way a chatty player would, and catch what it sends.
@@ -118,7 +117,7 @@ window.play = async (id, size, matches) => {
     ({number:i+1,i:(i*3)%game.cast.length,name:names[i],online:true,local:false})) }
   // Three slots can repeat on a roster whose size is divisible by three. Keep them distinct.
   if (new Set(room.seats.map(s => s.i)).size < players) room.seats.forEach((s,i) => { s.i = i })
-  const view = roundScreen(scene,{room,publish(){ view.update() }},game,{audio:() => .6,mute:{on:() => true,toggle(){}}})
+  const view = roundScreen({room,publish(){ view.update() }},game,{audio:() => .6,mute:{on:() => true,toggle(){}}})
   const check = async stage => {
     await document.fonts.ready
     await Promise.all([...document.querySelectorAll('#partyRound img')].map(img => img.decode().catch(() => {})))

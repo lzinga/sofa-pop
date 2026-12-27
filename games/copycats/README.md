@@ -46,7 +46,7 @@ The roster in **game.json** is shared by the TV, phones, studio and sprite packe
 | Name or entrance | The `plum` record in `game.json` |
 | Animation movement | `poses.ts` |
 | Available reactions and cooldown | `game.ts` |
-| Title and lobby behavior | `scenes.ts` |
+| Title and lobby behavior | `scenes.tsx`, styled in `menu.scss` |
 | Menu and lobby arrangements | `audio/music.ts` |
 | Button chimes in the title and lobby | `audio/buttons.ts` |
 | Round sounds, including the unmasking | `audio/round.ts` and `audio/ui/` |
@@ -86,14 +86,10 @@ The TV validates submissions against the current activity. Typing, drawing and v
 
 `audio/ui/caught.mp3` and `escaped.mp3` contain two seconds of tiptoeing before the hit. That moment is `unmask` in `audio/round.ts` and `--unmask` in `round/unmasking.scss`. Change them together, and keep them below the three seconds of `suspense` in `core/StepShow.ts` after which phones get the result. The café band ducks during the wait. If the host skips the wait, the answer shows at once. With **Less motion** or the system reduced-motion setting, the TV also shows the answer at once and plays a short hiss or meow instead.
 
-## Atlas
+## Character sheet
 
-The build creates `games/copycats/art/cast.png` and `cast.json` in the site. The TV draws named atlas frames. The phone uses the same sheet as a background without loading Phaser. For example, inside a Phaser scene after preloading the atlas:
+The build creates `games/copycats/art/cast.png`. The TV and phones use it as a background picture. `<Portrait game={game} actor={0}/>` from `core/menu/parts.tsx` draws one cat.
 
-```ts
-this.add.image(800, 450, 'games/copycats/art/cast', 'plum')
-```
+The title screen uses the illustration made from **art/menu/** by the build. Its three buttons are real ones. Edit their labels, icons and actions in `scenes.tsx`, and their places in `menu.scss`. The old button PNGs are reference art only. The lamps, paw prints and dishes behind the lobby are in `Cafe.tsx`. The shelf uses its own `art/cover.png`.
 
-The marquee, detective, suspect and footlights are in **art/menu/**. The three controls are Phaser buttons. Edit their labels, icons, sounds and actions in `scenes.ts`, and position them using the `slots` rectangles in `art/menu/layout.json`. The old button PNGs are reference art only. The shelf uses its own `art/cover.png`.
-
-Only the individual sprites and roster are inputs to the atlas. The standalone title illustration and box cover are separate compositions.
+Only the individual sprites and roster are inputs to the sheet. The standalone title illustration and box cover are separate compositions.

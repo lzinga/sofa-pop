@@ -1,8 +1,7 @@
-import { quickScenes } from '../../src/quickGame'
+import { gamePages } from '../../src/quickGame'
 import { buttons } from './audio/buttons'
 import { effects } from './audio/round'
 import { lobby, title } from './audio/music'
 import { game } from './game'
-import assets from './assets.json'
 
-export const tv={game,assets,scenes:quickScenes(game,['#eb5088','#6e1554'],{title,lobby,buttons,effects})}
+export const tv=gamePages(game,{colors:['#eb5088','#6e1554'],sound:{title,lobby,buttons,effects}})

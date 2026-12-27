@@ -3,6 +3,7 @@
 // Every game's styles can use these without importing anything.
 $ink: #31162f;
 $cream: #fff0d3;
+$paper: #ffefd0;
 
 @mixin _when($name, $values) {
   $all: ();
@@ -26,4 +27,27 @@ $cream: #fff0d3;
 /// Phones only: the page around the panel while this game has a round.
 @mixin page {
   @at-root body:has(#{&}:not([hidden])) { @content }
+}
+
+/// Menus only: puts something on the 1600 x 900 stage by its middle, with its size in the same units.
+@mixin at($x, $y, $w, $h) {
+  position: absolute;
+  left: ($x - $w * .5) * .1rem;
+  top: ($y - $h * .5) * .1rem;
+  @include size($w, $h);
+}
+/// Menus only: a size in units of the stage. Buttons need it for the space around their label.
+@mixin size($w, $h) {
+  --h: #{$h * .1rem};
+  width: $w * .1rem;
+  height: $h * .1rem;
+}
+/// Menus only: the frame around something that has the focus.
+@mixin ring($radius) {
+  content: "";
+  position: absolute;
+  inset: -.9rem;
+  border: .6rem solid #fffcab;
+  border-radius: $radius + .6rem;
+  box-shadow: 0 0 0 .15rem #31162fa6, inset 0 0 0 .15rem #31162fa6;
 }

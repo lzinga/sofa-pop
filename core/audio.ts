@@ -146,6 +146,12 @@ export class Mixer {
     this.entrances.clear()
   }
 
+  private hits = { drum:-Infinity, brush:-Infinity }
+  /** Each drum can only be hit later than the last time, also when another track has already planned a beat. */
+  private after(drum: keyof typeof this.hits, time: number) {
+    return this.hits[drum] = Math.max(time,this.hits[drum]+.005)
+  }
+
   private band(track: Track): Beat {
     return {
       ...this.state,step: this.step, beat: 60/track.bpm, cycle: this.cycle,
@@ -157,8 +163,8 @@ export class Mixer {
         if (id === 'vibes' || id === 'ep')
           this.voices.get('tick')!.triggerAttackRelease(Tone.Frequency(n+24,'midi').toFrequency(),.035,t,v*.21)
       },
-      drum: (t,v) => this.kick.triggerAttackRelease('C2',.1,t,v),
-      brush: (t,v) => this.brushKit.triggerAttackRelease(.09,t,v),
+      drum: (t,v) => this.kick.triggerAttackRelease('C2',.1,this.after('drum',t),v),
+      brush: (t,v) => this.brushKit.triggerAttackRelease(.09,this.after('brush',t),v),
       fx: (type,t,d,v) => {
         const ctx = Tone.getContext().rawContext
         const buffer = ctx.createBuffer(1,Math.ceil(ctx.sampleRate*d),ctx.sampleRate)

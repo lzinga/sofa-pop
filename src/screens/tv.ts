@@ -1,6 +1,5 @@
 import './seed'
 import { Room, type LobbyView } from '../../core/net'
-import type { PartyScene } from '../../core/PartyScene'
 import { roundScreen } from '../../core/RoundScreen'
 import { sample } from '../../core/sample'
 import type { Session } from '../../core/Session'
@@ -28,12 +27,11 @@ const at=query.has('at')?Number(query.get('at')):Infinity
 
 const room=new Room(game,game.cast.map(c=>c.name),game.lobby.host({react(){},refresh(){}}))
 for(let i=0;i<size;i++) room.act('phone'+i,{type:'join',i,name:names[i]})
-const scene={events:{once(){}},input:{enabled:true}} as unknown as PartyScene
 const session={room,publish(){
   screen.update()
   parent.postMessage('screen-changed',location.origin)
 }} as unknown as Session
-const screen=roundScreen(scene,session,game,{audio:()=>0,mute:{on:()=>true,toggle(){}}})
+const screen=roundScreen(session,game,{audio:()=>0,mute:{on:()=>true,toggle(){}}})
 const press=(id:string)=>document.querySelector<HTMLButtonElement>('#partyRound #'+id)!.click()
 
 /** Plays a match with made-up answers and stops before every press of the main button. */

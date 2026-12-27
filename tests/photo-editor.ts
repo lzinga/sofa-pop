@@ -1,5 +1,5 @@
 import { launch } from './launch'
-import { cardAt } from './shelf'
+import { menuOf } from './menu'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import fs from 'node:fs'
@@ -453,25 +453,14 @@ async function ten(base:string) {
   try {
     const tv = await browser.newPage({viewport:{width:1280,height:720}})
     tv.on('pageerror',e => errors.push(e.message))
-    const screen = async (name:string) => {
-      const label = tv.locator('canvas[aria-label*="'+name+'"]')
-      await label.waitFor({timeout:60000})
-      return (await label.getAttribute('aria-label'))!
-    }
-    const press = async (x:number,y:number) => {
-      await tv.mouse.click(x*.8,y*.8)
-      await tv.mouse.move(4,4)
-      await tv.waitForTimeout(300)
-    }
+    const {screen,press} = menuOf(tv)
     await tv.goto(base)
     await screen('Host a party')
-    await press(335,572)
+    await press('Host a party')
     await screen('Pick a game')
-    await tv.waitForTimeout(700)
-    await press(...cardAt('Front Page Faces'))
+    await press('Front Page Faces')
     await screen('Front Page Faces. Play')
-    await tv.waitForTimeout(500)
-    await press(790,408)
+    await press('Play')
     const code = (await screen('Front Page Faces, ready')).split(', ')[2]
     const phones:Page[] = []
     for (let i=0;i<10;i++) {

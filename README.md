@@ -28,9 +28,9 @@ Playing alone? Open the [practice room](https://lzinga.github.io/sofa-pop/practi
 
 ## Run locally
 
-Sofa Pop! uses Phaser 4 and TypeScript. Install Node.js LTS and run `npm ci` once in the project folder.
+Sofa Pop! is written in TypeScript, with screens in JSX and SCSS. Install Node.js LTS and run `npm ci` once in the project folder.
 
-Run **Start-Phaser.cmd** or **npm start** in this folder and leave the server running. Open [Practice room](http://localhost:3218/practice.html) in a desktop browser. Choose **Host a party → Copycats → Play** on the TV. Pick a different cat in each of the four phone panels, then press **Start round** on the first phone or on the TV. Use the numbered buttons to enlarge one phone for drawing and **All** to switch back. Answer and vote on each phone. The TV moves on by itself.
+Run **Start.cmd** or **npm start** in this folder and leave the server running. Open [Practice room](http://localhost:3218/practice.html) in a desktop browser. Choose **Host a party → Copycats → Play** on the TV. Pick a different cat in each of the four phone panels, then press **Start round** on the first phone or on the TV. Use the numbered buttons to enlarge one phone for drawing and **All** to switch back. Answer and vote on each phone. The TV moves on by itself.
 
 To try **Wild Cards**, choose **Host a party → Wild Cards → Play** and pick a different card on each phone.
 
@@ -81,13 +81,13 @@ A recorded host talks on the TV only. **Settings** in the lobby has volume, soun
 
 Pictures are 480-pixel JPEGs. They stay in the memory of the phone and the TV page, are never written to disk and never go to other phones. Only use pictures of people who are happy to be on TV. The browser and device determine camera availability.
 
-TV round controls support pointer, touch, keyboard and directional remote events. Arrow keys move between controls. Use Enter or OK to activate. During rounds, Escape or remote Back opens and closes the TV controls. With the controls closed and nothing focused, OK advances when the main action is available. Gamepad navigation is limited to the Phaser menus and lobby.
+TV round controls support pointer, touch, keyboard and directional remote events. Arrow keys move between controls. Use Enter or OK to activate. During rounds, Escape or remote Back opens and closes the TV controls. With the controls closed and nothing focused, OK advances when the main action is available. A gamepad moves between controls in menus and rounds alike.
 
 `core/RoundScreen.ts` runs a match on the TV. `core/StepRound.ts` holds private prompts, one answer per seat and step, validation and results. `core/Absence.ts` decides who is missing and when the host may go on. `core/Announcer.ts` picks spoken lines. Each game supplies its own `round.ts` made from the steps in `core/steps/`.
 
 ## Server and lobby
 
-Use a current Node.js LTS installation. On Windows, double-click **Start-Phaser.cmd** and open [the TV screen](http://localhost:3218). From a terminal run `npm ci` once and `npm start`. Stop the server with Ctrl+C. Set `PORT` to use another port than 3218.
+Use a current Node.js LTS installation. On Windows, double-click **Start.cmd** and open [the TV screen](http://localhost:3218). From a terminal run `npm ci` once and `npm start`. Stop the server with Ctrl+C. Set `PORT` to use another port than 3218.
 
 1. On the TV choose **Host a party → Copycats → Play**.
 2. Scan the code on the same Wi-Fi. The local host advertises a .local name, follows the computer to another network and runs its own PeerJS signaling server. The network must support local name discovery and communication between devices. The name is kept in `tv-name.local`, which Git ignores, so open phone pages and the code still work after the server restarts. Delete the file for a new name. **Join here** also works directly on the TV.
@@ -111,9 +111,11 @@ Use **Settings** to set TV volume, mute and motion preferences. **Sound studio**
 
 | Location | Ownership |
 | --- | --- |
-| `core/` | Phaser scenes, input and focus, graphics, reusable lobby widgets, audio mixer and game interfaces |
+| `core/` | Rounds, input and focus, audio mixer and game interfaces |
+| `core/menu/` | Page changes, buttons, panels and the lobby that every game uses |
 | `core/net/` | PeerJS transport, QR links, private room views, actions and seat recovery |
-| `src/` | Pack menus and soundtrack, catalog, TV boot, phone shell and sound studio |
+| `src/menu/` | Home, shelf and settings |
+| `src/` | Soundtrack, catalog, TV boot, phone shell and sound studio |
 | `games/copycats/` | Copycats roster, host and phone rules, title and lobby scenes, poses, art, music and sounds |
 | `games/front-page-faces/`, `games/noise-complaint/` | Rules, phone input, cover art, character rosters, music and sounds |
 | `core/steps/` | Reusable steps any game can ask players to do: type, pick, draw, vote |
@@ -127,25 +129,25 @@ Use **Settings** to set TV volume, mute and motion preferences. **Sound studio**
 ## Update a game
 
 - Replace a cat’s individual PNG in `games/copycats/art/sprites/`. The [live cast grid](http://localhost:3218/grid.html?game=copycats), TV, phones and studio all read the same generated sheet. Use the stable IDs in `games/copycats/game.json` for portraits and join sounds. See [the Copycats asset guide](games/copycats/README.md).
-- Edit the pack illustration in `src/art/room/`. Keep the entire empty room in `backdrop.webp`. Each moving prop is a transparent PNG. The star holds the phone as one sprite, with separate flash lines and a glint. The atlas frame list is in `layout.json` and live button positions are in `buttons.json`. Edit labels and actions in `src/menu.ts`, and the star, camera flash and popcorn animation in `src/livingRoom.ts`.
+- Edit the pack illustration in `src/art/room/`. Keep the entire empty room in `backdrop.webp`. Each moving prop is a transparent PNG. The star holds the phone as one sprite, with separate flash lines and a glint. Edit labels and actions in `src/menu/Home.tsx`, positions in `src/menu/home.scss`, and the star, camera flash and popcorn animation in `src/menu/LivingRoom.tsx`.
 - For a shelf preview, add `games/<id>/game.json` and `art/cover.png` in that folder. Copy the fields from an existing preview, match the lowercase folder ID and use status `coming-soon`. Discovery sorts by folder ID.
-- For status `lobby`, export a lightweight `game` implementing `LobbyGame` from `game.ts` and a `tv` object with the game, assets and scenes from `scenes.ts`. Supply `assets.json`, `art/menu/layout.json`, the menu frames and matching character PNGs and WAVs. Optionally export a `music` list from `audio/music.ts`. Keep Phaser and Tone imports out of the phone definition.
+- For status `lobby`, export a lightweight `game` implementing `LobbyGame` from `game.ts`, and `tv` from `scenes.ts` with `gamePages(game,{colors,sound})`. Supply matching character PNGs and WAVs. Optionally export a `music` list from `audio/music.ts`. Keep Tone imports out of the game definition.
 - Run `npm run new-game -- space-chefs "Space Chefs"` to start a new game. It already plays: everybody writes, then votes. Then change its rules, prompts and art. Open [Screens](http://localhost:3218/screens.html) to see any screen of it while you edit. See [the handoff](AGENTS.md) for the steps a game can use.
 - Run `npm run register` to regenerate `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts`, `src/recordings.ts` and `src/extras.ts`. Changes made directly in those generated files will be overwritten. The start, check and build commands run registration automatically.
 
-The build packs the menu and cast sheets and checks the title and lobby file lists. Use distinct texture keys for different assets. At runtime `PackLoader` releases outgoing screen textures while retaining shared ones. If an asset fails to load, choose **Retry** or **Go back** where available.
+The build packs the cast sheets and checks that every picture a page asks for exists. If a picture fails to load, choose **Retry** or **Go back** where available.
 
-The shared lobby assumes a character picker, a ten-seat maximum and game-specific reaction buttons. Other gameplay can use `PartyScene` and `Session` directly. The catalog, TV and sound studio have separate entry points so phones only load their controller and art.
+The shared lobby assumes a character picker, a ten-seat maximum and game-specific reaction buttons. The catalog, TV and sound studio have separate entry points so phones only load their controller and art.
 
 ## Real-time phone controllers
 
 For continuous play, supply `live` on your game definition and omit `round`, `rounds` and `scoring`. Keep the regular lobby and how-to steps. The TV and host phone show **Start game**. The shelf games do not use it.
 
 - In `phone(root, seat, set)`, build your controls inside root. Call `set(x, y, jump)` with the current stick position and a numeric button state. Call `set()` on release or pointer cancellation. Each game defines what its values mean.
-- In `tv({scene, players, read, finish})`, add Phaser objects to `scene.panel`. In the scene update loop, read `const [x=0, y=0, jump=0] = read(player.number)`. Validate ranges before applying movement. Call `finish()` to return to the lobby. Either setup function can return a cleanup function for listeners and timers.
+- In `tv({root, players, read, frame, finish})`, draw inside `root`, which fills the TV. Plain elements, a canvas or a graphics library of the game all work. Pass `frame` a function that runs for every frame with the milliseconds since the last one, and read `const [x=0, y=0, jump=0] = read(player.number)` in it. Validate ranges before applying movement. Call `finish()` to return to the lobby. Either setup function can return a cleanup function for listeners and timers.
 - Each input replaces the previous state for that seat. Up to 16 finite numbers travel over the existing connection, with changes spaced about 30 ms apart. Held controls refresh every 100 ms. After 350 ms without input the TV reads an empty array. Short taps can be coalesced, so use held states for movement and a changing counter for discrete presses.
 
-See [the two-player Phaser example](tests/fixtures/live.ts). It runs only in the browser test and adds no public shelf card.
+See [the two-player example](tests/fixtures/live.ts). It runs only in the browser test and adds no public shelf card.
 
 ## GitHub Pages and room privacy
 
@@ -171,16 +173,15 @@ Game-specific actions belong in the game's lobby module. Validate them on the ho
 
 ## Buttons and sounds
 
-`core/Button.ts` is a Phaser container with a rounded input area, moving face, icon and editable label. `PartyScene` handles pointer and keyboard focus, release, cancellation and disabled states. A scene can use it like this.
+Menu buttons are real `<button>` elements, so keyboard, remote, gamepad, touch and screen readers all reach them.
 
-```ts
-const play = this.button(800, 430, 420, 'Play', () => this.scene.start('lobby'),
-  0xffce12, 106, 64, { icon: 'play', tone: 'launch', printed: true })
-play.enabled(true)
-play.label.setText('Join in')
+```tsx
+import { Button } from '../../core/menu/parts'
+
+<Button class="gold printed" icon="play" tone="launch" onClick={play}>Play</Button>
 ```
 
-Set `protected buttonSounds = buttons` on a title scene and pass the same `buttonSounds` into its `LobbyScene`. A game can override any of `focus`, `down`, `select`, `launch` and `back`. Missing events use the pack sounds in `src/audio/buttons.ts`. Each event accepts a short synthesized chord, a packaged clip or `false` for silence.
+`tone` picks the sound of a press. Pass `sound:{buttons}` to `gamePages` to change the sounds of a game. It can override any of `focus`, `down`, `select`, `launch` and `back`. Missing events use the pack sounds in `src/audio/buttons.ts`. Each event accepts a short synthesized chord, a packaged clip or `false` for silence.
 
 ```ts
 import type { ButtonSounds } from '../../../core/feedback'
@@ -215,6 +216,7 @@ For a recording, put a WAV, MP3, OGG or M4A in `games/<id>/audio/ui/` and use `{
 - `npm run test:sleepy` covers phones that lock themselves during the rules or after an answer, reopened links and duplicate tabs.
 - `npm run test:editor` drives the photo editor with simulated touches and sends pictures from ten phones.
 - `npm run test:sprites` checks a live portrait swap and restoration against a disposable copy of the source sprites.
+- `npm run test:shelf` checks the shelf with two to twelve games, using keys, mouse, touch and a gamepad.
 - `npm run test:live` checks two phones moving separate objects on the TV. Set `SOFA_PEER=1` for direct local PeerJS.
 - `npm run test:practice` checks a four-controller round, seat restoration, a fresh second game, instrument downloads and TV audio output across all four phases.
 - `npm run test:audio` uses Chromium to check studio preview, invalid audio rejection, saved pitch and clip settings, mute and reset.

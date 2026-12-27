@@ -1,17 +1,13 @@
 import {castSheet} from './game'
 
-// Both the sheet and frame layout contribute to this build's cache key.
+// The sheet's content is its cache key.
 declare const __CAST_VERSIONS__: Record<string,string>
 declare const __LIVE_SPRITES__: boolean
 const versions = typeof __CAST_VERSIONS__==='undefined' ? {} : {...__CAST_VERSIONS__}
 
-export function spriteUrl(id:string, ext='png') {
-  return castSheet(id)+'.'+ext+(versions[id]?'?v='+versions[id]:'')
+export function spriteUrl(id:string) {
+  return castSheet(id)+'.png'+(versions[id]?'?v='+versions[id]:'')
 }
-
-type Listener=(id:string,image:HTMLImageElement)=>void
-let onChange: Listener | undefined
-export function onSpriteUpdate(listener:Listener){ onChange=listener }
 
 // Only local previews connect. An update replaces pixels, never the room or its inputs.
 if(typeof __LIVE_SPRITES__!=='undefined' && __LIVE_SPRITES__ && typeof EventSource!=='undefined' && !new URLSearchParams(location.search).has('practice')){
@@ -34,7 +30,6 @@ if(typeof __LIVE_SPRITES__!=='undefined' && __LIVE_SPRITES__ && typeof EventSour
       document.querySelectorAll<HTMLElement>('.portrait[data-cast="'+id+'"]').forEach(el=>{
         el.style.backgroundImage='url("'+image.src+'")'
       })
-      onChange?.(id,image)
     }
   }
   connect()

@@ -1,6 +1,0 @@
-{
-  "title":{"files":[{"type":"image","key":"sketchy-business","url":"games/sketchy-business/art/cover.png"}]},
-  "lobby":{"files":[
-    {"type":"atlas","key":"games/sketchy-business/art/cast","textureURL":"games/sketchy-business/art/cast.png","atlasURL":"games/sketchy-business/art/cast.json"}
-  ]}
-}

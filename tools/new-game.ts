@@ -8,7 +8,6 @@ const cast=['Pip','Dot','Gus','Bea','Moe','Fay','Ned','Zuzu']
 const json=(value:unknown)=>JSON.stringify(value,null,2)+'\n'
 
 function files(id:string,title:string):Record<string,string> {
-  const art='games/'+id+'/art/'
   return {
     'game.json':json({
       id,title,
@@ -26,10 +25,6 @@ function files(id:string,title:string):Record<string,string> {
       ],
       scoring:'1 point for every vote you get.'
     }),
-    'assets.json':json({
-      title:{files:[{type:'image',key:id,url:art+'cover.png'}]},
-      lobby:{files:[{type:'atlas',key:art+'cast',textureURL:art+'cast.png',atlasURL:art+'cast.json'}]}
-    }),
     'game.ts':`import type { LobbyGame } from '../../core/game'
 import manifest from './game.json'
 import { round } from './round'
@@ -42,12 +37,11 @@ export const game:LobbyGame = {...manifest,play:round,lobby:{
   buttons:()=>[{label:'Woohoo!',action:'cheer',value:true,cooldownMs:1200}]
 }}
 `,
-    'scenes.ts':`import { quickScenes } from '../../src/quickGame'
+    'scenes.ts':`import { gamePages } from '../../src/quickGame'
 import { game } from './game'
-import assets from './assets.json'
 
-// The two colors are the background, from the top left to the bottom right.
-export const tv={game,assets,scenes:quickScenes(game,['#7a4fd0','#2a1552'])}
+// The title screen and the lobby. The colors are the middle and the edge of the background.
+export const tv=gamePages(game,{colors:['#7a4fd0','#2a1552']})
 `,
     'prompts.ts':`export const questions=[
   'What would a dog say in a job interview?',

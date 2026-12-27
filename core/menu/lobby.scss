@@ -1,0 +1,192 @@
+@use '../../src/kit' as *;
+
+#menu .lobby {
+  > .end { @include at(166, 80, 210, 61) }
+  > .settings { @include at(1440, 80, 190, 61) }
+
+  // The stars stay beside the title, however long it is.
+  header {
+    position: absolute;
+    left: 50%;
+    top: 7.1rem;
+    min-width: 36.8rem;
+    display: grid;
+    justify-items: center;
+    translate: -50% -50%;
+
+    .star { left: auto; right: -8.6rem; top: 1.5rem; rotate: 15deg }
+    .star.left { left: -8.6rem; right: auto; top: 4.8rem }
+  }
+  .guidance {
+    position: absolute;
+    left: 31rem;
+    top: 82.4rem;
+    width: 98rem;
+    font: 2.8rem/4rem Nunito;
+    white-space: pre;
+  }
+}
+
+#menu .ticket {
+  @include at(268, 465, 411, 618);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: $ink;
+  background: $paper;
+  border: .6rem solid $ink;
+  border-radius: 3.6rem;
+  box-shadow: 0 1rem $ink;
+
+  h2 { margin-top: 3.8rem; font-size: 4.4rem; line-height: 5.4rem }
+  .code {
+    margin-top: 1.5rem;
+    width: 30.4rem;
+    height: 30.4rem;
+    display: grid;
+    place-items: center;
+    background: #fff;
+    border: .6rem solid $ink;
+    border-radius: 1.8rem;
+  }
+  canvas { width: 28.6rem; height: 28.6rem }
+  p { width: 26.9rem; font: 2.8rem/1.24 Nunito; text-align: center }
+  small { margin-top: 2rem; font: 2.3rem/3rem Nunito; letter-spacing: .3rem; text-indent: .3rem }
+  > .fit { width: 37rem; font-size: 6.1rem; line-height: 7rem; letter-spacing: .5rem; text-indent: .5rem }
+  > .fit.long { font-size: 2.8rem; letter-spacing: .1rem }
+  .help { @include at(202.5, 565, 235, 51); font-size: 2.5rem }
+}
+
+#menu .room {
+  @include at(1017, 465, 979, 618);
+  background: $ink;
+  border-radius: 3.8rem;
+  box-shadow: 0 1rem $ink;
+
+  h2 { position: absolute; left: 4.4rem; top: 3.5rem; font-size: 4.1rem; line-height: 5rem; color: $cream }
+  > .lock { @include at(828.5, 59, 216, 55); font-size: 2.7rem }
+  footer { position: absolute; inset: 51.4rem 0 auto; display: flex; justify-content: center; gap: 4.2rem }
+  .start { width: 24.3rem }
+  .cheer { width: 21.1rem }
+}
+#menu .seats {
+  position: absolute;
+  inset: 11.1rem 0 auto;
+  height: 39.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 2.7rem 1.8rem;
+  padding: 0 4rem;
+}
+#menu .seat {
+  position: relative;
+  width: 16.4rem;
+  height: 18.4rem;
+  color: $ink;
+  font-size: 2.6rem;
+  background: $paper;
+  border-radius: 2.1rem;
+  box-shadow: 0 .4rem $ink;
+
+  .puppet { position: absolute; left: 1.9rem; top: 1.2rem; width: 12.6rem }
+  .portrait { width: 100%; aspect-ratio: 1 }
+  // A very long name loses its end first and only then gets smaller.
+  .fit {
+    position: absolute;
+    inset: 13.6rem .4rem auto;
+    line-height: 4rem;
+
+    span { max-width: 21.1rem; overflow: hidden; text-overflow: ellipsis }
+  }
+  > b {
+    position: absolute;
+    left: -.8rem;
+    top: -.8rem;
+    width: 4.6rem;
+    height: 4.6rem;
+    border: .4rem solid $ink;
+    border-radius: 50%;
+    background: #ffc72e;
+    color: $ink;
+    font: 2.3rem/3.8rem Lilita;
+    text-align: center;
+  }
+  .crown {
+    position: absolute;
+    left: 9.4rem;
+    top: -2.1rem;
+    width: 7.6rem;
+    rotate: 12deg;
+    fill: #ffc72e;
+    stroke: $ink;
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+  &.away .puppet, &.away .fit { opacity: .5 }
+  &.open {
+    color: #dfbfd6;
+    background: #583553;
+    box-shadow: inset 0 0 0 .3rem #815572;
+
+    .puppet { opacity: .19 }
+  }
+  &[data-focus]:enabled::after { @include ring(2.1rem) }
+  &[data-held]::after { opacity: .5 }
+}
+
+// Panels
+
+#menu .manage {
+  > div { margin: auto; display: grid; justify-items: center; width: 67.2rem }
+  > div .fit { max-width: 100%; font-size: 4.3rem }
+  small { font: 2.7rem Nunito }
+  footer { gap: 4.4rem }
+  footer:has(.pill:nth-child(3)) .pill { width: 19.8rem }
+}
+#menu .pick {
+  > .pill { @include size(550, 55); margin-top: 2.1rem }
+  .cast { margin-top: 2.2rem; display: flex; flex-wrap: wrap; justify-content: center }
+  .cast button {
+    position: relative;
+    width: 16.7rem;
+    height: 17.4rem;
+    font-size: 2.6rem;
+    line-height: 3rem;
+
+    .portrait { margin: 0 auto .6rem; width: 11.7rem; aspect-ratio: 1 }
+    &[data-focus]::after { @include ring(1.8rem); inset: -.4rem .3rem 1.4rem }
+    &[data-held]::after { opacity: .5 }
+  }
+  footer .pill { @include size(210, 52) }
+
+  &.small {
+    .cast { margin-top: .8rem }
+    .cast button { width: 14rem; height: 15.1rem }
+    .cast .portrait { width: 9.9rem; margin-bottom: .9rem }
+    .cast button[data-focus]::after { inset: -.3rem .2rem .8rem }
+  }
+}
+#menu .name {
+  output {
+    margin-top: .6rem;
+    width: 95rem;
+    height: 8.6rem;
+    padding: 0 2.7rem;
+    font-size: 4.5rem;
+    line-height: 8.6rem;
+    color: $cream;
+    background: $ink;
+    border-radius: 2.3rem;
+
+    &.empty .fit { opacity: .7 }
+  }
+  p { margin: 1.7rem 0 2.3rem; font-size: 2.5rem }
+  .keys { display: grid; grid-template-columns: repeat(10, 7.9rem); gap: 1.9rem 1.7rem }
+  .keys .pill { --h: 5.6rem; font-size: 3.2rem }
+  .edit { margin-top: 2rem; display: flex; gap: 1.8rem }
+  .edit .pill { width: 22.2rem }
+  footer { gap: 3.8rem }
+  footer .pill { width: 29.2rem }
+}

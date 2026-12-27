@@ -4,13 +4,13 @@ import type { AddressInfo } from 'node:net'
 import { buildSync } from 'esbuild'
 import { makeHost } from '../tools/serve'
 import { launch } from './launch'
-import { cardAt } from './shelf'
+import { menuOf } from './menu'
 
 async function run(){
   const server=makeHost(false)
   server.listen(0)
   await once(server,'listening')
-  const browser=await launch('--disable-webgl')
+  const browser=await launch()
   try {
     const peer=process.env.SOFA_PEER==='1'
     const context=await browser.newContext({viewport:{width:1800,height:1000}})
@@ -29,21 +29,13 @@ async function run(){
     const base='http://localhost:'+(server.address() as AddressInfo).port+'/'
     await page.goto(peer?base:base+'practice.html')
     const tv=peer?page:page.frameLocator('#tv')
-    async function press(label:string,x:number,y:number){
-      await tv.locator('canvas[aria-label*="'+label+'"]').waitFor()
-      await page.waitForTimeout(700)
-      const rect=await tv.locator('#stage canvas').boundingBox()
-      assert.ok(rect)
-      await page.mouse.click(rect.x+x*rect.width/1600,rect.y+y*rect.height/900)
-    }
-    await press('Host a party',335,572)
-    await press('Pick a game',...cardAt('Noise Complaint'))
-    await press('Noise Complaint. Play',790,408)
+    const {screen,press,button}=menuOf(tv)
+    await press('Host a party')
+    await press('Noise Complaint')
+    await press('Play')
     const phones=await Promise.all([1,2].map(async i=>{
       if(!peer)return page.frameLocator('#phone'+i)
-      const lobby=tv.locator('canvas[aria-label*="Noise Complaint, ready"]')
-      await lobby.waitFor()
-      const code=(await lobby.getAttribute('aria-label'))!.split(', ')[2]
+      const code=(await screen('Noise Complaint, ready')).split(', ')[2]
       const phone=await context.newPage()
       await phone.setViewportSize({width:360,height:700})
       phone.on('websocket',ws=>{if(new URL(ws.url()).pathname==='/relay')errors.push('Used relay')})
@@ -65,12 +57,8 @@ async function run(){
     await b.dispatchEvent('pointerdown')
     await inputs('[[-1,0],[1,0]]')
     await page.waitForTimeout(800)
-    // Under the Canvas renderer, the blue and orange dots should have moved apart.
-    const colors=await tv.locator('#stage canvas').evaluate(node=>{
-      const ctx=(node as HTMLCanvasElement).getContext('2d')!
-      return [[400,330],[1200,530]].map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data))
-    })
-    assert.deepEqual(colors,[[17,170,255,255],[255,170,17,255]])
+    // The blue and orange dots should have moved apart.
+    assert.deepEqual(await tv.locator('.dot').evaluateAll(dots=>dots.map(dot=>(dot as HTMLElement).style.left)),['25%','75%'])
     await a.dispatchEvent('pointerup')
     await inputs('[[],[1,0]]')
     await b.dispatchEvent('pointerup')
@@ -105,7 +93,12 @@ async function run(){
     await a.dispatchEvent('pointerdown')
     await inputs('[[-1,0],[]]')
     if(peer)await page.keyboard.press('Escape')
-    else await press('Noise Complaint, playing',1470,55)
+    else {
+      await screen('Noise Complaint, playing')
+      await press('Back to lobby')
+    }
+    // The remote is back on the lobby.
+    await button('Settings').waitFor()
     await start.waitFor()
     assert.deepEqual(errors,[])
     console.log(peer?'PeerJS':'Practice','verified two independent controllers, releases and lobby return.')

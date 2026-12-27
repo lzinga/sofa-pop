@@ -1,0 +1,21 @@
+@use '../kit' as *;
+
+#menu .home {
+  > .host { @include at(337, 566.5, 509, 98); font-size: 6.2rem }
+  > .help { @include at(337, 681, 493, 85); font-size: 5.7rem }
+  > .settings { @include at(337, 792, 489, 91); font-size: 5.8rem }
+}
+
+// Drawn in the pixels of the 1672 x 941 picture. LivingRoom.tsx moves the parts.
+#menu .livingRoom {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  transform: scale(calc(1600/1672), calc(900/941));
+
+  > *, .spot > * { position: absolute }
+  > img:first-child { inset: 0 auto auto 0; width: 167.2rem }
+  .shade { border-radius: 50%; background: #481635 }
+  .floor { background: #31162f; opacity: .24 }
+  .kernel { left: 137.8rem; top: 51.5rem; width: 5.2rem }
+}

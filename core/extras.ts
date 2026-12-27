@@ -19,7 +19,7 @@ export interface TVContext extends PhoneContext {
 }
 /**
  * Something that joins in with every game: vibration, confetti, lights. Each file in src/extras/ is one extra.
- * Add the file to add it, delete the file to remove it. Phones load it too, so keep Phaser and Tone out.
+ * Add the file to add it, delete the file to remove it. Phones load it too, so keep Tone out.
  */
 export interface Extra {
   /** With a label, players get a switch for it on their phone. */

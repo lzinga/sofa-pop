@@ -4,14 +4,14 @@ import type { AddressInfo } from 'node:net'
 import path from 'node:path'
 import { makeHost } from '../tools/serve'
 import { launch } from './launch'
-import { cardAt } from './shelf'
+import { menuOf } from './menu'
 
 async function run(){
   const server=makeHost(false)
   server.listen(0)
   await once(server,'listening')
   const peer=!!process.env.SOFA_PEER
-  const browser=await launch('--host-resolver-rules=MAP *.local 127.0.0.1',...process.env.SOFA_GPU?[]:['--disable-webgl'])
+  const browser=await launch('--host-resolver-rules=MAP *.local 127.0.0.1')
   try {
     const page=await browser.newPage({viewport:{width:1800,height:1000}})
     page.setDefaultTimeout(30000)
@@ -59,31 +59,23 @@ async function run(){
     const devices=peer?await Promise.all([1,2,3,4].map(()=>browser.newPage({viewport:{width:390,height:780},hasTouch:true}))):[]
     devices.forEach(p=>p.on('pageerror',e=>errors.push(e.message)))
     const phones=peer?devices:[1,2,3,4].map(i=>page.frameLocator('#phone'+i))
-    const screen=(label:string)=>tv.locator('#stage canvas[aria-label*="'+label+'"]').waitFor()
+    const {screen,press}=menuOf(tv)
     async function snap(name:string){
       if(process.env.SOFA_PREVIEW)await page.screenshot({path:path.join(process.env.SOFA_PREVIEW,'wild-'+name+'.png'),fullPage:true})
     }
-    async function press(x:number,y:number){
-      await page.waitForTimeout(750)
-      const box=await page.locator(peer?'#stage canvas':'#tv').boundingBox()
-      assert.ok(box)
-      await page.mouse.click(box.x+x*box.width/1600,box.y+y*box.height/900)
-      await page.mouse.move(1,1)
-    }
     await screen('Host a party')
-    await press(335,572)
+    await press('Host a party')
     await screen('Pick a game')
-    await press(...cardAt('Wild Cards'))
+    await press('Wild Cards')
     await screen('Wild Cards. Play')
     const display=peer?page.mainFrame():await (await page.locator('#tv').elementHandle()).contentFrame()
     assert.ok(display)
     await page.waitForTimeout(2000)
     await display.waitForFunction('window.hasSound()')
     await snap('title')
-    await press(312,570)
-    await screen('Wild Cards, ready')
+    await press('Play')
+    const code=(await screen('Wild Cards, ready')).split(', ')[2]
     if(peer){
-      const code=(await page.locator('#stage canvas').getAttribute('aria-label'))!.split(', ')[2]
       const {origin}=await (await fetch(base+'discovery')).json()
       await Promise.all(devices.map(p=>p.goto(origin+'phone.html#'+code)))
     }

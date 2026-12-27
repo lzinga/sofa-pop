@@ -7,19 +7,25 @@ type Options = {
   back?():void
   /** A button got the focus. */
   focus?(control:HTMLElement):void
+  /** What Enter presses while nothing has focus. Without it, the first button. */
+  main?():HTMLElement|null|undefined
+  /** Keeps the arrows inside one part, such as an open drawer. */
+  within?():HTMLElement|null|undefined
 }
+export type Remote = ReturnType<typeof remote>
 
 /**
  * Keyboard, TV remote, gamepad, mouse and touch for the buttons inside one element.
  * Buttons stay ordinary: give them onClick, and style [data-focus] and [data-held]. A window in
  * the background, such as the TV of practice mode, has no :focus.
  * data-tone picks the sound of a press. data-start is where the arrows begin while nothing has focus.
- * Set `inert` on the element to stop all input, for example while the screen changes.
+ * Buttons inside something `inert` or `hidden` do not count. Set `inert` on the element itself to stop all input.
  */
-export function remote(root:HTMLElement,{cue,back,focus}:Options) {
+export function remote(root:HTMLElement,{cue,back,focus,main,within}:Options) {
   const off = new AbortController(), signal = off.signal
   let held:{control:HTMLElement; source:string}|undefined, current:HTMLElement|undefined, from = {x:0,y:0}
-  const controls = () => [...root.querySelectorAll<HTMLElement>('button:enabled')]
+  const controls = () => [...(within?.() ?? root).querySelectorAll<HTMLElement>('button:enabled')]
+    .filter(c => !c.closest('[inert],[hidden]'))
   const buttonAt = (e:Event) => (e.target as Element).closest<HTMLElement>('button:enabled')
   const focused = () => controls().find(c => c === current)
 
@@ -81,7 +87,7 @@ export function remote(root:HTMLElement,{cue,back,focus}:Options) {
     const at = focused() ?? list.find(c => 'start' in c.dataset)
     if (key === 'Enter' || key === ' ') {
       if (repeat) return
-      const target = at ?? list[0]
+      const target = at ?? main?.() ?? list[0]
       select(target,false)
       hold(target,source)
       return
@@ -158,5 +164,10 @@ export function remote(root:HTMLElement,{cue,back,focus}:Options) {
   window.addEventListener('gamepadconnected',watch,{signal})
   watch()
   signal.addEventListener('abort',() => cancelAnimationFrame(frame))
-  return () => { mark(); off.abort() }
+  return {
+    /** Moves the focus without a sound, or takes it away. */
+    select(control?:HTMLElement) { if (control) select(control,false); else mark() },
+    get focused() { return focused() },
+    stop() { mark(); off.abort() }
+  }
 }

@@ -1,5 +1,5 @@
 import { launch } from './launch'
-import { cardAt } from './shelf'
+import { menuOf } from './menu'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -52,16 +52,7 @@ async function run() {
     // Reading a Copycats question before the vote would give it away.
     const early:string[]=[]
     tv.on('request',r=>{ if(/copycats-prompt-/.test(r.url())) void tv.locator('#partyRound').evaluate(el=>el.dataset.step ?? el.dataset.phase).then(p=>{ if(p!=='vote' && p!=='result') early.push(r.url()+' '+p) },()=>{}) })
-    const screen=async (name:string) => {
-      const canvas=tv.locator('canvas[aria-label*="'+name+'"]')
-      await canvas.waitFor()
-      return (await canvas.getAttribute('aria-label'))!
-    }
-    const press=async (x:number,y:number)=>{
-      await tv.mouse.click(x*.8,y*.8)
-      await tv.mouse.move(4,4)
-      await tv.waitForTimeout(300)
-    }
+    const {screen,press}=menuOf(tv)
     const names=['Dad','Nana','Sam','Sam']
     const family=await Promise.all(names.map(async (_,i)=>track(await browser.newPage({
       viewport:{width:[390,320,360,412][i],height:680},isMobile:true,hasTouch:true
@@ -76,9 +67,8 @@ async function run() {
     }
     await tv.goto(base)
     await screen('Host a party')
-    await press(335,572)
+    await press('Host a party')
     await screen('Pick a game')
-    await tv.waitForTimeout(700)
     // The first player in. Copycats runs entirely from this phone, the other games from the TV.
     let boss=family[0], remote=false
     const control=async (selector:string)=>{
@@ -144,11 +134,9 @@ async function run() {
       // Run one game at a time, for example SOFA_GAME=copycats, to split the suite.
       if(process.env.SOFA_GAME && process.env.SOFA_GAME!==gameSlug) continue
       await screen('Pick a game')
-      await tv.waitForTimeout(650)
-      await press(...cardAt(title))
+      await press(title)
       await screen(title+'. Play')
-      await tv.waitForTimeout(500)
-      await press(790,408)
+      await press('Play')
       const code=(await screen(title+', ready')).split(', ')[2]
       assert.match(code,/^[A-Z2-9]{6}$/)
       assert.ok(!used.has(code))
@@ -187,7 +175,7 @@ async function run() {
       await bar(true)
       await snap(boss,gameSlug+'-host-lobby')
       if(remote) await main()
-      else await press(884,701)
+      else await press('Start round')
       await tv.locator('#partyRound[data-phase=guide]').waitFor()
       assert.ok(await tv.locator('#partyRound article').count()>=3)
       const lead=await tv.locator('#lead').innerText()
@@ -358,9 +346,9 @@ async function run() {
         }
         if(index) {
           // Nobody can tell whose card it is before the votes are in.
-          assert.equal(await tv.locator('main .portrait').count(),0)
+          assert.equal(await tv.locator('#partyRound main .portrait').count(),0)
           const label=index===1?/^Edition [1-4]$/:/^Story [1-4]$/
-          for(const text of await tv.locator('main article header').allInnerTexts()) assert.match(text.trim(),label)
+          for(const text of await tv.locator('#partyRound main article header').allInnerTexts()) assert.match(text.trim(),label)
           for(const text of await boss.locator('#round [data-pick]').allInnerTexts()) assert.match(text.split('\n')[0],label)
         }
         if(index===2) {
@@ -453,8 +441,8 @@ async function run() {
         await tv.click('#return')
       }
       await screen('4 / 10 joined')
-      await press(166,80)
-      await press(945,575)
+      await press('End game')
+      await press('End game')
       await screen('Pick a game')
       console.log(title+' submissions, voting, results and room closure passed.')
     }

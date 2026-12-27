@@ -1,0 +1,7 @@
+// The menus of the TV. Games add their own in games/<id>/menu.scss.
+@use '../core/menu/menu';
+@use '../core/menu/lobby';
+@use 'menu/home';
+@use 'menu/shelf';
+@use 'menu/title';
+@use 'menu/settings';

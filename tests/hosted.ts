@@ -1,7 +1,7 @@
 import type { WebSocketRoute } from 'playwright'
 import { invite } from '../core/net/invite'
 import { launch } from './launch'
-import { cardAt } from './shelf'
+import { menuOf } from './menu'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
@@ -12,8 +12,8 @@ import { effects } from '../src/audio/round'
 async function run() {
   const root = path.resolve('dist')
   assert.ok(existsSync(path.join(root,'.nojekyll')), 'Run npm run build first')
-  const base = 'https://family.example/Party-Pack-Phaser/'
-  const browser = await launch('--disable-webgl')
+  const base = 'https://family.example/Party-Pack/'
+  const browser = await launch()
   try {
     const ctx = await browser.newContext({viewport:{width:1280,height:720}, serviceWorkers:'block'})
     const errors: string[] = []
@@ -46,13 +46,12 @@ async function run() {
       await route.fulfill({path:file})
     })
     const tv = await ctx.newPage()
-    const screen = (text:string) => tv.locator('canvas[aria-label*="'+text+'"]').waitFor()
+    const {screen,press} = menuOf(tv)
     await tv.goto(base)
     await screen('Host a party')
-    await tv.mouse.click(268,458)
+    await press('Host a party')
     await screen('Pick a game')
-    await tv.waitForTimeout(650)
-    await tv.mouse.click(...cardAt('Copycats').map(v=>v*.8) as [number,number])
+    await press('Copycats')
     await screen('Copycats. Play')
 
     const phone = await ctx.newPage()
@@ -62,10 +61,8 @@ async function run() {
     await phone.locator('#manual button').click()
     await phone.locator('#hint',{hasText:'Check the four groups'}).waitFor()
 
-    await tv.waitForTimeout(900)
-    await tv.mouse.click(632,326)
-    await screen('Copycats, ready')
-    const code=(await tv.locator('canvas[aria-label]').first().getAttribute('aria-label'))!.split(', ')[2]
+    await press('Play')
+    const code=(await screen('Copycats, ready')).split(', ')[2]
     assert.ok(/^[A-Z2-9]{16}$/.test(code))
     await phone.goto(base+'phone.html#'+code)
     await phone.locator('#cast button').first().click()

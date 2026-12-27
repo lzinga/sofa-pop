@@ -1,6 +1,6 @@
 import { launch } from './launch'
 import { shelf } from '../src/catalog'
-import { cardAt } from './shelf'
+import { menuOf } from './menu'
 import {cast} from '../games/copycats/game.json'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -33,44 +33,22 @@ async function run() {
   const base = 'http://localhost:'+(server.address() as AddressInfo).port+'/'
   const { origin } = await (await fetch(base+'discovery')).json()
   assert.match(origin,/^http:\/\/sofapop-[a-f0-9]+\.local:\d+\/$/)
-  const browser = await launch('--host-resolver-rules=MAP *.local 127.0.0.1',...process.env.SOFA_CANVAS ? ['--disable-webgl'] : [])
+  const browser = await launch('--host-resolver-rules=MAP *.local 127.0.0.1')
   try {
     const tv = track(await browser.newPage({viewport:{width:1280,height:720}}))
-    const canvas = tv.locator('#stage canvas')
-    async function wait(text: string) {
-      await tv.waitForFunction(t => document.querySelector('canvas')?.getAttribute('aria-label')?.includes(t),text).catch(async e => {
-        // Say where the TV actually was. A bare timeout hides a missed click.
-        const at = await canvas.evaluate(c => (c as HTMLElement).dataset.scene+': '+c.getAttribute('aria-label')).catch(() => 'no canvas')
-        throw Error('Waited for "'+text+'" but the TV showed '+at,{cause:e})
-      })
-    }
+    const {root,screen:wait,press} = menuOf(tv)
     async function snap(name: string, p=tv) {
       if (process.env.SOFA_PREVIEW) {
         await p.waitForTimeout(750)
         await p.screenshot({path:path.join(process.env.SOFA_PREVIEW,name+'.png')})
       }
     }
-    /**
-     * Wait for drawn frames as well as time. Software rendering drops to two frames a second with
-     * ten phones open, and Phaser only accepts clicks on a new screen after its next frames.
-     */
-    async function settle(ms: number, frames: number) {
-      await tv.waitForTimeout(ms)
-      while (frames--) await tv.evaluate(() => new Promise(done => requestAnimationFrame(done)))
-    }
-    async function press(x: number, y: number) {
-      await tv.mouse.click(x*.8,y*.8)
-      await tv.mouse.move(4,4)
-      await settle(140,3)
-    }
     async function enter() {
       await wait('Pick a game')
-      await settle(650,12)
-      await press(...cardAt('Copycats'))
+      await press('Copycats')
       await wait('Copycats. Play')
-      await settle(750,12) // Let the scene transition finish even without preview export.
-      // Sample each illustrated panel in its original coordinates. A stretched first
-      // atlas frame can still leave every live button working and pass a click test.
+      // Sample each part of the illustration at its own coordinates. A stretched picture
+      // can still leave every button working and pass a click test.
       const shot = PNG.sync.read(await tv.screenshot({
         path: process.env.SOFA_PREVIEW ? path.join(process.env.SOFA_PREVIEW,'title.png') : undefined
       }))
@@ -84,10 +62,8 @@ async function run() {
         }
         assert.ok(difference/count<32,id+' frame mismatch, average channel error '+difference/count)
       }
-      await press(790,408)
-      await wait('Copycats, ready')
-      const label = await canvas.getAttribute('aria-label')
-      return label!.split(', ')[2]
+      await press('Play')
+      return (await wait('Copycats, ready')).split(', ')[2]
     }
     // Observe actual sampled audio playback without installing hooks in the app.
     await tv.addInitScript(() => {
@@ -103,7 +79,7 @@ async function run() {
     await tv.goto(base+'?preview')
     await wait('Host a party')
     await snap('home')
-    await press(335,790)
+    await press('Settings')
     await snap('settings')
     await tv.keyboard.press('Escape')
     // A broken cover should be retryable without fetching the two successful files again.
@@ -115,11 +91,11 @@ async function run() {
       if (broken && file.includes('/noise-complaint/')) return route.abort()
       return route.continue()
     })
-    await press(335,572)
+    await press('Host a party')
     await wait('Could not load game shelf')
     broken = false
     const beforeRetry = new Map(covers)
-    await press(652,538)
+    await press('Retry')
     await wait('Pick a game')
     assert.equal(covers.size,shelf.length)
     for (const [file,total] of covers)
@@ -131,7 +107,7 @@ async function run() {
     const code = await enter()
     assert.match(code,/^[A-Z2-9]{6}$/)
     await snap('lobby')
-    await press(884,701)
+    await press('+ Join here')
     await snap('all-cats')
     await tv.keyboard.press('Escape')
     await tv.waitForTimeout(250)
@@ -161,7 +137,7 @@ async function run() {
     },{data:frame.toString('base64'),n})
     assert.equal(modules.filter((m,i) => m !== qr.isDark(Math.floor(i/n),i%n)).length,0)
     await tv.waitForFunction(() => Number(document.documentElement.dataset.samples)>0)
-    console.log('Phaser menu, settings, shelf and Copycats lobby opened.')
+    console.log('Menu, settings, shelf and Copycats lobby opened.')
     async function phone() {
       const p = track(await browser.newPage({viewport:{width:360,height:790},isMobile:true,hasTouch:true}))
       await p.goto(url)
@@ -187,7 +163,7 @@ async function run() {
     assert.equal(await one.textContent('#displayName'),fullName)
     assert.ok(await one.evaluate(() => document.documentElement.scrollWidth<=innerWidth))
     await one.locator('#reactions button').last().tap()
-    await press(1356,215)
+    await press('Lock room')
     await wait(', locked')
     // Simulate a TV page being put into the back-forward cache while the room is locked.
     const token = () => one.evaluate(() => Object.entries(sessionStorage).find(([k]) => k.startsWith('sofapop-phaser-v2-'))?.[1])
@@ -196,7 +172,7 @@ async function run() {
     await tv.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})))
     await tv.waitForTimeout(600)
     await tv.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})))
-    await tv.waitForFunction(expected => document.querySelector('canvas')?.getAttribute('aria-label') === expected,
+    await tv.waitForFunction(expected => document.querySelector('#menu')?.getAttribute('aria-label') === expected,
       'Copycats, ready, '+code+', 1 / 10 joined, locked, '+fullName)
     await one.getByText('Seat 1',{exact:false}).first().waitFor()
     assert.equal(await token(),before)
@@ -212,7 +188,7 @@ async function run() {
     await one.reload()
     await one.getByText('Seat 1',{exact:false}).first().waitFor()
     await wait('1 / 10 joined')
-    await press(1356,215)
+    await press('Unlock room')
     await two.locator('#cast button').nth(1).tap()
     await wait('2 / 10 joined')
     await two.locator('#edit').tap()
@@ -232,37 +208,36 @@ async function run() {
     await extra.locator('#waiting').waitFor()
     console.log('Ten live phone seats verified.')
     await Promise.all(others.map(p => p.close()))
-    await press(651,360)
-    await press(945,575)
+    await press('Seat 1, '+fullName)
+    await press('Remove')
     await wait('9 / 10 joined')
     await one.locator('#cast').waitFor()
     await extra.locator('#cast button:enabled').first().waitFor()
     assert.ok(await extra.locator('#waiting').isHidden())
     await extra.close()
     await two.locator('#reactions button').first().focus()
-    await press(884,701)
+    await press('+ Join here')
     await snap('picker')
-    const single=cast.length-9<=7
-    await press(800,single?354:271)
+    await press('Use a custom name')
     await snap('keyboard')
     await tv.keyboard.press('ArrowRight')
     await tv.keyboard.press('Enter') // Q
     await tv.keyboard.type('uinn')
-    await press(965,759)
-    await press(800-(Math.min(7,cast.length-9)-1)*83.5,single?493:410)
+    await press('Done')
+    await press(cast[0].name)
     await wait('10 / 10 joined')
     await wait('Quinn')
-    await press(651,360)
-    await press(800,575)
-    await press(1160,659)
+    await press('Seat 1, Quinn')
+    await press('Rename')
+    await press('Clear')
     await tv.keyboard.type('TV Guest')
-    await press(965,759)
+    await press('Done')
     await wait('TV Guest')
     await two.getByText('TV Guest',{exact:true}).waitFor()
     assert.equal(await two.locator('#reactions button:focus').count(),1)
     console.log('TV name entry, directional controls and live rename passed.')
-    await press(166,80)
-    await press(945,575)
+    await press('End game')
+    await press('End game')
     await one.getByText('Game over!').waitFor()
     assert.notEqual(await enter(),code)
     await wait('0 / 10 joined')

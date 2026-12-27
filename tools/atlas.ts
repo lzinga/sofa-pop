@@ -15,7 +15,7 @@ function validateRect(rect: Rect, width: number, height: number, name: string) {
     throw Error('Out-of-bounds atlas rectangle for '+name)
 }
 
-/** Build Phaser JSON Hash atlases from individually replaceable source PNGs. */
+/** Joins individually replaceable PNGs into one picture. */
 function pack(dir: string, output: string, layout: Layout, emit: Emit) {
   const { width, height } = layout
   if (![width,height].every(n => Number.isSafeInteger(n) && n>0 && n<=8192))
@@ -25,7 +25,6 @@ function pack(dir: string, output: string, layout: Layout, emit: Emit) {
   }
   const sheet = new PNG({width,height})
   sheet.data.fill(0)
-  const frames: Record<string,unknown> = {}
   const used: Rect[] = []
   for (const [name,rect] of Object.entries({...layout.frames,...layout.slots})) {
     if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(name)) throw Error('Invalid frame name: '+name)
@@ -38,12 +37,8 @@ function pack(dir: string, output: string, layout: Layout, emit: Emit) {
       throw Error('Invalid atlas placement for '+file)
     used.push(rect)
     if (sprite) PNG.bitblt(sprite,sheet,0,0,w,h,x,y)
-    frames[name] = {
-      frame: {x,y,w,h}, rotated: false, trimmed: false,
-      spriteSourceSize: {x:0,y:0,w,h}, sourceSize: {w,h},
-    }
   }
-  // Fill panel openings at build time so the whole atlas also works as a single background.
+  // Fill panel openings at build time with the paper around them.
   if (layout.slotTile) {
     const [sx,sy,sw,sh] = layout.slotTile
     validateRect(layout.slotTile,width,height,output+' slot tile')
@@ -53,16 +48,12 @@ function pack(dir: string, output: string, layout: Layout, emit: Emit) {
     }
   }
   emit(output+'.png',PNG.sync.write(sheet))
-  emit(output+'.json',Buffer.from(JSON.stringify({frames,meta:{
-    image:path.basename(output)+'.png',size:{w:width,h:height},scale:'1'
-  }})))
-  return Object.keys(frames)
 }
 
 export function menuAtlas(root: string, name: string, emit: Emit) {
   const dir = path.join(root,name)
   const layout: Layout = JSON.parse(fs.readFileSync(path.join(dir,'layout.json'),'utf8'))
-  return pack(dir,name,layout,emit)
+  pack(dir,name,layout,emit)
 }
 
 export function spriteDirectory(root:string,game:LobbyGame) {
@@ -89,5 +80,5 @@ export function castAtlas(root: string, name: string, game: LobbyGame, emit: Emi
   for (const [i,{id}] of game.cast.entries()) {
     frames[id] = [(i%cols)*side,Math.floor(i/cols)*side,side,side]
   }
-  return pack(source,name,{width:cols*side,height:rows*side,frames},emit)
+  pack(source,name,{width:cols*side,height:rows*side,frames},emit)
 }

@@ -1,0 +1,49 @@
+// The title illustration has three openings for the buttons.
+.play { @include at(788, 415, 498, 150); font-size: 9.8rem }
+.rules { @include at(788, 573, 498, 120); font-size: 7.1rem }
+.back { @include at(788, 722, 498, 133); font-size: 6.8rem }
+
+// Every drawing in Cafe.tsx has its own middle at 0, 0.
+.cafe svg {
+  position: absolute;
+  width: .1rem;
+  height: .1rem;
+  overflow: visible;
+  transform-origin: 0 0;
+}
+.cafe {
+  fill: #ffc72e;
+  stroke-linecap: round;
+
+  .ink { fill: $ink; stroke: none }
+  .glow { stroke: none; opacity: .12 }
+  .shine { fill: $paper; stroke: none }
+}
+.lamp {
+  stroke: $ink;
+  stroke-width: 4;
+  // Set the pace of the swing here. The right one is a little ahead.
+  rotate: 0deg;
+
+  .shine { fill: none; stroke: $paper; stroke-width: 3 }
+}
+.bulb { stroke: $ink; stroke-width: 3 }
+.paw {
+  &.wall { fill: $paper; opacity: .19 }
+  &.floor { opacity: .32 }
+}
+.dish {
+  .shadow { fill: $ink; opacity: .35 }
+  .bowl { fill: #ff6058 }
+  .food { fill: #ffb475 }
+  .crumb { fill: #be5f45 }
+  .paper { fill: $paper }
+}
+
+@include motion {
+  .lamp {
+    animation: copycats-swing 2.765s cubic-bezier(.37, 0, .63, 1) infinite alternate;
+    animation-delay: calc(-1.38s - (1 - var(--side)) * .88s);
+  }
+}
+@keyframes copycats-swing { from { rotate: -4deg } to { rotate: 4deg } }
