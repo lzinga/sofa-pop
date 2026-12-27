@@ -1,0 +1,50 @@
+// The show: one story fills the TV before voting opens, and the winner once more after it.
+&.showing h1 { font-size: 3.4vh; opacity: .8 }
+// An encore keeps the winner's name in lights.
+&.showing[data-phase=result] h1 { font-size: 5.6vh; opacity: 1 }
+
+.stage header b { color: var(--accent) }
+.line {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.6vw;
+
+  > span {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 1.4vh;
+    height: 37vh;
+    padding: 1.2vh .8vw;
+    font: 4.6vh/1.05 Lilita;
+    color: $ink;
+    background: $cream;
+    border: .7vh solid #fff0;
+    border-radius: 3vh;
+    box-shadow: 0 .65vh #170e20;
+  }
+  i { font-style: normal; font-size: 15vh; line-height: 1.1 }
+  > .on { background: var(--accent); border-color: #fff }
+  > .soon {
+    color: $cream;
+    background: #00000047;
+    box-shadow: none;
+
+    > * { display: none }
+    &::before { content: "?"; font-size: 11vh; opacity: .45 }
+  }
+}
+
+@include motion {
+  .stage header { animation: noiseIn .35s ease-out }
+  .line > .on { animation: noisePop .35s ease-out }
+  .line > .on i { animation: noiseHop .5s .1s ease-out }
+  // The held breath: once the third sound has had its beat, the last question mark wobbles for the 700 ms in player.ts.
+  .line > .on + .soon:last-child { animation: noiseWobble .7s 1s ease-in-out }
+}
+@keyframes noiseIn { from { opacity: 0; transform: translateY(-2vh) } }
+@keyframes noisePop { from { transform: scale(.8) rotate(-3deg) } 60% { transform: scale(1.07) rotate(1deg) } }
+@keyframes noiseWobble {
+  15%, 45%, 75% { transform: rotate(-3deg) scale(1.03) }
+  30%, 60%, 90% { transform: rotate(3deg) scale(1.05) }
+}

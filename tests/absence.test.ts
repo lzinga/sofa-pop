@@ -7,9 +7,8 @@ import { Room } from '../core/net'
 import type { Seat } from '../core/net/room'
 import { games } from '../src/catalog'
 
-const face=games.find(g=>g.id==='front-page-faces')!, noise=games.find(g=>g.id==='noise-complaint')!
-const entry=(r:RoundState,seat:number)=>r.game===face.round?'🤩':
-  '012'
+const face=games.find(g=>g.id==='front-page-faces')!
+const entry='🤩'
 
 /** A table with a pretend clock. It follows the TV: held first, then released. */
 function table(game:typeof face,size:number){
@@ -20,7 +19,7 @@ function table(game:typeof face,size:number){
     drop(...n:number[]){for(const s of n)Object.assign(seats[s-1],{online:false,lost:now});absence.look(seats)},
     back(...n:number[]){for(const s of n)Object.assign(seats[s-1],{online:true,lost:undefined});absence.look(seats)},
     wait(seconds:number){now+=seconds*1000;if(!t.r.held)for(let i=0;i<seconds;i++)absence.tick(t.r)},
-    write(...but:number[]){for(const {number:n} of t.r.players)if(!but.includes(n))assert.equal(t.r.act(n,'write:'+t.r.id,entry(t.r,n)),undefined)},
+    write(...but:number[]){for(const {number:n} of t.r.players)if(!but.includes(n))assert.equal(t.r.act(n,'write:'+t.r.id,entry),undefined)},
     vote(seat:number,value:number){return t.r.act(seat,'vote:'+t.r.id,value)},
     out(){const o=absence.offer(t.r);return o?.enough?o.people.map(p=>p.number):undefined},
     skip(key=absence.offer(t.r)?.key ?? ''){const next=absence.skip(t.r,key);if(next)t.r=next;return !!next},
@@ -30,13 +29,13 @@ function table(game:typeof face,size:number){
 }
 
 test('writing: the host may go on after 30 seconds, once everybody else has sent',()=>{
-  for(const size of [3,10])for(const game of [face,noise]){
-    const t=table(game,size)
+  for(const size of [3,10]){
+    const t=table(face,size)
     t.write(1,size)
     t.drop(size)
     t.wait(31)
     assert.equal(t.out(),undefined,'somebody is still busy')
-    t.r.act(1,'write:1',entry(t.r,1))
+    t.r.act(1,'write:1',entry)
     assert.deepEqual(t.out(),[size])
     assert.equal(t.r.ready,false,'nothing happens by itself')
     assert.ok(t.skip())
@@ -173,22 +172,20 @@ test('brief, reveal and the next round wait for everyone, or for the host',()=>{
 })
 
 test('two players share the win without a pointless vote',()=>{
-  for(const game of [face,noise]){
-    const t=table(game,3)
-    t.write(3)
-    t.drop(3)
-    t.wait(30)
-    assert.ok(t.skip() && t.r.advance())
-    t.r.held=true
-    assert.ok(t.r.duel)
-    t.back(3)
-    assert.equal(t.r.duel,false,'a third person can judge')
-    t.drop(3)
-    t.r.draw()
-    assert.ok(t.r.advance())
-    assert.deepEqual([...t.r.points()],[[1,2],[2,2]])
-    assert.match(t.r.result(),/both win/)
-  }
+  const t=table(face,3)
+  t.write(3)
+  t.drop(3)
+  t.wait(30)
+  assert.ok(t.skip() && t.r.advance())
+  t.r.held=true
+  assert.ok(t.r.duel)
+  t.back(3)
+  assert.equal(t.r.duel,false,'a third person can judge')
+  t.drop(3)
+  t.r.draw()
+  assert.ok(t.r.advance())
+  assert.deepEqual([...t.r.points()],[[1,2],[2,2]])
+  assert.match(t.r.result(),/both win/)
 })
 
 test('the next host gets the button, and a press after the return is refused',()=>{

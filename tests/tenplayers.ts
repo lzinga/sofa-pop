@@ -169,6 +169,14 @@ window.play = async (id, size, matches) => {
         }
         if (round.held) {
           await check(stage+'-held')
+          if (n === 1 && round.current.cards?.playing) {
+            const pause = () => document.querySelector('#partyRound #pause').click()
+            pause()
+            for (let t=0; t<40 && !document.querySelector('section.stage .on'); t++) await new Promise(done => setTimeout(done,100))
+            if (!document.querySelector('section.stage .on')) throw Error(id+' has no show')
+            await check(stage+'-show')
+            pause()
+          }
           next()
         }
         await check(stage)
@@ -206,6 +214,15 @@ window.play = async (id, size, matches) => {
       }
       await check(n+'-result')
       if (players > 4) await missing(n+'-result-away',[3,5])
+      // Round one has a single winner, who performs again if the game wants it.
+      if (n === 1 && round.rules.encore !== undefined) {
+        const pause = () => document.querySelector('#partyRound #pause').click()
+        pause()
+        for (let t=0; t<25 && !document.querySelector('section.stage'); t++) await new Promise(done => setTimeout(done,100))
+        if (!!document.querySelector('section.stage') !== round.rules.encore) throw Error(id+' encore at '+players+' players')
+        if (round.rules.encore) await check(n+'-encore')
+        pause()
+      }
       next()
       if (n%length) continue
       await check('final')
@@ -272,20 +289,11 @@ window.play = async (id, size, matches) => {
     next()
     await check(n+'-result')
     if (players > 4) await missing(n+'-result-away',[3,5])
-    // Sounds take no bow after a long show at a full table.
-    const brisk = round.game.loud && players > 6
-    if (n === 1 && brisk) {
+    if (n === 1 && !round.rules.odd) {
       const pause = () => document.querySelector('#partyRound #pause').click()
       pause()
-      await new Promise(done => setTimeout(done,2500))
-      if (document.querySelector('.doorstep,.stage')) throw Error(id+' has an encore at a full table')
-      pause()
-    }
-    if (n === 1 && !round.rules.odd && !brisk) {
-      const pause = () => document.querySelector('#partyRound #pause').click()
-      pause()
-      for (let t=0; t<40 && !document.querySelector('.doorstep,.stage'); t++) await new Promise(done => setTimeout(done,100))
-      if (!document.querySelector('.doorstep,.stage')) throw Error(id+' has no encore')
+      for (let t=0; t<40 && !document.querySelector('.doorstep'); t++) await new Promise(done => setTimeout(done,100))
+      if (!document.querySelector('.doorstep')) throw Error(id+' has no encore')
       await check(n+'-encore')
       pause()
     }

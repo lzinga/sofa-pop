@@ -5,10 +5,21 @@ import test from 'node:test'
 import type { Beat } from '../core/audio'
 import { lobby, music } from '../games/noise-complaint/audio/music'
 import { beatTimes, breath } from '../games/noise-complaint/player'
-import { round } from '../games/noise-complaint/round'
-import { dealPalette, readPrompt, scenes, sounds } from '../games/noise-complaint/sounds'
+import { round, twists } from '../games/noise-complaint/round'
+import { StepRound } from '../core/StepRound'
+import type { Ballot } from '../core/steps/vote'
+import type { Studio } from '../games/noise-complaint/story'
+import { dealPalette, scenes, soundOf, sounds } from '../games/noise-complaint/sounds'
 
-const seats=Array.from({length:10},(_,i)=>i+1)
+function deal(size:number,turn=1) {
+  const r=new StepRound(round,Array.from({length:size},(_,i)=>({i,number:i+1,name:'P'+(i+1),online:true,local:false})),turn)
+  let now=0
+  r.clock=()=>now
+  const act=(seat:number,value:unknown,kind='step')=>r.act(seat,kind+':'+r.id+':'+r.index,value)
+  return {r,act,studio:(seat:number)=>r.view(seat).step!.prompt as Studio,
+    open(){r.held=false;r.startTimer()},
+    late(){now+=1e6;assert.ok(r.expire())}}
+}
 
 const clips=path.join(__dirname,'../games/noise-complaint/audio/ui')
 
@@ -68,65 +79,90 @@ test('every hand mixes all kinds and has three weird sounds',()=>{
   assert.equal(used.size,sounds.length,'24 hands use the whole library')
 })
 
-test('each seat has eight private sounds without overlap even across deck resets',()=>{
-  for(let n=1;n<=60;n++){
-    const r=round.create(seats,n)
-    const all=seats.flatMap(seat=>{
-      const prompt=r.prompt(seat)
-      assert.equal(prompt,r.prompt(seat))
-      const {scene,palette}=readPrompt(prompt)!
-      assert.equal(scene,r.title)
-      assert.equal(palette.length,8)
-      return palette
-    })
-    assert.equal(new Set(all).size,80)
-    assert.equal(r.variant,undefined)
-  }
-})
-
-test('three different pads in any order make a story',()=>{
-  const prompt=round.create(seats,1).prompt(1)
-  for(const good of ['012','765','275'])assert.ok(round.valid(good,prompt))
-  for(const bad of ['000','121','011','001','', '12','1234','89x','812',' 12','123\n'])
-    assert.equal(round.valid(bad,prompt),false,JSON.stringify(bad))
-  assert.equal(round.valid('012','Not a prompt'),false)
-})
-
-test('unfinished stories retain every selected beat when the deadline fills gaps',()=>{
-  const prompt=round.create(seats,1).prompt(1)
-  for(const draft of ['---','-2-','0-7','-10','345']){
-    assert.ok(round.validDraft!(draft))
-    const story=round.timeout!(prompt,undefined,draft)
-    assert.ok(round.valid(story,prompt))
-    for(let i=0;i<3;i++)if(draft[i]!=='-')assert.equal(story[i],draft[i])
-  }
-  for(const bad of ['1-1','888','--','1x3','1234'])assert.ok(!round.validDraft!(bad))
-})
-
-test('each round of a match has its own goal, and it never changes what counts as a story',()=>{
-  const rules=Array.from({length:8},(_,i)=>round.create(seats,i+1))
-  assert.equal(new Set(rules.slice(0,4).map(r=>r.question)).size,4)
-  assert.equal(new Set(rules.slice(0,4).map(r=>r.coach)).size,4)
-  rules.forEach((r,i)=>{
-    assert.ok(r.question.includes(r.title) && r.reveal.includes(r.title),'the vote and the result name the prompt')
-    assert.ok(!r.tease!.includes(r.title))
-    assert.equal(r.coach,rules[i%4].coach)
-    assert.ok(r.question.length<=80,r.question)
-    assert.doesNotMatch([r.brief,r.recap,r.coach,r.reveal].join(),/secret sound|four noises/)
-    assert.ok(round.valid('012',r.prompt(3),r.variant))
-  })
-  for(const [i,word] of [[1,/surprise ending/],[2,/dramatic/],[3,/nail/i]] as const)
-    for(const text of [rules[i].brief![0],rules[i].coach!,rules[i].question]) assert.match(text,word)
-})
-
 test('only the last beat waits, and only when asked',()=>{
   assert.deepEqual(beatTimes(3),[0,1000,2000])
   assert.deepEqual(beatTimes(3,breath),[0,1000,2700])
   assert.deepEqual(beatTimes(1,breath),[0])
 })
 
+test('each seat has eight private sounds without overlap even across deck resets',()=>{
+  for(let n=1;n<=60;n++){
+    const {r,studio}=deal(10,n)
+    const all=r.players.flatMap(({number})=>{
+      const {scene,pads}=studio(number)
+      assert.equal(scene,r.rules.title)
+      assert.ok(pads.length===8 && pads.every(id=>soundOf(id)))
+      return pads
+    })
+    assert.equal(new Set(all).size,80)
+  }
+})
+
+test('three different sounds of your own in any order make a story',()=>{
+  const {r,act,studio}=deal(3), [a,b,c]=studio(1).pads, theirs=studio(2).pads[0]
+  for(const bad of [[a,a,b],[a,b],[a,b,c,a],[a,b,''],[a,b,theirs],[a,b,'nothing'],a+b+c,null,undefined])
+    assert.ok(act(1,bad),JSON.stringify(bad))
+  assert.equal(act(1,[c,a,b]),undefined)
+  assert.deepEqual(r.answers(r.rules.play[0]).get(1),[c,a,b])
+})
+
+test('sound drafts are private, survive a reload, and expiry fills only the gaps',()=>{
+  const {r,act,studio,open,late}=deal(4), told=r.rules.play[0], pads=[1,2,3,4].map(n=>studio(n).pads)
+  const [a,b,c,d]=pads[0]
+  open()
+  for(const bad of [[a,a,''],[a,b],['','',pads[1][0]],'junk']) assert.ok(act(1,bad,'draft'))
+  assert.equal(act(1,[a,b,c],'draft'),undefined)
+  assert.equal(act(1,['',d,''],'draft'),undefined,'a cleared beat replaces an earlier draft')
+  assert.deepEqual(r.view(1).step!.saved,['',d,''])
+  assert.ok(!JSON.stringify(r.view(2)).includes('saved'))
+  assert.equal(act(2,pads[1].slice(0,3),'draft'),undefined)
+  assert.ok(!r.progress.size)
+  late()
+  const answers=r.answers<string[]>(told)
+  assert.equal(answers.get(1)![1],d)
+  assert.deepEqual(answers.get(2),pads[1].slice(0,3))
+  for(const [seat,story] of answers){
+    assert.equal(new Set(story).size,3)
+    assert.ok(story.every(id=>pads[seat-1].includes(id)))
+  }
+  assert.deepEqual([1,2,3,4].map(seat=>r.standIn(told,seat)),[true,false,true,true])
+  // Nobody votes either.
+  assert.ok(r.advance())
+  open()
+  late()
+  assert.ok(r.advance())
+  assert.match(r.result(),/No votes/)
+  assert.ok([...r.points().values()].every(n=>n===0))
+})
+
+test('each round of a match has its own goal, and it never changes what counts as a story',()=>{
+  assert.equal(new Set(twists.flatMap(t=>[t.question,t.coach,t.suspense])).size,12)
+  for(let n=1;n<=8;n++){
+    const {r,act,studio,open}=deal(4,n), [told,vote]=r.rules.play, twist=twists[(n-1)%4], {title}=r.rules
+    const question=vote.cards!.question!
+    assert.ok(question.startsWith(twist.question) && question.includes(title) && question.length<=80,question)
+    assert.ok(told.coach!.startsWith(twist.coach) && r.rules.footnote!.includes(title) && r.rules.suspense===twist.suspense)
+    assert.ok(!vote.title!.includes(title),'the sign says it')
+    assert.ok(told.aside!('Sam').includes('Sam'))
+    assert.ok([...r.rules.brief,...r.rules.recap!].every(line=>line.length<=95))
+    open()
+    for(const {number} of r.players) assert.equal(act(number,studio(number).pads.slice(0,3)),undefined)
+    assert.ok(r.advance() && r.held,'the TV plays the stories first')
+    open()
+    const ballot=r.view(1).step!.prompt as Ballot
+    assert.equal(ballot.question,question)
+    assert.deepEqual(ballot.entries.map(e=>e.seat).sort(),[2,3,4])
+  }
+  for(const [i,word] of [[1,/surprise ending/],[2,/dramatic/],[3,/nail/i]] as const)
+    for(const text of [twists[i].brief,twists[i].coach,twists[i].question]) assert.match(text,word)
+})
+
+test('only small tables get an encore after the show',()=>{
+  assert.deepEqual([3,6,7,10].map(n=>deal(n).r.rules.encore),[true,true,false,false])
+})
+
 test('scenes do not repeat until all have been used',()=>{
-  const fresh=Array.from({length:scenes.length*2},()=>round.create([1,2,3],1).title)
+  const fresh=Array.from({length:scenes.length*2},()=>deal(3).r.rules.title)
   // The deck may be mid-way after the earlier test, so allow one shuffle boundary.
   for(let i=1;i<fresh.length;i++)assert.ok(!fresh.slice(Math.max(0,i-3),i).includes(fresh[i]))
   assert.equal(new Set(fresh).size,scenes.length)

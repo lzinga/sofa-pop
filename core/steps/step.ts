@@ -1,5 +1,27 @@
 import type { StepRound } from '../StepRound'
 
+/** What one card on the TV may use. */
+export interface CardTv {
+  seat:number
+  /** The show is still to come, so the card should not give itself away yet. */
+  ahead:boolean
+  /** From 0 to 1. */
+  volume():number
+  /** The card makes a sound of its own: the band dips, the announcer waits and the card gets the class playing. */
+  playing(on:boolean):void
+}
+/** A card that performs. Before a vote the TV gives each one the stage in turn, and the winner again as an encore. */
+export interface Act {
+  /** Perform once in stage, an empty box under the player's portrait and name. Resolve when it is over or stopped. */
+  show(stage:HTMLElement):Promise<void>
+  /** Beside the name on the stage. */
+  intro?:string
+  /** The phones open or the screen changes: end at once and hide nothing any more. */
+  stop():void
+  /** The volume changed. */
+  volume?():void
+}
+
 /**
  * One thing people do on their phones: type, draw, pick. The TV and the phones both load it,
  * so use plain DOM or the JSX helpers in core/view.tsx. Prompts and answers must survive JSON.
@@ -26,8 +48,8 @@ export interface StepSpec<Prompt,Answer> {
   phone(root:HTMLElement,prompt:Prompt,submit:(answer:Answer)=>void,draft:(answer:Answer)=>void,saved?:Answer):void | (()=>void)
   /** A vote. The TV, the phones and the announcer use the words and sounds of a vote. */
   vote?:boolean
-  /** One player's answer on the TV. */
-  card(root:HTMLElement,answer:Answer):void
+  /** One player's answer on the TV. Return an Act if it performs. tv is only there for the cards of the round itself. */
+  card(root:HTMLElement,answer:Answer,tv?:CardTv):void | Act
 }
 export interface AskOptions<Answer> {
   /**
@@ -56,7 +78,14 @@ export interface AskOptions<Answer> {
     every?:number
     /** Replaces title once the phones open, for a question that was still a secret. */
     question?:string
+    /** The word before the count while cards perform, such as 'Now playing: 2 of 4'. */
+    playing?:string
   }
+  /**
+   * A reason not to ask after all, looked up once the TV has shown its part. The TV says it and goes on.
+   * round.passed(placed) tells the score about it.
+   */
+  pass?(round:StepRound):string | undefined
   /** A check that must stay on the TV, because it would give something away. Returns what to tell the player. */
   check?(answer:Answer,seat:number,round:StepRound):string | undefined
   /**
@@ -88,6 +117,8 @@ export interface StepRules {
   play:Placed[]
   /** The answers to show with the points at the end of the round. */
   gallery?:Placed
+  /** A single winner performs the gallery card once more with the result. */
+  encore?:boolean
   /**
    * One seat with a secret role. The TV stages the unmasking with the styles of the game before the phones
    * hear about it. If this player is gone before their first answer, the round is dealt again.

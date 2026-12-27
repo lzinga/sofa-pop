@@ -1,0 +1,104 @@
+// A strip of three beats over eight sound pads.
+@include step(story) {
+  h2 { margin: 2px auto 8px; font-size: 25px; text-wrap: balance }
+  .swapHint { margin: 6px 0; font-size: 15px; line-height: 1.2 }
+
+  .beats, .pads {
+    display: grid;
+    gap: 7px;
+
+    button {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+      overflow-wrap: normal;
+      background: #fffbf3;
+    }
+  }
+  .beats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 8px 0;
+    padding: 8px;
+    background: $wall;
+    border-radius: 16px;
+
+    button {
+      gap: 3px;
+      min-height: 74px;
+      padding: 5px 1px;
+      font: 15px/1 Lilita;
+      border-color: #fff0;
+      border-radius: 10px;
+      box-shadow: none;
+
+      &[aria-pressed=true] { border: 3px dashed $ink; background: #ffe27a }
+    }
+    i { font-style: normal; font-size: 29px; line-height: 1 }
+  }
+  // Pads are two wide, so the longest name still reads at a glance on a small phone.
+  .pads {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    button { gap: 6px; min-height: 52px; padding: 4px 6px; font: 17px/1 Lilita; text-align: center }
+    [data-used] {
+      position: relative;
+      background: #dff9a3;
+
+      &::after {
+        content: attr(data-used);
+        position: absolute;
+        top: -5px;
+        right: -4px;
+        width: 19px;
+        font-size: 14px;
+        line-height: 19px;
+        text-align: center;
+        color: #fff;
+        background: $wall;
+        border-radius: 50%;
+      }
+    }
+  }
+  [data-mix] { width: 100%; margin: 12px 0 4px; padding: 8px 4px; background: #fff9e9 }
+  [data-submit] {
+    position: sticky;
+    z-index: 2;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: 100%;
+    min-height: 54px;
+    font-size: 23px;
+  }
+
+  // The smallest phones: eight-letter words still fit a beat, and names wrap less.
+  @media (max-width: 350px) {
+    .beats { gap: 4px; padding: 6px 4px }
+    .beats button { padding-inline: 0; font-size: 13px }
+    .pads button { gap: 4px; padding-inline: 3px; font-size: 15px }
+    [data-mix] { font-size: 16px }
+  }
+}
+
+// For keyboards and screen readers. It appears when it gets the focus and takes no room before that.
+.menus {
+  text-align: left;
+
+  &:not([open], :focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  &[open] { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+  summary { min-height: 44px; padding: 10px 0; font-size: 16px; text-decoration: underline; cursor: pointer }
+  select {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px;
+    font: 16px Nunito, sans-serif;
+    color: inherit;
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+  }
+}
+
+@include step(vote) { h2 { margin: 6px auto 2px; font-size: 20px } }

@@ -1,7 +1,7 @@
 // Loaded only in the test browser. Borrow a shelf slot and cast without shipping another game.
 import { game } from '../../games/noise-complaint/game'
 
-delete game.round
+delete game.play
 delete game.rounds
 delete game.scoring
 game.minPlayers=2

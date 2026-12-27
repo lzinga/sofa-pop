@@ -4,6 +4,7 @@ import { Absence } from '../core/Absence'
 import { StepRound } from '../core/StepRound'
 import type { Seat } from '../core/net/room'
 import { ballotStep } from '../core/steps/ballot'
+import { favourite } from '../core/steps/favourite'
 import { choiceStep } from '../core/steps/choice'
 import { drawStep } from '../core/steps/draw'
 import { defineRound, defineStep, type Placed, type StepRules } from '../core/steps/step'
@@ -273,4 +274,52 @@ test('a ballot tells equal answers apart and refuses your own',()=>{
   const ballot=ballotStep({seconds:5}), prompt={question:'Q',options:['Same','Same','Other'],mine:1}
   assert.deepEqual([0,1,2,3,-1,'0',null].map(vote=>ballot.valid(vote,prompt)),[true,false,true,false,false,false,false])
   for(let n=0;n<6;n++) assert.ok(ballot.valid(ballot.sample!(prompt,n,[]),prompt))
+})
+
+test('the favourite: a point per vote, one more for the top, and lines that count the votes really cast',()=>{
+  const play=(size:number,votes:(number|undefined)[])=>{
+    const told=say.ask({question:'Q'}), {vote,rules}=favourite(told,accuse,'Best?')
+    const t=table([told,vote],size,rules)
+    for(const {number:n} of t.seats) t.act(n,'A'+n)
+    assert.ok(t.r.advance() && t.r.held && !t.r.pointless)
+    t.open()
+    assert.deepEqual(t.r.crowd.length,size)
+    assert.ok(t.act(1,1),'not for yourself')
+    votes.forEach((v,i)=>{if(v) assert.equal(t.act(i+1,v),undefined)})
+    if(!t.r.ready) t.late()
+    assert.ok(t.r.advance())
+    return {result:t.r.result(),ending:t.r.rules.ending!(t.r),points:[...t.r.points().values()],tally:t.r.rules.tally!(2,t.r)}
+  }
+  assert.deepEqual(play(5,[2,1,2,2,2]),{result:'#2 P2 wins! Every single vote!',ending:'clean-sweep',points:[1,5,0,0,0],tally:'4 votes'})
+  assert.deepEqual(play(5,[2,1,2,2,1]),{result:'#2 P2 wins! By a whisker!',ending:'winner',points:[2,4,0,0,0],tally:'3 votes'})
+  assert.equal(play(6,[2,1,2,2,3,2]).result,'#2 P2 wins!')
+  assert.equal(play(4,[2,1,2,2]).result,'#2 P2 wins!','nothing special at a small table')
+  assert.equal(play(6,[2,1,2,2,2,undefined]).result,'#2 P2 wins! Every single vote!')
+  assert.deepEqual(play(5,[2,1,1,2,3]),{result:'It’s a tie! Look for the gold cards.',ending:'tie',points:[3,3,1,0,0],tally:'2 votes'})
+  assert.deepEqual(play(3,[]),{result:'No votes this round. No points awarded.',ending:undefined,points:[0,0,0],tally:'0 votes'})
+})
+
+test('two answers share the win without a pointless vote, unless a third person can judge',()=>{
+  for(const back of [false,true]){
+    const told=say.ask({question:'Q'}), {vote,rules}=favourite(told,accuse,'Best?')
+    const t=table([told,vote],3,rules)
+    t.act(1,'A')
+    t.act(2,'B')
+    t.seats[2].online=false
+    assert.ok(t.r.excuse([t.seats[2]]) && t.r.advance())
+    assert.match(t.r.pointless!,/Only two/)
+    t.seats[2].online=back
+    if(back){
+      assert.equal(t.r.pointless,undefined)
+      t.open()
+      for(const [seat,v] of [[1,2],[2,1],[3,1]]) assert.equal(t.act(seat,v),undefined)
+      assert.ok(t.r.advance())
+      assert.equal(t.r.result(),'#1 P1 wins!')
+    } else {
+      assert.ok(t.r.pass() && t.r.phase==='result')
+      assert.match(t.r.result(),/both win/)
+      assert.deepEqual([...t.r.points()],[[1,2],[2,2]])
+      assert.equal(t.r.rules.ending!(t.r),undefined)
+    }
+  }
 })

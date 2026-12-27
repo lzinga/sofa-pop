@@ -2,7 +2,7 @@ import manifest from './game.json'
 import { round } from './round'
 import type { LobbyGame } from '../../core/game'
 
-export const game:LobbyGame = {...manifest,round,lobby:{
+export const game:LobbyGame = {...manifest,play:round,lobby:{
   host:tv=>({ action(seat,action){
     if(action!=='cheer') return 'Choose a reaction.'
     tv.react(seat,'cheer')

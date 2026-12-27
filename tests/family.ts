@@ -105,9 +105,9 @@ async function run() {
       })
       await pause()
       const all=(selector:string)=>Promise.all(family.map(p=>p.locator(selector).tap({timeout:60000})))
-      await all('#round[data-phase=write] [data-mix]')
-      await all('#round[data-phase=write] [data-submit]')
-      await all('#round[data-phase=vote] [data-vote]:first-child')
+      await all('#round [data-mix]')
+      await all('#round [data-submit]')
+      await all('#round[data-step=vote] [data-vote]:first-of-type')
       assert.equal(await tv.evaluate(()=>(window as unknown as {played:Set<string>}).played.size),4,'Every story plays before the vote')
       await tv.locator('#result').waitFor()
       await family[0].locator('#round[data-phase=result]').waitFor()
@@ -138,8 +138,8 @@ async function run() {
     }
     const used = new Set<string>()
     for (const [index,title] of ['Copycats','Front Page Faces','Noise Complaint'].entries()) {
-      // Copycats runs on steps. The other games still have a write and a vote phase.
-      const writing=index===0?'[data-phase=step]:not([data-step=vote])':'[data-phase=write]', voting=index===0?'[data-step=vote]':'[data-phase=vote]'
+      // Front Page Faces still has a write and a vote phase. The other games run on steps.
+      const writing=index===1?'[data-phase=write]':'[data-phase=step]:not([data-step=vote])', voting=index===1?'[data-phase=vote]':'[data-step=vote]'
       const gameSlug=title.toLowerCase().replaceAll(' ','-')
       // Run one game at a time, for example SOFA_GAME=copycats, to split the suite.
       if(process.env.SOFA_GAME && process.env.SOFA_GAME!==gameSlug) continue
@@ -275,17 +275,24 @@ async function run() {
           if(index===2) {
             const beats=round.locator('select[data-beat]')
             const values=()=>beats.evaluateAll(all=>all.map(el=>(el as HTMLSelectElement).value))
-            assert.deepEqual(await values(),['-','-','-'])
+            assert.deepEqual(await values(),['','',''])
+            const ids=await round.locator('[data-pad]').evaluateAll(all=>all.map(el=>(el as HTMLElement).dataset.pad!))
             assert.ok(await round.locator('[data-submit]').isDisabled())
             const pads=round.locator('[data-pad]')
             assert.equal(await pads.count(),8)
             for(const n of [0,1,2])await pads.nth(n).tap()
-            assert.deepEqual(await values(),['0','1','2'])
+            assert.deepEqual(await values(),ids.slice(0,3))
             await round.locator('[data-slot="1"]').tap()
             await pads.nth(2).tap()
-            assert.deepEqual(await values(),['2','1','0'])
+            assert.deepEqual(await values(),[ids[2],ids[1],ids[0]])
             if(i===3)await round.locator('[data-mix]').tap()
             stories[i]=await round.locator('[data-slot]').allTextContents()
+            if(i===1) {
+              await p.reload()
+              await pads.first().waitFor()
+              assert.deepEqual(await round.locator('[data-slot]').allTextContents(),stories[i],'A reload keeps the beats')
+              assert.ok(await round.locator('[data-submit]').isEnabled())
+            }
             if(i===2) {
               // On a small phone the button stays in sight, and scrolling down uncovers everything above it.
               const size=p.viewportSize()!

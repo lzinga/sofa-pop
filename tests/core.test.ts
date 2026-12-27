@@ -193,8 +193,7 @@ test('ten-player rounds protect prompts and entries, reject repeat votes and res
     assert.ok(room.action('phone0','write:1',''))
     for(let i=0;i<10;i++){
       const token='phone'+i
-      const entry:string=title.id==='front-page-faces'?'🤩':
-        '012'
+      const entry='🤩'
       assert.equal(room.action(token,'write:1',entry),undefined)
       assert.ok(room.action(token,'write:1',entry))
       assert.equal(room.view(token).round?.sent,true)
@@ -219,12 +218,10 @@ test('ten-player rounds protect prompts and entries, reject repeat votes and res
 
 test('while the TV has the floor, phones get no prompt, ballot or result and cannot act',()=>{
   const seats=game.cast.slice(0,4).map((actor,i)=>({i,number:i+1,name:actor.name,online:true,local:false}))
-  for(const {id,round:rules} of games){
+  for(const {round:rules} of games){
     if(!rules) continue
     const r=new RoundState(rules,seats,1)
     const match=new Match(1)
-    const entry=(seat:number)=>id==='front-page-faces'?'🤩':
-      '012'
     const silent=(phase:string)=>{
       r.held=true
       for(const {number} of seats){
@@ -233,14 +230,14 @@ test('while the TV has the floor, phones get no prompt, ballot or result and can
         assert.equal(view.prompt,'')
         assert.equal(view.result,undefined)
         assert.equal(view.score,undefined)
-        assert.equal(r.act(number,phase+':1',phase==='vote'?number%4+1:entry(number)),'Look at the TV!')
+        assert.equal(r.act(number,phase+':1',phase==='vote'?number%4+1:'🤩'),'Look at the TV!')
       }
       assert.equal(r.progress.size,phase==='write'?0:phase==='vote'?0:4)
       r.held=false
       assert.equal(r.view(r.crowd[0].number).wait,undefined)
     }
     silent('write')
-    for(const {number} of seats)assert.equal(r.act(number,'write:1',entry(number)),undefined)
+    for(const {number} of seats)assert.equal(r.act(number,'write:1','🤩'),undefined)
     assert.ok(r.advance())
     silent('vote')
     assert.equal(r.view(1).prompt,r.rules.ballot ?? r.rules.question)

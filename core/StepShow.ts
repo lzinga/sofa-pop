@@ -2,7 +2,7 @@ import { element } from './Guide'
 import { portrait } from './portrait'
 import { StepRound } from './StepRound'
 import type { Show, Stage } from './Show'
-import type { StepGame } from './steps/step'
+import type { Act, Placed, StepGame } from './steps/step'
 
 const pace={ allIn:2, look:2, reveal:8, result:9, every:1.5, settle:3, suspense:3, verdict:6 }
 type Outcome=(open:boolean)=>void
@@ -10,6 +10,8 @@ type Outcome=(open:boolean)=>void
 /** The TV for games that list their own steps. Each step may draw the stage itself with show and reveal. */
 export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
   let shown='', held=false, answered='Next', outcome:Outcome=()=>{}
+  // tour changes whenever a running show must end. turn is the card on stage.
+  let acts:(Act & {seat:number})[]=[], tour=0, turn=0, showing=0
 
   const later=(clean:void | (()=>void))=>{ if(clean) tv.cleanups.push(clean) }
   const aside=(r:StepRound,late?:string)=>r.current.aside?.(late) ?? (late?'Still busy: '+late:'')
@@ -21,14 +23,57 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     element('b',head,r.name(seat))
     return card
   }
-  /** Seconds until every card is on the table. */
+  function place(r:StepRound,card:HTMLElement,from:Placed,seat:number){
+    const act=r.card(element('div',card),from,seat,{seat,ahead:r.phase==='step',volume:()=>tv.sound.audio(true),
+      playing(on){ card.classList.toggle('playing',on); tv.listen(on) }})
+    if(act) acts.push({seat,show:act.show,intro:act.intro,stop:act.stop,volume:act.volume})
+  }
+  /** One card after another gets the stage. Pausing waits between cards. */
+  async function perform(r:StepRound,shows:typeof acts,pause:number,done:()=>void){
+    const mine=tour, rest=async(ms:number)=>{
+      do await new Promise(done=>setTimeout(done,ms)); while(mine===tour && tv.paused)
+      return mine===tour
+    }
+    showing=shows.length
+    if(!await rest(pause*1000)) return
+    for(const act of shows){
+      turn++
+      tv.refresh()
+      unstage()
+      const stage=element('section',tv.root), head=element('header',stage)
+      stage.className='stage'
+      tv.root.querySelector('main')!.after(stage)
+      tv.root.classList.add('showing')
+      head.append(portrait(tv.game,r.seated.find(p=>p.number===act.seat)!.i))
+      element('b',head,r.name(act.seat))
+      if(act.intro) element('span',head,act.intro)
+      await act.show(element('div',stage)).catch(()=>{})
+      if(mine!==tour || r.phase!=='result' && !await rest(800)) return
+    }
+    done()
+  }
+  function unstage(){
+    tv.root?.classList.remove('showing')
+    tv.root?.querySelector(':scope > section.stage')?.remove()
+  }
+  function endShow(){
+    tour++
+    acts.forEach(act=>act.stop())
+    unstage()
+  }
+  /** Seconds until every card is on the table. Zero if they perform first. */
   function dealCards(r:StepRound,main:HTMLElement){
     const {from,every=pace.every}=r.current.cards!
     // Late voters may be at the table without a card of their own.
     const seats=r.order.filter(n=>r.answers(from).has(n)), wait=every*(seats.length>5?.66:1)
     main.className='dealt'
     main.style.setProperty('--cols',tv.cols(seats.length))
-    seats.forEach((seat,i)=>r.card(element('div',person(r,main,seat,i)),from,seat))
+    seats.forEach((seat,i)=>place(r,person(r,main,seat,i),from,seat))
+    if(acts.length){
+      tv.root.style.setProperty('--deal','.2s')
+      main.querySelectorAll('button').forEach(b=>{b.disabled=true})
+      return 0
+    }
     tv.root.style.setProperty('--deal',wait+'s')
     if(tv.moving()) for(let i=1;i<seats.length;i++){
       const timer=setTimeout(()=>{if(r.held) tv.effect('card')},i*wait*1000)
@@ -57,12 +102,15 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     tv.buttons(!r.held?answered:r.voting?'Start voting':'Start')
     if(r.held){
       tv.effect('reveal')
-      if(cards) tv.say('reveal',{delay:.2})
+      if(cards) tv.say('reveal',{delay:.2,within:acts.length?1.75:undefined})
       tv.beat(look)
+      if(acts.length) void perform(r,acts,1.8,()=>tv.beat(1))
     }
   }
   function open(r:StepRound){
     const {cards,aloud,announce}=r.current
+    endShow()
+    tv.root.querySelectorAll<HTMLButtonElement>('main button').forEach(b=>{b.disabled=false})
     tv.label=answered
     tv.root.style.setProperty('--deal','0s')
     if(cards?.question){
@@ -92,7 +140,6 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     const caught=hidden?.caught(r), next=r.final?'Final scores':'Next round'
     const winner=(seat:number)=>hidden?caught!==undefined && seat===hidden.seat:high>0 && points.get(seat)===high
     const title=tv.heading(r,'Results',r.result())
-    title.id='result'
     const main=element('main',tv.root)
     // Cards that were dealt keep their places. Whoever has none comes last.
     const people=r.seated.filter(p=>points.has(p.number)).map(p=>p.number)
@@ -102,12 +149,13 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     tv.root.classList.toggle('dense',order.length>5)
     order.forEach((seat,i)=>{
       const card=person(r,main,seat,i)
-      if(gallery) r.card(element('div',card),gallery,seat)
+      if(gallery) place(r,card,gallery,seat)
       if(tally) element('small',card)
       element('small',card).className='score'
     })
     outcome=open=>{
-      title.textContent=open?r.result():suspense!
+      title.id=open?'result':''
+      title.textContent=open?r.result():high>0?suspense!:'Voting closed'
       for(const card of main.querySelectorAll<HTMLElement>('article')){
         const seat=Number(card.dataset.seat), row=r.standings?.find(s=>s.seat===seat)
         // Empty lines keep their space, so nothing jumps when the points appear.
@@ -127,7 +175,7 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     } else if(secret){
       tv.quiet(true)
       tv.cleanups.push(()=>tv.quiet(false))
-      tv.say('votes-in',{delay:.1,within:pace.suspense})
+      if(high>0) tv.say('votes-in',{delay:.1,within:pace.suspense})
       tv.beat(pace.suspense)
     } else {
       fanfare()
@@ -152,7 +200,11 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     }
     tv.label=r.final?'Final scores':'Next round'
     tv.beat(pace.verdict)
-    comment(r)
+    // The encore shares the time of the result, and does the talking.
+    const winners=[...tv.root.querySelectorAll<HTMLElement>('main .winner')]
+    const bow=r.rules.encore && winners.length===1?acts.filter(act=>act.seat===Number(winners[0].dataset.seat)):[]
+    if(bow.length) void perform(r,bow,.45,endShow)
+    else comment(r)
   }
 
   return {
@@ -163,7 +215,8 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
       if(r.held && !r.revealing){
         // A host in a hurry skips the rest of the unmasking too.
         if(r.phase==='result' && tv.left) tv.root.dataset.skipped=''
-        r.held=false
+        if(r.pointless) r.pass()
+        else r.held=false
       }
       else if(!r.advance()) return false
       tv.record(r)
@@ -187,6 +240,7 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
         if(r.phase==='result') verdict(r)
         else open(r)
       }
+      if(tv.phase==='step' && r.held) tv.label=r.pointless?'Show results':r.voting?'Start voting':'Start'
       if(tv.phase==='step') for(const p of r.players){
         const card=tv.root.querySelector<HTMLElement>('main:not(.stage,.dealt) [data-seat="'+p.number+'"]')
         if(!card) return
@@ -198,7 +252,8 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     message(r,ready,late,count){
       if(r.phase==='result') return !(r.held && r.rules.suspense) && r.rules.footnote || '\u00a0'
       if(r.revealing) return '\u00a0'
-      if(r.held) return r.voting?'Look up here first. Voting opens in a moment!':'Look up here first!'
+      if(r.held && turn) return (r.current.cards?.playing ?? 'Card')+' '+turn+' of '+showing
+      if(r.held) return r.pointless ?? (r.voting?'Look up here first. Voting opens in a moment!':'Look up here first!')
       const short=r.progress.size<r.crowd.length || r.timedOut.size>0
       if(ready && r.voting) return short?'Time’s up! Counting submitted votes…':'All votes are in! Drumroll, please…'
       if(ready) return short?'Time’s up! Eyes up here…':'Everyone’s in! Eyes up here…'
@@ -213,11 +268,18 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     complete(r){
       const done=r.current.pace?.done ?? pace.allIn
       if(!r.voting) tv.say('all-in',{within:done})
-      else if(r.progress.size) tv.say('votes-in',{within:done})
+      // With suspense, the envelope opens on the next screen.
+      else if(r.progress.size && !(r.rules.suspense && !r.current.reveal && r.index===r.rules.play.length-1)) tv.say('votes-in',{within:done})
       return done
     },
     key:r=>[r.index,r.revealing].join(),
-    clear(){},
+    clear(){
+      endShow()
+      acts=[]
+      turn=0
+    },
+    performing:r=>r.held && tv.phase==='step' && acts.length>0,
+    volume:()=>acts.forEach(act=>act.volume?.()),
     cleanup(){ shown='' }
   }
 }

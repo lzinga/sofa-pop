@@ -59,8 +59,8 @@ async function run() {
         await p.locator('#cast button').nth(i).tap()
         await p.locator('#profile').waitFor()
       }
-      // Copycats runs on steps. The other games still have a write and a vote phase.
-      const writing=index===0?'[data-phase=step]:not([data-step=vote])':'[data-phase=write]', voting=index===0?'[data-step=vote]':'[data-phase=vote]'
+      // Front Page Faces still has a write and a vote phase. The other games run on steps.
+      const writing=index===1?'[data-phase=write]':'[data-phase=step]:not([data-step=vote])', voting=index===1?'[data-phase=vote]':'[data-step=vote]'
       const [boss,,,kiddo]=phones, others=phones.slice(0,3)
       const host=()=>boss.locator('#hostNext:enabled').tap()
       const seat=kiddo.url()

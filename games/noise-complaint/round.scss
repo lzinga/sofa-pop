@@ -1,0 +1,39 @@
+// An apartment block at night, with a few lights still on.
+background:
+  radial-gradient(circle at 88% 9%, #fff3c4 0 3.4vh, #fff3c41c 3.6vh 9vh, transparent 9.2vh),
+  linear-gradient(#ffd86a30, #ffd86a30) 7vw 22vh/4vh 6vh no-repeat,
+  linear-gradient(#ffd86a24, #ffd86a24) 94vw 62vh/4vh 6vh no-repeat,
+  linear-gradient(#ffd86a24, #ffd86a24) 2vw 78vh/4vh 6vh no-repeat,
+  repeating-linear-gradient(90deg, #ffffff07 0 4vh, transparent 4vh 10vh),
+  linear-gradient(170deg, $wall, #210e35);
+
+h1 { text-wrap: balance }
+
+// The prompt is the star: a big sign before and during writing, and over every story.
+@mixin sign {
+  padding: 1.4vh 3vw;
+  font: 6.4vh/1.05 Lilita;
+  text-wrap: balance;
+  color: $ink;
+  background: $cream;
+  border: .6vh solid var(--accent);
+  border-radius: 3vh;
+  box-shadow: 0 .65vh #170e20;
+}
+@include phase(brief) { h1 { @include sign; font-size: 9vh; padding-block: 2.4vh } }
+@include step(story) { h1 { @include sign } }
+@include step(vote) {
+  #coach { @include sign }
+  // The question of the vote repeats the prompt.
+  .asked + #coach { display: none }
+}
+&.dense {
+  @include step(story) { h1 { font-size: 5.4vh; padding-block: .8vh } }
+  &:not(.showing)[data-step=vote] #coach { font-size: 4vh; padding-block: .3vh }
+}
+// Bigger words while up to five players write
+&:not(.dense)[data-phase=step][data-step=story] {
+  main { gap: 2.4vh }
+  article > div { font-size: 3.7vh }
+  #progress { font: 3.5vh Lilita }
+}

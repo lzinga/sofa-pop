@@ -285,17 +285,5 @@ export function dealPalette():Sound[] {
   return shuffle(decks.flatMap(([classic,weird],i) => i === without ? [weird(),classic()] : [weird(),classic(),classic()]))
 }
 
-/** The private prompt is also the TV's key to interpreting this seat's three pad indices. */
-export const packPrompt = (scene:string,palette:Sound[]) => scene+'\n'+palette.map(s=>s.id).join('.')
 const byId=new Map(sounds.map(s=>[s.id,s]))
-export function readPrompt(prompt='') {
-  const [scene,ids]=prompt.split('\n')
-  if(!scene || !ids)return
-  const palette=ids.split('.').map(id=>byId.get(id))
-  if(palette.length===paletteSize && palette.every(s=>s!==undefined) && new Set(palette).size===paletteSize)
-    return {scene,palette}
-}
-
-export function validStory(entry:unknown,prompt:string) {
-  return typeof entry==='string' && /^[0-7]{3}$/.test(entry) && new Set(entry).size===3 && !!readPrompt(prompt)
-}
+export const soundOf=(id:string)=>byId.get(id)!

@@ -125,3 +125,9 @@
 #partyRound:not(.dense)[data-phase=step] main:not(.stage,.dealt) .portrait{width:20vh}
 #partyRound:not(.dense)[data-phase=step] main:not(.stage,.dealt) article{padding-block:3vh}
 #partyRound.dense:is([data-phase=step],[data-phase=result]) main:not(.stage,.dealt) article header{flex-direction:row}
+/* A card that performs gets the whole TV, under the name of its player. */
+#partyRound.showing>main{display:none}
+#partyRound>section.stage{width:100%;display:grid;gap:3vh;padding:1vh 0 2vh}
+#partyRound>section.stage header{display:flex;align-items:center;justify-content:center;gap:1.2vw;font:4.4vh/1.1 Lilita}
+#partyRound>section.stage header b{font-weight:400}
+#partyRound>section.stage .portrait{width:15vh}

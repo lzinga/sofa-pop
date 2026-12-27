@@ -55,7 +55,7 @@ test('TV clock starts only with the prompt, survives redraws, pauses and extends
 
 test('every game produces valid timeouts for each private prompt',()=>{
   for(const [id,limits] of Object.entries({
-    'front-page-faces':[90], 'noise-complaint':[45]
+    'front-page-faces':[90]
   })){
     for(const [i,seconds] of limits.entries()){
       const {r,wait}=deal(id,i+1)
@@ -107,43 +107,8 @@ test('one shuffle for the TV and every phone, absent seats removed, late voters 
   assert.equal(r.count(order[1]),1)
 })
 
-test('sound drafts are private and expiry fills only gaps in the latest arrangement',()=>{
-  const {r,wait}=deal('noise-complaint')
-  const latest='012', original='456'
-  r.held=true
-  assert.ok(r.act(1,'draft:1',latest))
-  r.held=false
-  r.startTimer()
-  assert.ok(r.act(1,'draft:2',latest))
-  assert.ok(r.act(7,'draft:1',latest))
-  assert.ok(r.act(1,'draft:1','12345'))
-  assert.ok(r.act(1,'draft:1','oops'))
-  assert.equal(r.act(1,'draft:1','765'),undefined)
-  const before=r.view(2)
-  assert.equal(r.act(1,'draft:1',latest),undefined)
-  assert.deepEqual(r.view(2),before)
-  assert.equal(r.act(2,'draft:1',original),undefined)
-  assert.ok(r.act(2,'draft:1','9'))
-  assert.equal(r.act(2,'draft:1','-4-'),undefined)
-  assert.ok(!r.view(1).sent && !r.entries.size)
-  for(const {number:n} of r.players.slice(2)){
-    assert.equal(r.act(n,'write:1','123'),undefined)
-    assert.ok(r.act(n,'draft:1','0000'))
-  }
-  wait(45000)
-  assert.ok(r.act(1,'draft:1','9999'))
-  assert.ok(r.expire())
-  assert.equal(r.entries.get(1),latest)
-  const filled=r.entries.get(2)!
-  assert.equal(filled[1],'4')
-  assert.ok(r.game.valid(filled,r.rules.prompt(2)))
-  assert.ok(r.advance())
-  assert.ok(r.act(1,'draft:1',latest))
-  assert.ok(deal('front-page-faces').r.act(1,'draft:1','1234'))
-})
-
 test('a new game can keep a text draft and score it without engine changes',()=>{
-  const seats=deal('noise-complaint').r.players.slice(0,3)
+  const seats=deal('front-page-faces').r.players.slice(0,3)
   const r=new RoundState({
     create:()=>({title:'Test',question:'Pick',prompt:()=>'',reveal:'Done',
       score:(seat,round)=>round.count(seat)*5}),

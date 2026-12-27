@@ -22,7 +22,7 @@ Planned changes from the first family playtest are in [PLAYTEST.md](PLAYTEST.md)
 
 ## Choosing how a game runs
 
-Choose one gameplay entry on LobbyGame. **Use play for new games.** It lists reusable steps and leaves the rules to the game. round is the older write-and-vote flow, which Front Page Faces and Noise Complaint use until they move to steps. live gives phones direct control of a Phaser TV scene. Live games omit round, rounds and scoring. See [the controller example](tests/fixtures/live.ts) and [the live API](core/live.ts). Keep Phaser imports type-only in modules loaded by phones. Use npm run test:live to check input, release and exit. Set SOFA_PEER=1 to exercise local PeerJS.
+Choose one gameplay entry on LobbyGame. **Use play for new games.** It lists reusable steps and leaves the rules to the game. round is the older write-and-vote flow, which Front Page Faces uses until it moves to steps. live gives phones direct control of a Phaser TV scene. Live games omit round, rounds and scoring. See [the controller example](tests/fixtures/live.ts) and [the live API](core/live.ts). Keep Phaser imports type-only in modules loaded by phones. Use npm run test:live to check input, release and exit. Set SOFA_PEER=1 to exercise local PeerJS.
 
 ## Making a game from steps
 
@@ -36,6 +36,9 @@ Run `npm run new-game -- space-chefs "Space Chefs"`. It makes a small game that 
 - `who` limits a step to some seats. `show` and `reveal` draw the TV. `check` refuses an answer for a reason the phone must not know in advance.
 - `cards` deals the answers to an earlier step on the TV before the phones open, as Copycats does before its vote. `aside` is the line beside the count, and `aloud` a recorded question.
 - `pace` sets the seconds of `show`, `done` and `reveal` for a step that comes many times in a row. `announce` names the spoken line as its vote opens. `suspense` in the round holds the points back for a moment. `games/wild-cards/round.tsx` uses all three.
+- `favourite(written, vote, question, options)` in `core/steps/favourite.ts` is the usual vote for the best answer: ballot, points, ties, tallies and the winner line. It returns `vote` for `play` and `rules` to spread. See `games/noise-complaint/round.ts`.
+- A `card` that returns an `Act` performs. The TV gives each card the stage before the vote, and `encore:true` brings the winner back. See `games/noise-complaint/story.tsx`.
+- `pass` skips a step nobody needs once the TV has shown its part, and says why.
 - `hidden` names a seat with a secret role. The TV stages the unmasking first, with the `caught` and `escaped` sounds and styles of the game. If that player is gone before answering, the round is dealt again. See `games/copycats/round.ts`.
 - To change one part of a step, copy it: `{...textStep({seconds:20,limit:12}), valid: ...}`.
 
@@ -59,7 +62,7 @@ Write screens as JSX with the helpers in `core/view.tsx`. Files with JSX end in 
 - An optional `theme.scss` holds colors and mixins that the TV and phone sheets of one game share.
 - Split a long sheet into files in `round/` or `phone/`. They need no list. The main sheet comes first, then the parts by name.
 - Animation names are shared by all games, so start them with the game. The build refuses duplicates.
-- Copycats shows a long sheet split into parts. Front Page Faces and Noise Complaint still use `.css`, where every rule needs `[data-game=...]`.
+- Copycats and Noise Complaint show a long sheet split into parts. Front Page Faces still uses `.css`, where every rule needs `[data-game=...]`.
 
 ### Steps
 

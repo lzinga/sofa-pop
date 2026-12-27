@@ -1,6 +1,6 @@
 import { Round } from './BaseRound'
 import type { Seat } from './net/room'
-import type { Placed, StepGame, StepRules } from './steps/step'
+import type { Act, CardTv, Placed, StepGame, StepRules } from './steps/step'
 import { shuffle } from './deck'
 import type { RoundView } from './RoundState'
 
@@ -28,6 +28,7 @@ export class StepRound extends Round {
   private readonly kept=new Set<number>()
   /** Seats with a stand-in answer, in each place. */
   private readonly standIns=new Map<Placed,Set<number>>()
+  private readonly skipped=new Set<Placed>()
 
   constructor(readonly game:StepGame,players:Seat[],id:number,turn=id,seated=players) {
     super(players,id,turn,seated)
@@ -61,13 +62,22 @@ export class StepRound extends Round {
     const [first,second]=[...count].sort((a,b)=>b[1]-a[1])
     return first && first[1]!==second?.[1]?first[0]:undefined
   }
-  /** Draw somebody's answer on the TV. Returns false if there is none. */
-  card(root:HTMLElement,placed:Placed,seat:number) {
+  /** Draw somebody's answer on the TV, if there is one. */
+  card(root:HTMLElement,placed:Placed,seat:number,tv?:CardTv):Act | undefined {
     const answers=this.answers(placed)
-    if(!answers.has(seat)) return false
-    placed.step.card(root,answers.get(seat))
-    return true
+    if(answers.has(seat)) return placed.step.card(root,answers.get(seat),tv) || undefined
   }
+  /** Why the TV may go on without asking anybody, while it still shows its part of the step. */
+  get pointless() { return this.phase==='step' && this.held && !this.revealing?this.current.pass?.(this):undefined }
+  /** Go on without asking. */
+  pass() {
+    this.skipped.add(this.current)
+    this.held=false
+    for(const {number:seat} of this.pending) this.missed.add(seat)
+    return this.advance()
+  }
+  /** Whether nobody was asked in this place, because of its pass. */
+  passed(placed:Placed) { return this.skipped.has(placed) }
 
   /** Move to the next step somebody can take part in, or to the result. */
   private open() {

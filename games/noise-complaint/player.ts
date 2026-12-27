@@ -3,7 +3,7 @@ import type { Sound } from './sounds'
 // Relative, so clips also load when the site lives in a subfolder.
 const url = (id:string) => 'games/noise-complaint/audio/ui/'+id+'.mp3'
 const beatMs = 1000
-/** The held breath before the last sound of a story on the big stage. round.css wobbles for as long. */
+/** The held breath before the last sound of a story on the big stage. round/show.scss wobbles for as long. */
 export const breath = 700
 
 /** When each beat starts, in milliseconds. Sound and pictures both read this, so they land together. */
