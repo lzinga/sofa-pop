@@ -25,6 +25,7 @@
     "test:ten": "tsx tools/register.ts && tsx tests/tenplayers.ts",
     "test:core": "tsx --test tests/core.test.ts",
     "test:screens": "tsx tools/register.ts && tsx tests/screens.ts",
+    "test:shelf": "tsx tools/register.ts && tsx tests/shelf-page.ts",
     "test:relay": "tsx tools/register.ts && tsx tests/relay-phone.ts",
     "test:rules": "tsx --test --test-force-exit tests/*.test.ts"
   },

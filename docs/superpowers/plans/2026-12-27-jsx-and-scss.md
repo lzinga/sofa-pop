@@ -111,11 +111,13 @@ What has to match, checked against screenshots and recordings of today's TV at 1
 
 Order, each step playable by itself:
 
-1. `core/remote.ts`: focus, keyboard, remote and gamepad for plain elements, with tests that replay today's key sequences. It also takes over from the separate key handling in rounds.
+1. `core/remote.ts` (trial done): focus, keyboard, remote and gamepad for plain elements, with tests that replay today's key sequences. It also takes over from the separate key handling in rounds.
 2. Shared pieces in `core/menu/`: `<Button>`, `<Panel>`, `<Portrait>` and page changes.
 3. Settings and shelf, then home, title screens, lobby and keyboard. A page that has not moved keeps running in Phaser until the last one is done.
 4. `live` games get a plain element and the same phone input. A game that wants Phaser or PixiJS adds it in its own folder and only its players load it.
 5. Remove Phaser, `core/PartyScene.ts`, `core/Button.ts`, `core/graphics.ts`, `core/PackLoader.ts` and the license copy. Move `tests/buttons.ts`, `tests/browser.ts` and the other suites from canvas labels to real buttons.
+
+A trial of the shelf exists: `core/remote.ts` and `src/shelf/`, with [a page beside today's shelf](http://localhost:3218/screens-shelf.html). The real TV does not use it yet, and it is not part of the public site. If the owner prefers it, step 1 is done and its button and page styles move to `core/menu/`. If not, delete `src/shelf/`, `core/remote.ts`, `tests/shelf-page.ts`, the two `screens-shelf` pages and their lines in `tools/screens.ts`.
 
 Done when the browser suites pass without Phaser, the TV download is under 250 KB compressed, and the owner has used it with a real remote.
 
