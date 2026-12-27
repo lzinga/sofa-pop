@@ -59,6 +59,8 @@ async function run(){
       await tv.waitForTimeout(250)
     }
     const crop=()=>tv.screenshot({clip:{x:486,y:245,width:70,height:60}})
+    // The seat bounces in first.
+    await tv.waitForTimeout(900)
     const before=await crop()
     const url=(p:Page)=>p.locator('.portrait:visible').first().evaluate(el=>el.getAttribute('style')!.match(/cast.png[^"]+/)?.[0])
     const initial=await url(grid)

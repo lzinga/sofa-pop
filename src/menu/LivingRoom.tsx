@@ -46,7 +46,11 @@ export function LivingRoom() {
       move('star'+i,{angle:11+glint*30,scale:.2+glint*.85,alpha:motion ? .15+.85*glint : 0})
     })
   }
-  useLayoutEffect(draw,[motion])
+  useLayoutEffect(() => {
+    draw()
+    // Popcorn that is still in the air would keep flying.
+    if (!motion) room.current!.querySelectorAll('.kernel').forEach(kernel => kernel.remove())
+  },[motion])
   useFrame(ms => { time.current.ms += Math.min(ms,65); draw() },motion && !menu.panelOpen)
 
   const part = (name:string) => (el:HTMLElement|SVGElement|null) => { parts.current[name] = el }

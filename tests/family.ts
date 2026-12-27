@@ -361,6 +361,8 @@ async function run() {
           await play.first().filter({hasText:'Stop'}).waitFor()
         }
         assert.ok(await tv.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),slug+' TV overflow')
+        // Cards may swing past the edge while they are dealt.
+        await tv.waitForFunction(()=>!document.querySelector('#partyRound main')!.getAnimations({subtree:true}).some(a=>a.playState==='running' && a.effect?.getComputedTiming().endTime!==Infinity))
         const clipped=await tv.locator('#partyRound main').evaluate(m=>m.scrollWidth<=m.clientWidth+1 && m.scrollHeight<=m.clientHeight+1?'':
           'cards need '+m.scrollWidth+'x'+m.scrollHeight+' in '+m.clientWidth+'x'+m.clientHeight+', moving: '+
           document.getAnimations().map(a=>(a as CSSAnimation).animationName+' '+a.currentTime).join())
