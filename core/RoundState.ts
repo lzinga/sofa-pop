@@ -1,10 +1,12 @@
 import type { Ballot, RoundDefinition } from './round'
-import type { Standing } from './Match'
+import { patience } from './Absence'
+import { Round } from './BaseRound'
 import type { Seat } from './net/room'
 
 export type RoundView = {
   id:number
-  phase:'write'|'vote'|'result'
+  /** 'step' belongs to games that list their own steps. */
+  phase:'write'|'vote'|'step'|'result'
   prompt:string
   role?:string
   variant?:string
@@ -23,11 +25,14 @@ export type RoundView = {
   ownIndex?:number
   saved?:string
   result?:string
+  /** The controls to mount, where they are in the round and what this seat is asked. */
+  step?:{ name:string; index:number; prompt:unknown }
   /** Total and place stay on the TV until the final scores have been revealed there. */
   score?:{ points:number; total?:number; place?:number; final:boolean }
 }
-export class RoundState {
-  phase:RoundView['phase']='write'
+/** Write, vote, score. */
+export class RoundState extends Round {
+  phase:'write'|'vote'|'result'='write'
   entries=new Map<number,string>()
   votes=new Map<number,number>()
   ballots:Ballot[]=[]
@@ -35,52 +40,18 @@ export class RoundState {
   get ballot(){return this.phase==='vote'?this.ballots[this.ballotIndex]:undefined}
   get hasVotes(){return this.votes.size>0 || this.ballots.some(b=>b.votes.size)}
   private excluded(seat:number){return this.ballot?.excludeAuthors && this.ballot.options.some(o=>o.seat===seat)}
-  // Filled in by the match when the round ends.
-  standings?:Standing[]
-  final=false
-  /** While the TV talks, phones get no prompt, ballot or result, and nothing they send counts. */
-  held=false
-  /** The final scores have been revealed on the TV. */
-  podium=false
   readonly rules:ReturnType<RoundDefinition['create']>
-  /** Nobody waits for these seats in this round. They may still vote if they are back in time. */
-  readonly excused=new Set<number>()
-  readonly timedOut=new Set<number>()
   readonly abstained=new Set<number>()
   private drafts=new Map<number,string>()
   /** One shuffle per deal, shared by TV and ballots. Seat identity never changes. */
   readonly order:number[]
-  private timer?:{end:number; duration:number; pausedAt?:number}
-  /** A monotonic deadline also handles slow frames and throttled TV tabs. */
-  clock=()=>performance.now()
-  get duration(){ return this.timer?.duration ?? 0 }
-  get seconds(){
-    const t=this.timer
-    if(!t || this.ready || this.held) return
-    return Math.max(0,Math.ceil((t.end-(t.pausedAt ?? this.clock()))/1000))
+  protected get limit(){
+    if(this.phase==='result' || this.phase==='write' && !this.game.timeout) return
+    return this.phase==='write'?this.rules.seconds ?? 30:this.ballot?.seconds ?? 25
   }
-  startTimer(){
-    if(this.timer || this.held || this.ready || this.phase==='result') return
-    if(this.phase==='write' && !this.game.timeout) return
-    const duration=this.phase==='write'?(this.rules.seconds ?? 30):(this.ballot?.seconds ?? 25)
-    this.timer={end:this.clock()+duration*1000,duration}
-  }
-  pauseTimer(paused:boolean){
-    const t=this.timer
-    if(!t || !this.seconds || paused===(t.pausedAt!==undefined)) return false
-    if(paused) t.pausedAt=this.clock()
-    else {
-      t.end+=this.clock()-t.pausedAt!
-      t.pausedAt=undefined
-    }
-    return true
-  }
-  extend(seconds=15){
-    if(!this.timer || !this.seconds || !Number.isSafeInteger(seconds) || seconds<1) return false
-    this.timer.end+=seconds*1000
-    this.timer.duration+=seconds
-    return true
-  }
+  get opening(){ return this.phase==='write' }
+  get fewest(){ return this.game.fewest ?? 2 }
+  get nudgeAfter(){ return this.phase==='vote'?patience.vote:this.rules.nudgeAfter ?? 90 }
   /** Called by the TV. A missed vote must never become a vote for a random opponent. */
   expire(){
     if(this.seconds!==0) return false
@@ -105,11 +76,8 @@ export class RoundState {
     }
     return true
   }
-  /**
-   * players were dealt in and get a card. seated is everybody in the room, whether they play this round or not.
-   * A new deal of the same round has a new id but keeps its turn.
-   */
-  constructor(readonly game:RoundDefinition, public players:Seat[],readonly id:number,readonly turn=id,readonly seated=players) {
+  constructor(readonly game:RoundDefinition,players:Seat[],id:number,turn=id,seated=players) {
+    super(players,id,turn,seated)
     this.rules=game.create(players.map(p=>p.number),turn,new Map(players.map(p=>[p.number,p.name])))
     this.order=players.map(p=>p.number)
     for(let i=this.order.length-1;i>0;i--){
@@ -118,19 +86,28 @@ export class RoundState {
       this.order[i]=this.order[j]
       this.order[j]=swap
     }
-    for(const p of seated) if(!players.includes(p)) this.excused.add(p.number)
   }
   get progress(){ return this.phase==='write'?this.entries:this.votes }
-  /** Everybody this step counts: whoever still has to answer, and whoever has. */
   get crowd(){
     return this.phase==='write'?this.players:this.seated.filter(p=>!this.excluded(p.number) && (this.votes.has(p.number) || !this.excused.has(p.number)))
   }
   get pending(){ return this.phase==='result'?[]:this.crowd.filter(p=>!this.progress.has(p.number) && !this.abstained.has(p.number)) }
-  get ready(){ return !this.pending.length }
   /** Who would still have a card. A sent answer stays in the round, even if its phone is gone. */
   without(people:Seat[]){ return this.players.filter(p=>!people.includes(p) || this.entries.has(p.number)) }
-  /** Go on without these people. Returns false if the round has to be dealt again instead. */
-  excuse(people:Seat[],fewest:number) {
+  canLose(people:Seat[],rest:number) {
+    if(this.phase==='vote') return rest>=2 && (this.held || this.votes.size>0)
+    // A hidden role may have to be dealt again. This must not depend on who holds it, or the button would tell.
+    return rest>=this.fewest || !this.rules.odd && this.without(people).length>=this.fewest
+  }
+  redeal(players:Seat[]) {
+    const next=new RoundState(this.game,players,this.id+1,this.turn,this.seated)
+    // Before the phones wake up nobody has seen a question, so the TV has nothing to explain.
+    next.rules.brief=this.held ? this.rules.brief :
+      [this.game.redeal ?? '🔄 Fresh start! A new one for everybody who’s here.',...next.rules.coach?[next.rules.coach]:[]]
+    next.held=true
+    return next
+  }
+  excuse(people:Seat[],fewest=this.fewest) {
     if(this.phase==='write') {
       const rest=this.without(people), odd=this.rules.odd
       if(this.rules.ballots && rest.length!==this.players.length)return false
@@ -214,12 +191,6 @@ export class RoundState {
     if(this.ballot)this.votes=this.ballot.votes
     return true
   }
-  private score(seat:number) {
-    const row=this.standings?.find(s=>s.seat===seat)
-    if(!row) return
-    const points=this.points().get(seat) ?? 0
-    return this.final && !this.podium ? {points,final:false} : {points,total:row.total,place:row.place,final:this.final}
-  }
   points() {
     const high=Math.max(...this.players.map(p=>this.count(p.number)))
     // Returning players can vote even if they have no entry.
@@ -233,7 +204,6 @@ export class RoundState {
     return points
   }
   count(seat:number):number {return (this.ballots.length?this.ballots:[{votes:this.votes}]).reduce((sum,b)=>sum+[...b.votes.values()].filter(v=>v===seat).length,0)}
-  name(n:number) {return '#'+n+' '+this.seated.find(p=>p.number===n)!.name}
   get caught() {
     const odd=this.rules.odd
     if(!odd || this.phase!=='result' || !this.votes.size)return undefined

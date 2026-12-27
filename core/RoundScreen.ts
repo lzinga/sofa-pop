@@ -3,14 +3,15 @@ import { portrait } from './portrait'
 import { Match } from './Match'
 import type { RoundEffect } from './feedback'
 import type { Announcer, Cue } from './Announcer'
-import type { TvCard } from './round'
+import type { Round } from './BaseRound'
+import type { Show, Stage } from './Show'
+import { voteShow } from './VoteShow'
 import type { Session } from './Session'
 import type { HostButton, HostDesk, Seat } from './net'
 import { graphemes } from './net/room'
 import { Absence } from './Absence'
 import type { LobbyGame } from './game'
 import type { PartyScene } from './PartyScene'
-import { RoundState } from './RoundState'
 
 export interface RoundSound {
   score?:(state:import('./audio').MusicState)=>void
@@ -27,8 +28,6 @@ export interface RoundSound {
 // Seconds the TV waits before it moves on by itself. Input deadlines are owned by RoundState.
 const pace={
   read:(lines:string[])=>Math.max(6,Math.ceil(3+lines.join(' ').split(/\s+/).length/3)),
-  allIn:2, voted:2, deal:1.5, settle:3, suspense:3,
-  result:6,
   recap:8,    // the longest a brief may take right after the rules
   rules:10,   // the rules count as read after this long
   sentence:2  // the brief waits this long for the announcer to finish
@@ -36,7 +35,8 @@ const pace={
 const ordinals=['one','two','three','four']
 
 /**
- * One match on the TV: brief, write, reveal, vote, result, and the final scores after the last round.
+ * One match on the TV: rules, a brief before each round and the final scores after the last one.
+ * A Show draws what happens in between.
  * While the round is held, only the TV has something to say and phones show "Look at the TV!".
  * #next always acts at once. A countdown presses it for the host, unless they paused it.
  */
@@ -46,20 +46,19 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
   let watch:number|undefined, crest='', offered='', full=false, turns=0
   let layer:ReturnType<typeof overlay>|undefined
   let absence=new Absence()
-  const length=game.rounds ?? 1
-  let match=new Match(length), briefed=false, guide=false, recap=false, sent=0
-  let cleanups:(()=>void)[]=[], cards:(TvCard & {seat:number})[]=[]
+  let match:Match|undefined, briefed=false, guide=false, recap=false, sent=0
+  const cleanups:(()=>void)[]=[]
   let clock:number|undefined, left=0, label='', paused=false, waited=0, stepped=-Infinity
   let early=false, previousSecond:number|undefined, deadline:number|undefined
-  let held=false, tour=0, turn=0, grace=0, again=false, lost=0
+  let grace=0, again=false, lost=0
   const effect=(event:RoundEffect,actor?:number)=>sound.effect?.(event,actor)
   /** The phones the TV needs right now. One that locks itself during a show, or after its answer, holds nobody up. */
-  function holding(r:RoundState){
+  function holding(r:Round){
     const missing=absence.missing(r)
-    if(r.held) return r.phase==='write'?missing:[]
+    if(r.held) return r.opening?missing:[]
     return r.phase==='result'?missing:missing.filter(p=>r.pending.includes(p))
   }
-  const offering=(r:RoundState)=>!r.held && r.pending.length || holding(r).length?absence.offer(r):undefined
+  const offering=(r:Round)=>!r.held && r.pending.length || holding(r).length?absence.offer(r):undefined
   // The final scores need no phone. The line on top still says who is missing.
   const away=()=>!!room.round && !room.round.final && holding(room.round).length>0
   const button=()=>root?.querySelector<HTMLButtonElement>('#next')
@@ -81,9 +80,8 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     previousSecond=undefined
     sound.countdown?.(-1)
     sound.voice?.stop()
-    left=waited=turn=grace=0
-    tour++
-    cards.splice(0).forEach(card=>card.stop())
+    left=waited=grace=0
+    show.clear()
     cleanups.splice(0).forEach(clean=>clean())
     root?.replaceChildren()
     root?.removeAttribute('data-skipped')
@@ -95,22 +93,36 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     absence=new Absence()
     layer?.close()
     root=layer=undefined
-    game.round?.cleanup?.()
+    show.cleanup?.()
     room.round=undefined
     early=false
-    match=new Match(length)
+    match=undefined
     phase=''
     id=turns=0
     offered=''
     lost=0
-    held=paused=again=false
+    paused=again=false
     sound.audio(false)
   }
+  const stage:Stage={
+    game,sound,cleanups,heading,buttons,beat,timer,cols,moving,effect,say,quiet,listen,
+    get root(){return root!},get number(){return number},get paused(){return paused},get left(){return left},
+    get phase(){return phase},set phase(value){phase=value},
+    get label(){return label},set label(value){label=value},
+    fresh(){
+      clearInterval(clock)
+      left=waited=0
+      absence.fresh()
+    },
+    refresh:()=>update(),
+    record:r=>match!.record(r)
+  }
+  const show:Show=voteShow(stage,game.round!)
   scene.events.once('shutdown',close)
   const leave=()=>{close();session.publish()}
 
   // One authoritative clock on the TV. Only whole-second changes cross the network.
-  function timer(r:RoundState){
+  function timer(r:Round){
     r.startTimer()
     r.pauseTimer(paused)
     const badge=element('div',root!)
@@ -133,7 +145,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       session.publish()
     },125)
   }
-  function showClock(r:RoundState){
+  function showClock(r:Round){
     const el=root?.querySelector<HTMLElement>('#countdown')
     const plus=root?.querySelector<HTMLButtonElement>('#extend')
     if(!el || !plus)return
@@ -148,7 +160,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     el.classList.toggle('urgent',remaining<=10)
     el.toggleAttribute('data-paused',paused)
     el.style.setProperty('--time',100*remaining/r.duration+'%')
-    if(r.game.renderTimer)r.game.renderTimer(el,{seconds:remaining,duration:r.duration,paused})
+    if(game.round?.renderTimer)game.round.renderTimer(el,{seconds:remaining,duration:r.duration,paused})
     else el.textContent=(paused?'Ⅱ ':'')+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')
     if(!paused && remaining>0 && remaining<=10 && remaining!==previousSecond)sound.countdown?.(remaining)
     previousSecond=remaining
@@ -185,14 +197,14 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     if(!r || !root) return
     if(!paused && !early && !r.held && r.phase!=='result'){
       absence.tick(r)
-      if(++waited===absence.nudgeAfter(r)){
+      if(++waited===r.nudgeAfter){
         update()
-        if(phase==='write' && !r.duration && r.pending.some(p=>p.online)) say('slow')
+        if(!r.duration && r.pending.some(p=>p.online)) say('slow')
       }
     }
     // A phone that blinks for a second is not worth mentioning.
     if(!away()){
-      if(lost>3 && r.seated.every(p=>p.online) && !(r.game.loud && r.held && phase==='vote')) say('returned')
+      if(lost>3 && r.seated.every(p=>p.online) && !show.performing?.(r)) say('returned')
       lost=0
     } else if(++lost===4) say('waiting',{priority:3,fresh:8})
     // The host's phone needs the button too.
@@ -207,16 +219,14 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       room.round=next
       id=next.id
       phase=''
-    } else if(phase==='write'){
-      for(const card of root!.querySelectorAll<HTMLElement>('main article'))
-        if(!r.players.some(p=>String(p.number)===card.dataset.seat)) card.remove()
+    } else {
+      show.excused?.(r)
       size(r.players.length)
     }
     session.publish()
   }
 
   function start(ruled=false){
-    if (!game.round) return
     // Later rounds go to everybody who is still here.
     if(root && room.round) { if(!absence.canDeal(room.round)) return }
     else {
@@ -247,11 +257,12 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       sound.audio(true)
       watch=window.setInterval(lookout,1000)
     }
-    if(match.finished) match=new Match(length)
+    const players=absence.present(room.seats)
+    if(!match || match.finished) match=new Match(show.length(players.length))
     phase=''
     number=match.played+1
     effect('start')
-    const r=new RoundState(game.round,absence.present(room.seats),++id,++turns,room.seats)
+    const r=show.deal(players,++id,++turns,room.seats)
     early=number>1
     r.held=!early
     room.round=r
@@ -263,32 +274,12 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     if(!r || !root) return
     if(early){
       early=false
-    } else if(!r.held && r.ready && r.ballot?.showResult){
-      r.held=true
-      phase='tally'
-      held=true
-      showBallot(r,true)
-    } else if(r.held && r.phase==='vote' && r.duel){
-      r.draw()
-      r.advance()
-      r.held=true
-      match.record(r)
-    } else if(r.held && phase!=='tally'){
-      sound.voice?.stop()
-      // A host in a hurry skips the rest of a staged reveal too.
-      if(left && phase==='result') root.dataset.skipped=''
-      r.held=false
-    } else if(r.phase==='result') return r.final && phase!=='final'?scores(r):start()
-    else {
-      if(!r.advance()) return
-      phase=''
-      r.held=true
-      match.record(r)
-    }
+    } else if(r.phase==='result' && !r.held) return r.final && phase!=='final'?scores(r):start()
+    else if(!show.go(r)) return
     session.publish()
   }
 
-  const sure=()=>match.played?'End this game?':'Discard round?'
+  const sure=()=>match?.played?'End this game?':'Discard round?'
   // Keep the broadcast unobstructed. The host phone can use these same
   // controls while the tray is closed, including when the TV is on a remote.
   function tvControls(){
@@ -340,7 +331,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       mute.onclick=()=>{
         toggle()
         mute.textContent=on()?'Sound on':'Sound off'
-        cards.forEach(card=>card.volume?.())
+        show.volume?.()
         session.publish()
       }
     }
@@ -371,18 +362,18 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     root!.classList.toggle('dense',players>5)
     root!.querySelector('main')?.style.setProperty('--cols',cols(players))
   }
-  function heading(r:RoundState,step:string,title:string){
+  function heading(r:Round,step:string,title:string){
     clear()
     sent=0
     full=false
     root!.dataset.phase=phase
     root!.dataset.variant=r.rules.variant ?? ''
     size(r.players.length)
-    crest=game.title+'   •   Round '+number+' of '+match.length+'   /   '+step
+    crest=game.title+'   •   Round '+number+' of '+match!.length+'   /   '+step
     element('strong',root!,crest)
     return element('h1',root!,title)
   }
-  function brief(r:RoundState){
+  function brief(r:Round){
     // Nobody needs the same instructions twice in a row.
     const short=recap && !again?r.rules.recap:undefined
     recap=false
@@ -399,169 +390,12 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     if(!again) say('round-'+ordinals[number-1],{delay:1})
     again=false
   }
-  function table(r:RoundState){
-    const grid=element('main',root!)
-    grid.style.setProperty('--cols',cols(r.players.length))
-    const ordered=r.phase==='write'?r.players:r.order.flatMap(n=>r.players.filter(p=>p.number===n))
-    ordered.forEach((p,order)=>{
-      const card=element('article',grid)
-      card.style.setProperty('--i',String(order))
-      card.dataset.seat=String(p.number)
-      card.dataset.position=String(order+1)
-      const actor=element('header',card)
-      if(r.game.anonymousLabel && r.phase==='vote')element('b',actor,r.game.anonymousLabel+' '+(order+1))
-      else {
-        actor.append(portrait(game,p.i))
-        element('b',actor,r.name(p.number))
-      }
-      const content=element('div',card)
-      if(r.phase==='write') return
-      const made=r.game.card(content,r.entries.get(p.number)!,()=>sound.audio(true),r.rules.variant,listen,r.rules.prompt(p.number))
-      if(made) cards.push({seat:p.number,...typeof made==='function'?{stop:made}:made})
-    })
-    element('p',root!).id='progress'
-  }
-  function write(r:RoundState){
-    heading(r,'Create',r.rules.title)
-    element('p',root!,r.rules.coach ?? 'Answer on your phone. Keep it secret!').id='coach'
-    table(r)
-    absence.fresh()
-    buttons('Reveal entries')
-    timer(r)
-    beat(0)
-    const {aloud}=r.rules
-    if(aloud?.write) sound.voice?.read(game.id,aloud.write,{delay:.3})
-    if(!aloud?.write || number===1) say('phones-open',{delay:.3,fresh:8})
-  }
-  function showBallot(r:RoundState,reveal:boolean){
-    const ballot=r.ballot!
-    heading(r,reveal?'Results':'Vote '+(r.ballotIndex+1)+' of '+r.ballots.length,ballot.question)
-    const grid=element('main',root!)
-    grid.dataset.index=String(r.ballotIndex)
-    ballot.render(grid,r,reveal)
-    element('p',root!).id='progress'
-    effect(reveal?'page':'reveal')
-    buttons(reveal?'Continue':'Start voting')
-    beat(reveal?3:1)
-  }
-  function reveal(r:RoundState){
-    if(r.ballot)return showBallot(r,false)
-    const players=r.players.length, wait=(r.rules.deal ?? pace.deal)*(players>5?.66:1)
-    heading(r,'Vote',r.rules.tease ?? r.rules.question)
-    if(!r.rules.odd) element('div',root!,r.rules.title)
-    table(r)
-    effect('reveal')
-    buttons('Start voting')
-    const shows=cards.filter(card=>card.show)
-    say('reveal',{delay:.2,within:r.game.loud?1.75:undefined})
-    root!.style.setProperty('--deal',shows.length?'.2s':wait+'s')
-    if(!shows.length){
-      if(moving()) for(let i=1;i<players;i++){
-        const timer=setTimeout(()=>{if(r.held) effect('card')},i*wait*1000)
-        cleanups.push(()=>clearTimeout(timer))
-      }
-      return beat(pace.settle+players*wait)
-    }
-    root!.querySelectorAll<HTMLButtonElement>('main button').forEach(b=>{b.disabled=true})
-    beat(0)
-    void perform(shows,1.8,()=>beat(1))
-  }
-  /** Every card plays by itself, one after another. Pausing waits between cards. */
-  async function perform(shows:TvCard[],pause:number,done:()=>void){
-    const mine=tour, rest=async(ms:number)=>{
-      do await new Promise(done=>setTimeout(done,ms)); while(mine===tour && paused)
-      return mine===tour
-    }
-    if(!await rest(pause*1000)) return
-    for(const card of shows){
-      turn++
-      update()
-      if(!room.round?.game.loud) effect(phase==='result'?'encore':'page')
-      await card.show!().catch(()=>{})
-      if(mine!==tour || (phase!=='result' && !await rest(800))) return
-    }
-    done()
-  }
-  function vote(r:RoundState){
-    tour++
-    cards.forEach(card=>card.stop())
-    if(r.rules.aloud?.vote) sound.voice?.read(game.id,r.rules.aloud.vote,{delay:.3})
-    say(r.ballot?.announcement ?? 'votes-open',{delay:.3,fresh:8})
-    clearInterval(clock)
-    left=waited=0
-    absence.fresh()
-    root!.style.setProperty('--deal','0s')
-    root!.querySelectorAll<HTMLButtonElement>('main button').forEach(b=>{b.disabled=false})
-    if(r.rules.tease){
-      const title=root!.querySelector('h1')!
-      title.textContent=r.rules.question
-      title.className='asked'
-    }
-    label='Show results'
-    timer(r)
-  }
-  function result(r:RoundState){
-    const title=heading(r,'Results',!r.hasVotes?'Voting closed':r.rules.odd?'':r.rules.suspense ?? 'And the winner is…')
-    title.dataset.title=''
-    table(r)
-    for(const card of root!.querySelectorAll('article')){
-      // Empty lines keep their space, so nothing jumps when the votes appear.
-      element('small',card,'\u00a0')
-      element('small',card,'\u00a0').className='score'
-    }
-    buttons('Show it!')
-    if(r.rules.odd){
-      // The game stages this reveal itself, with its own styles and sound.
-      outcome(r)
-      if(r.hasVotes)effect(r.caught?'caught':'escaped')
-    } else {
-      quiet(true)
-      cleanups.push(()=>quiet(false))
-      if(r.hasVotes)say('votes-in',{delay:.1,within:pace.suspense})
-    }
-    beat(pace.suspense)
-  }
-  function outcome(r:RoundState){
-    const title=root!.querySelector<HTMLElement>('[data-title]')!
-    title.textContent=r.result()
-    title.id='result'
-    const points=r.points()
-    const rank=(seat:number)=>r.ballots.length?points.get(seat)!:r.count(seat)
-    const high=Math.max(...r.players.map(p=>rank(p.number)))
-    for(const {number:seat} of r.players){
-      const card=root!.querySelector('[data-seat="'+seat+'"]')!
-      const [tally,score]=card.querySelectorAll(':scope > small')
-      const votes=r.count(seat), odd=seat===r.rules.odd
-      tally.textContent=(r.timedOut.has(seat)?'Auto • ':'')+(odd?(r.rules.oddLabel ?? 'Odd player')+' • ':'')+votes+(votes===1?' vote':' votes')
-      const row=r.standings?.find(s=>s.seat===seat)
-      if(row) score.textContent='+'+points.get(seat)+'  •  '+row.total+' total'
-      if(high && (r.rules.odd?odd:rank(seat)===high))card.className='winner'
-    }
-  }
-  function verdict(r:RoundState){
-    if(!r.rules.odd){
-      outcome(r)
-      quiet(false)
-      if(r.hasVotes)effect(root!.querySelectorAll('.winner').length>1?'tie':'win')
-    }
-    label=r.final?'Final scores':'Next round'
-    beat(pace.result)
-    const cheer=()=>{if(r.ending) say(r.ending,{delay:.2,fresh:6})}
-    // A single winner takes a bow if there is time for the full performance.
-    const high=Math.max(...r.players.map(p=>r.count(p.number)))
-    const bows=!high || r.rules.odd || r.players.length>(r.game.maxEncorePlayers ?? Infinity)?[]:cards.filter(card=>card.show && r.count(card.seat)===high)
-    if(bows.length!==1){cheer();return}
-    // The encore shares the six-second result window.
-    if(!r.game.loud) cheer()
-    void perform(bows,.45,()=>{bows.forEach(card=>card.stop())})
-  }
-  function scores(r:RoundState){
+  function scores(r:Round){
     clear()
-    game.round?.cleanup?.()
-    r.entries.clear()
+    show.cleanup?.(r)
     phase='final'
     root!.dataset.phase=phase
-    const rows=match.standings()
+    const rows=match!.standings()
     const best=rows.filter(s=>s.place===1).map(s=>r.name(s.seat))
     // Last place lands first. The champion's name and the confetti wait for the final card.
     const crown=!moving()?0:rows.length*(rows.length>5?.18:.35)+.3
@@ -597,29 +431,18 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     update()
   }
 
-  function message(r:RoundState,ready:boolean){
-    if(phase==='tally') return 'Every vote counts toward the round score.'
+  function message(r:Round,ready:boolean){
     if(phase==='final') return 'Fancy a rematch?'+(r.podium && !room.locked && room.seats.length<game.maxPlayers?'   •   Somebody new? Return to the lobby for the code.':'')
     if(phase==='brief') return early?'Your phone is ready. Start whenever you like!':'Eyes up here! Your phone wakes up in a moment.'
-    if(phase==='result') return r.held && !r.rules.odd?'\u00a0':
-      r.rules.odd && !r.rules.outcome?'The odd player escapes a tie.':r.rules.reveal
-    if(r.held && r.duel && !turn) return 'Only two in this one, so both share the win!'
-    if(r.held) return turn?(r.game.showLabel ?? 'Entry')+' '+turn+' of '+r.players.length:'Look up here first. Voting opens in a moment!'
-    if(ready && phase==='vote' && r.abstained.size)return 'Time’s up! Counting submitted votes…'
-    if(ready && phase==='write' && r.timedOut.size)return 'Time’s up! Here come the entries…'
-    if(ready) return phase==='write'?'Everyone’s in! Eyes up here…':'All votes are in! Drumroll, please…'
-    const count=r.progress.size+' / '+r.crowd.length+(phase==='write'?' sent':' voted')+'   •   '
-    const slow=r.pending.filter(p=>p.online), late=waited>=absence.nudgeAfter(r) && slow.length>0
-    if(phase==='vote') return count+(late?'Still choosing: '+names(slow)+'. Take your time!':
-      r.rules.voteCoach ?? 'Talk it over, then vote on your phone!')
-    return late && r.rules.nudge?r.rules.nudge(names(slow)):count+'No peeking at other phones!'
+    const slow=r.pending.filter(p=>p.online), late=waited>=r.nudgeAfter && slow.length>0
+    return show.message(r,ready,late?names(slow):undefined,r.progress.size+' / '+r.crowd.length)
   }
   const names=(people:Seat[])=>{
     const all=people.map(p=>'#'+p.number+' '+p.name)
     return all.length>3?all.slice(0,2).join(', ')+' and '+(all.length-2)+' more':all.join(', ')
   }
   /** The button that goes on without missing players, while the host may use it. */
-  function leaveOut(r:RoundState){
+  function leaveOut(r:Round){
     const offer=offering(r)
     if(!offer?.enough) return
     const [{name,number:seat}]=offer.people
@@ -627,7 +450,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     return {key:offer.key,sure:'Really go on?',label:'Go without '+
       (offer.people.length>1?offer.people.length+' players':long?'#'+seat:twin?'#'+seat+' '+name:name)}
   }
-  function absent(r:RoundState){
+  function absent(r:Round){
     const missing=holding(r), offer=offering(r), next=leaveOut(r)
     offered=offer?.key ?? ''
     const few=offer?!offer.enough:!r.held && r.phase==='result' && (!r.final || phase==='final') && !missing.length && !absence.canDeal(r)
@@ -658,26 +481,16 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
   }
   function update(){
     const r=room.round
-    // The band keeps the secret until the TV names the winner.
-    sound.score?.(r ? {
-      phase:r.held && r.phase==='result' ? 'vote' : r.phase,
-      progress:r.progress.size/Math.max(1,r.crowd.length),
-      variant:r.rules.variant,caught:r.caught
-    } : {phase:'lobby',progress:0})
+    sound.score?.(r?show.mood(r):{phase:'lobby',progress:0})
     if(guide) lead()
     if(!r || !root) return
     absence.look(r.seated)
-    const stage=r.phase==='write' && (early || r.held)?'brief':r.phase
-    if(phase!==stage && phase!=='final' && phase!=='tally'){
-      phase=stage
-      held=r.held
-      ;({brief,write,vote:reveal,result})[stage](r)
-    }
-    if(held && !r.held){
-      held=false
-      if(phase==='vote') vote(r)
-      else if(phase==='result') verdict(r)
-    }
+    if(r.opening && (early || r.held)){
+      if(phase!=='brief'){
+        phase='brief'
+        brief(r)
+      }
+    } else if(phase!=='final') show.update(r)
     showClock(r)
     const ready=r.ready
     if(!early && !r.held && r.phase!=='result'){
@@ -685,30 +498,21 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       if(news){
         sent=r.progress.size
         const latest=[...r.progress.keys()].at(-1)
-        effect(last?'allIn':phase==='write'?'sent':'voted',r.seated.find(p=>p.number===latest)?.i)
+        effect(last?'allIn':r.phase==='vote'?'voted':'sent',r.seated.find(p=>p.number===latest)?.i)
       }
       full=ready
       // The step is also complete once the host goes on without the last player.
       if(last || ready && news){
-        beat(r.ballot?1:phase==='write'?pace.allIn:pace.voted)
         sound.voice?.stop()
-        if(phase==='write') say('all-in',{within:pace.allIn})
-        // The other games open the envelope on the next screen.
-        else if(r.rules.odd && r.hasVotes) say('votes-in',{within:pace.voted})
+        beat(show.complete(r))
       }
     }
-    if(r.held && phase==='vote') label=r.duel?'Show results':'Start voting'
     const next=button()!
     next.disabled=early || r.held?false:r.phase!=='result'?!ready:(phase==='final' || !r.final) && !absence.canDeal(r)
     relabel()
     if(!next.disabled && phase==='final' && document.activeElement===document.body) next.focus()
     root.querySelector('#progress')!.textContent=message(r,ready)
     absent(r)
-    if(phase==='write')for(const p of r.players){
-      const card=root.querySelector<HTMLElement>('[data-seat="'+p.number+'"]')!
-      card.querySelector(':scope > div')!.textContent=r.entries.has(p.number)?'✓ Sent':p.online?'Thinking…':'Reconnecting…'
-      card.classList.toggle('sent',r.entries.has(p.number))
-    }
   }
   /** What the host's phone offers. It mirrors the buttons on this screen, or nothing in the lobby. */
   function menu():ReturnType<HostDesk['menu']>{
@@ -720,7 +524,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     const done=phase==='final'
     // Releasing a held phase and pausing both give a button a new meaning.
     const out=leaveOut(r)
-    return {screen:[r.id,r.ballotIndex,phase,r.held,paused,out?.key].join(),next:{label,on:!next.disabled},
+    return {screen:[r.id,show.key(r),phase,r.held,paused,out?.key].join(),next:{label,on:!next.disabled},
       skip:out && {label:out.label,sure:out.sure},
       early,
       extend:r.seconds?'+15 s':undefined,

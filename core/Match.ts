@@ -1,4 +1,4 @@
-import type { RoundState } from './RoundState'
+import type { Round } from './BaseRound'
 
 export type Standing = { seat:number; total:number; place:number }
 
@@ -9,7 +9,7 @@ export class Match {
   constructor(readonly length:number) {}
   get finished() { return this.played >= this.length }
   /** Add a finished round once and share the totals with its private phone views. */
-  record(round:RoundState) {
+  record(round:Round) {
     if (round.phase !== 'result' || round.standings) return
     this.played++
     const points = round.points()

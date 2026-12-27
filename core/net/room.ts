@@ -1,5 +1,5 @@
 import type { LiveInputs } from '../live'
-import type { RoundState } from '../RoundState'
+import type { Round } from '../BaseRound'
 // One instance per game. Only the TV owns it. Tokens are never part of a view.
 export type Settings = {
   id: string
@@ -72,7 +72,7 @@ export function validCode(code: string, size=6) {
 }
 export class Room {
   private owners: Owner[] = []
-  round?: RoundState
+  round?: Round
   live?: LiveInputs
   locked = false
   ended = false
