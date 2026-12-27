@@ -1,6 +1,6 @@
 # JSX screens, SCSS styles, extras and life without Phaser
 
-**Status:** in progress. Tasks 1 to 6 are done.
+**Status:** in progress. Tasks 1 to 7 are done.
 
 **Goal:** a game's screens read like HTML, and its styles never mention the game's name.
 
@@ -94,7 +94,7 @@ Vibration works on Android. Browsers on iPhones do not offer it, so the switch i
 5. **Copycats sheets** to SCSS, split into parts, compared by screenshot.
 6. **Extras.** `core/extras.ts`, `src/extras/vibration.ts` and the switches on the phone.
    Test: moments reach phones once, a game and a player can turn one off, a broken extra harms nothing, and the site builds with an extra or a game deleted.
-7. **Remaining games.** Wild Cards (done), Noise Complaint (done) and Front Page Faces move to steps, JSX and SCSS together, one at a time. The owner plays each before the next starts. The old round system goes once the last has moved.
+7. **Remaining games.** Wild Cards (done), Noise Complaint (done) and Front Page Faces (done) move to steps, JSX and SCSS together, one at a time. The owner plays each before the next starts. The old round system went once the last had moved (done).
 8. **Replace Phaser**, last. See below.
 
 ## Replacing Phaser

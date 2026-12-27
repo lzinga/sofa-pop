@@ -12,9 +12,9 @@ A game is four rounds. Instructions appear on the TV only. Phones show the promp
 | --- | --- | --- |
 | Get ready | The prompt, very big, and what to do | "Look at the TV!" |
 | Create | The prompt and who is still thinking. Three sealed speakers land on a card the moment its story is in, without giving it away | Three empty beats, eight sound pads, **Surprise me** and **Send story** |
-| The show | The prompt stays on top while every story plays by itself, one sound at a time, about four seconds each. The last sound keeps everybody waiting 0.7 seconds longer | "Look at the TV!" |
-| Vote | A question about the prompt over all stories, each with **Play story** for a replay | One vote, never for yourself |
-| Results | A short drumroll, votes and points, then the winning story once more | Your points |
+| The show | The prompt stays on top while every story plays by itself, one sound at a time, about four seconds each. You hear the sounds and see their waveforms, but neither their names nor whose story it is. The last sound keeps everybody waiting 0.7 seconds longer | "Look at the TV!" |
+| Vote | A question about the prompt over all stories, each with **Play story** for a replay. Cards are called Story 1, Story 2 and so on. The makers and the names of the sounds stay secret | Story 1, Story 2 and so on. One vote, never for yourself |
+| Results | A short drumroll, whose story was whose, the names of all sounds, votes and points, then the winning story once more | Your points |
 
 - Each round judges the prompt another way: the funniest take, the best surprise ending, the most drama, then whoever nailed it. It changes only the vote question. Any three distinct sounds count.
 - With tied stories there is no encore. With more than six players there is none either, so the round does not drag. **Next round** skips it.
@@ -40,7 +40,7 @@ Each player gets a personal set of eight sounds each round. Three are weird and 
 
 - Each phone gets the scene and the ids of its own eight sounds. A story is three of those ids. The TV refuses any other sound.
 - [round.ts](round.ts) has the rules. [story.tsx](story.tsx) is the step: the phone, the TV card and its performance. [round/](round) holds the TV styles by part. [player.ts](player.ts) loads clips and plays one story at a time. Only the TV loads and plays clips. Keep the phone composer silent, including random picks and swaps.
-- There are no emoji in this game, and a test keeps it so. [player.ts](player.ts) measures each recording, and [story.tsx](story.tsx) draws it as a waveform. During the show the same loudness drives the speaker, the bars and the player's character through `--loud`. The motion is in [round/show.scss](round/show.scss) and [round/sent.scss](round/sent.scss). Animals are orange and hop, people are pink and sway, things are blue and rattle.
+- There are no emoji in this game, and a test keeps it so. [player.ts](player.ts) measures each recording, and [story.tsx](story.tsx) draws it as a waveform. During the show the same loudness drives the speaker, the bars and the player's character through `--loud`. The motion is in [round/show.scss](round/show.scss) and [round/sent.scss](round/sent.scss). Once the votes are in, animals are orange, people pink and things blue. Before that the TV shows neither names nor colors.
 - **Use menus instead** is a keyboard and screen reader version of the beats. It is invisible until it gets the keyboard focus. Browser tests rely on it.
 - [audio/music.ts](audio/music.ts) nearly stops during writing and voting, and dips further while a story plays.
 - [audio/round.ts](audio/round.ts) and [audio/buttons.ts](audio/buttons.ts) reuse some clips on the TV.

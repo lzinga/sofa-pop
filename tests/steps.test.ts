@@ -10,17 +10,19 @@ import { drawStep } from '../core/steps/draw'
 import { defineRound, defineStep, type Placed, type StepRules } from '../core/steps/step'
 import { textStep } from '../core/steps/text'
 import { voteStep } from '../core/steps/vote'
+import { spot } from './faces'
 
 const say=textStep({seconds:30,limit:20})
 const pick=choiceStep({seconds:20})
 const accuse=voteStep({seconds:20})
+const mark=ballotStep({seconds:20,letters:false})
 const sketch=drawStep({seconds:60})
 const line='[[1,10,10,15,12]]'
 
 function table(play:Placed[],size=4,rules:Partial<StepRules>={}) {
   let now=0
   const seats:Seat[]=Array.from({length:size},(_,i)=>({i,number:i+1,name:'P'+(i+1),online:true,local:false}))
-  const game=defineRound({steps:{say,pick,accuse,sketch},
+  const game=defineRound({steps:{say,pick,accuse,mark,sketch},
     deal:()=>({title:'Test',brief:['Go'],play,score:()=>0,result:()=>'Done',...rules})})
   const r=new StepRound(game,seats,7,1,seats)
   r.clock=()=>now
@@ -278,14 +280,14 @@ test('a ballot tells equal answers apart and refuses your own',()=>{
 
 test('the favourite: a point per vote, one more for the top, and lines that count the votes really cast',()=>{
   const play=(size:number,votes:(number|undefined)[])=>{
-    const told=say.ask({question:'Q'}), {vote,rules}=favourite(told,accuse,'Best?')
+    const told=say.ask({question:'Q'}), {vote,rules}=favourite(told,mark,'Best?')
     const t=table([told,vote],size,rules)
     for(const {number:n} of t.seats) t.act(n,'A'+n)
     assert.ok(t.r.advance() && t.r.held && !t.r.pointless)
     t.open()
     assert.deepEqual(t.r.crowd.length,size)
-    assert.ok(t.act(1,1),'not for yourself')
-    votes.forEach((v,i)=>{if(v) assert.equal(t.act(i+1,v),undefined)})
+    assert.ok(t.act(1,spot(t.r,1)),'not for yourself')
+    votes.forEach((v,i)=>{if(v) assert.equal(t.act(i+1,spot(t.r,v)),undefined)})
     if(!t.r.ready) t.late()
     assert.ok(t.r.advance())
     return {result:t.r.result(),ending:t.r.rules.ending!(t.r),points:[...t.r.points().values()],tally:t.r.rules.tally!(2,t.r)}
@@ -301,7 +303,7 @@ test('the favourite: a point per vote, one more for the top, and lines that coun
 
 test('two answers share the win without a pointless vote, unless a third person can judge',()=>{
   for(const back of [false,true]){
-    const told=say.ask({question:'Q'}), {vote,rules}=favourite(told,accuse,'Best?')
+    const told=say.ask({question:'Q'}), {vote,rules}=favourite(told,mark,'Best?')
     const t=table([told,vote],3,rules)
     t.act(1,'A')
     t.act(2,'B')
@@ -312,7 +314,7 @@ test('two answers share the win without a pointless vote, unless a third person 
     if(back){
       assert.equal(t.r.pointless,undefined)
       t.open()
-      for(const [seat,v] of [[1,2],[2,1],[3,1]]) assert.equal(t.act(seat,v),undefined)
+      for(const [seat,v] of [[1,2],[2,1],[3,1]]) assert.equal(t.act(seat,spot(t.r,v)),undefined)
       assert.ok(t.r.advance())
       assert.equal(t.r.result(),'#1 P1 wins!')
     } else {

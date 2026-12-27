@@ -1,0 +1,75 @@
+// Rolled-up papers wait on the doorstep. One after another opens in the middle of the TV.
+.rolled {
+  position: relative;
+
+  .frontPage { visibility: hidden }
+  &::after {
+    content: "🗞️";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: min(16vh, calc(60vh / var(--cols)));
+  }
+}
+
+// The pages open over the table, which stays in sight in between.
+&.showing > main { display: grid }
+> section.stage { position: absolute; z-index: 4; inset: 0; padding: 0; pointer-events: none }
+.doorstep {
+  --cols: 1;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #21082af0;
+
+  .frontPage {
+    gap: .8vh;
+    width: min-content;
+    min-width: 64vh;
+    padding: 1.2vh 2.4vh;
+    box-shadow: 0 2vh 6vh #0009;
+    transform: rotate(-1deg);
+  }
+  .masthead { font-size: 5vh }
+  .smallPrint { font: italic 700 2.6vh/1.1 $serif }
+  .headline { max-width: 64vh; font: 900 3.6vh/1.05 $serif; text-wrap: balance }
+  .photo { --size: 51vh !important }
+  .caption { max-width: 64vh; font-size: 3.6vh }
+  .byline { font: 3.6vh/1.1 Lilita; overflow-wrap: anywhere }
+
+  // The old face hangs beside the photo, so it never covers the new one.
+  .before {
+    position: absolute;
+    top: 22vh;
+    left: -13vh;
+    padding: 1vh 1vh .5vh;
+    font: 2.8vh/1.2 Lilita;
+    background: #fff;
+    box-shadow: 0 .8vh 2vh #0008;
+    transform: rotate(-7deg);
+
+    img { display: block; width: 20vh; height: 20vh }
+    span { display: block }
+  }
+}
+
+@include motion {
+  &[data-step=vote] main.dealt article { animation: facesToss .5s ease-out backwards }
+  .doorstep { animation: facesDusk .2s }
+  .doorstep .frontPage { animation: facesThud .55s ease-out }
+}
+// Stays small while it turns, so a card never leaves the grid.
+@keyframes facesToss {
+  0% { opacity: 0; transform: translateY(-30vh) rotate(-200deg) scale(.2) }
+  70% { opacity: 1; transform: rotate(7deg) scale(.8) }
+  100% { transform: none }
+}
+@keyframes facesDusk { from { opacity: 0 } }
+@keyframes facesThud {
+  0% { transform: translateY(-70vh) rotate(-24deg) scale(1.25) }
+  60% { transform: rotate(3deg) scale(1.02) }
+  74% { transform: rotate(-2deg) scale(.97) }
+  100% { transform: rotate(-1deg) }
+}

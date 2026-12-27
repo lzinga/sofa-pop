@@ -1,8 +1,7 @@
-import { Round } from './BaseRound'
+import { Round, type RoundView } from './BaseRound'
 import type { Seat } from './net/room'
 import type { Act, CardTv, Placed, StepGame, StepRules } from './steps/step'
 import { shuffle } from './deck'
-import type { RoundView } from './RoundState'
 
 const sizeLimit=65536
 
@@ -193,6 +192,16 @@ export class StepRound extends Round {
     next.held=true
     return next
   }
+  /** The match is over. Drop all answers, because they may be photos. */
+  forget() {
+    if(this.phase==='result') {
+      const points=this.points(), result=this.result()
+      this.points=()=>points
+      this.result=()=>result
+    }
+    this.given.clear()
+    this.drafts.clear()
+  }
   /** Everybody who took part. Somebody the host went on without, and who never answered, keeps their old total. */
   points() {
     const answered=(seat:number)=>[...this.given.values()].some(answers=>answers.has(seat))
@@ -201,7 +210,7 @@ export class StepRound extends Round {
   }
   result() { return this.rules.result(this) }
   view(seat:number):RoundView {
-    const base={id:this.id,variant:this.rules.variant,phase:this.phase,prompt:''}
+    const base={id:this.id,variant:this.rules.variant,phase:this.phase}
     const seconds=this.seconds, paused=this.timer?.pausedAt!==undefined
     if(this.phase==='result') return this.held?{...base,sent:false,wait:true}:{...base,sent:false,...this.seated.some(p=>p.number===seat)?
       {result:this.result(),score:this.score(seat)}:{wait:true}}

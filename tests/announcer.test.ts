@@ -3,7 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test, { mock } from 'node:test'
 import { Announcer, rest, slug, type Line } from '../core/Announcer'
-import { RoundState } from '../core/RoundState'
+import { StepRound } from '../core/StepRound'
+import { advance, face, send, vote } from './faces'
 import type { Seat } from '../core/net/room'
 import { games } from '../src/catalog'
 import { voicePacks } from '../src/recordings'
@@ -155,20 +156,19 @@ test('a line must fit before the next screen, and missing clips or silence never
 })
 
 test('the announcer describes the same ending as the TV',()=>{
-  const face=games.find(g=>g.id==='front-page-faces')!
   const seen=new Set<string|undefined>()
   for(let n=0;n<600;n++) {
     const size=face.minPlayers+n%5
     const seats:Seat[]=Array.from({length:size},(_,i)=>({i,number:i+1,name:'P'+i,online:true,local:false}))
-    const r=new RoundState(face.round!,seats,1), star=1
-    for(const p of seats) r.entries.set(p.number,'🤩')
-    r.phase='vote'
+    const r=new StepRound(face.play!,seats,1), star=1
+    for(const p of seats) send(r,p.number)
+    advance(r)
     for(const p of seats){
       const others=seats.filter(o=>o!==p && (n%3 || o.number!==star)), any=others[Math.floor(Math.random()*others.length)].number
-      r.votes.set(p.number,n%3===1 && p.number!==star?star:any)
+      assert.equal(vote(r,p.number,n%3===1 && p.number!==star?star:any),undefined)
     }
-    r.phase='result'
-    const text=r.result(), ending=r.ending
+    advance(r)
+    const text=r.result(), ending=r.rules.ending!(r)
     seen.add(ending)
     assert.equal(ending==='clean-sweep',/Every single vote/.test(text),text)
     assert.equal(ending==='winner' || ending==='clean-sweep',/wins!/.test(text),text)

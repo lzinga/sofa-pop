@@ -62,8 +62,6 @@ export interface Show<R extends Round=Round> {
   key(r:R):unknown
   /** The screen is about to be cleared. */
   clear():void
-  /** The host went on without somebody during this step. */
-  excused?(r:R):void
   /** The cards perform by themselves, so nobody talks over them. */
   performing?(r:R):boolean
   volume?():void

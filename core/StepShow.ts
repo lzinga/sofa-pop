@@ -15,19 +15,20 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
 
   const later=(clean:void | (()=>void))=>{ if(clean) tv.cleanups.push(clean) }
   const aside=(r:StepRound,late?:string)=>r.current.aside?.(late) ?? (late?'Still busy: '+late:'')
-  function person(r:StepRound,main:HTMLElement,seat:number,position:number){
+  function person(r:StepRound,main:HTMLElement,seat:number,position:number,secret?:string){
     const card=element('article',main), head=element('header',card)
     card.dataset.seat=String(seat)
     card.style.setProperty('--i',String(position))
-    head.append(portrait(tv.game,r.seated.find(p=>p.number===seat)!.i))
-    element('b',head,r.name(seat))
+    if(!secret) head.append(portrait(tv.game,r.seated.find(p=>p.number===seat)!.i))
+    element('b',head,secret?secret+' '+(position+1):r.name(seat))
     return card
   }
   function place(r:StepRound,card:HTMLElement,from:Placed,seat:number){
-    const act=r.card(element('div',card),from,seat,{seat,ahead:r.phase==='step',volume:()=>tv.sound.audio(true),
+    const act=r.card(element('div',card),from,seat,{seat,round:r,position:r.order.filter(n=>r.answers(from).has(n)).indexOf(seat)+1,ahead:r.phase==='step',volume:()=>tv.sound.audio(true),
       playing(on){ card.classList.toggle('playing',on); tv.listen(on) }})
-    if(act) acts.push({seat,show:act.show,intro:act.intro,stop:act.stop,volume:act.volume})
+    if(act) acts.push({...act,seat})
   }
+  const loud=()=>acts.some(act=>act.loud)
   /** One card after another gets the stage. Pausing waits between cards. */
   async function perform(r:StepRound,shows:typeof acts,pause:number,done:()=>void){
     const mine=tour, rest=async(ms:number)=>{
@@ -40,13 +41,18 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
       turn++
       tv.refresh()
       unstage()
-      const stage=element('section',tv.root), head=element('header',stage)
+      if(!act.loud) tv.effect(r.phase==='result'?'encore':'page')
+      const stage=element('section',tv.root)
       stage.className='stage'
       tv.root.querySelector('main')!.after(stage)
       tv.root.classList.add('showing')
-      head.append(portrait(tv.game,r.seated.find(p=>p.number===act.seat)!.i))
-      element('b',head,r.name(act.seat))
-      if(act.intro) element('span',head,act.intro)
+      if(!act.bare) {
+        const head=element('header',stage)
+        const secret=r.phase==='step' && r.current.cards?.anonymous
+        if(!secret) head.append(portrait(tv.game,r.seated.find(p=>p.number===act.seat)!.i))
+        element('b',head,secret?secret+' '+turn:r.name(act.seat))
+        if(act.intro) element('span',head,act.intro)
+      }
       await act.show(element('div',stage)).catch(()=>{})
       if(mine!==tour || r.phase!=='result' && !await rest(800)) return
     }
@@ -63,12 +69,12 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
   }
   /** Seconds until every card is on the table. Zero if they perform first. */
   function dealCards(r:StepRound,main:HTMLElement){
-    const {from,every=pace.every}=r.current.cards!
+    const {from,every=pace.every,anonymous}=r.current.cards!
     // Late voters may be at the table without a card of their own.
     const seats=r.order.filter(n=>r.answers(from).has(n)), wait=every*(seats.length>5?.66:1)
     main.className='dealt'
     main.style.setProperty('--cols',tv.cols(seats.length))
-    seats.forEach((seat,i)=>place(r,person(r,main,seat,i),from,seat))
+    seats.forEach((seat,i)=>place(r,person(r,main,seat,i,anonymous),from,seat))
     if(acts.length){
       tv.root.style.setProperty('--deal','.2s')
       main.querySelectorAll('button').forEach(b=>{b.disabled=true})
@@ -102,7 +108,7 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     tv.buttons(!r.held?answered:r.voting?'Start voting':'Start')
     if(r.held){
       tv.effect('reveal')
-      if(cards) tv.say('reveal',{delay:.2,within:acts.length?1.75:undefined})
+      if(cards) tv.say('reveal',{delay:.2,within:loud()?1.75:undefined})
       tv.beat(look)
       if(acts.length) void perform(r,acts,1.8,()=>tv.beat(1))
     }
@@ -200,11 +206,11 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     }
     tv.label=r.final?'Final scores':'Next round'
     tv.beat(pace.verdict)
-    // The encore shares the time of the result, and does the talking.
+    // The encore shares the time of the result, and may do the talking.
     const winners=[...tv.root.querySelectorAll<HTMLElement>('main .winner')]
     const bow=r.rules.encore && winners.length===1?acts.filter(act=>act.seat===Number(winners[0].dataset.seat)):[]
+    if(!bow.some(act=>act.loud)) comment(r)
     if(bow.length) void perform(r,bow,.45,endShow)
-    else comment(r)
   }
 
   return {
@@ -284,8 +290,12 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
       acts=[]
       turn=0
     },
-    performing:r=>r.held && tv.phase==='step' && acts.length>0,
+    performing:r=>r.held && tv.phase==='step' && loud(),
     volume:()=>acts.forEach(act=>act.volume?.()),
-    cleanup(){ shown='' }
+    cleanup(r){
+      shown=''
+      game.cleanup?.()
+      r?.forget()
+    }
   }
 }

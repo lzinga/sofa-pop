@@ -6,7 +6,6 @@ import type { Announcer, Cue } from './Announcer'
 import type { Round } from './BaseRound'
 import type { Show, Stage } from './Show'
 import { stepShow } from './StepShow'
-import { voteShow } from './VoteShow'
 import type { Session } from './Session'
 import type { HostButton, HostDesk, Seat } from './net'
 import { graphemes } from './net/room'
@@ -27,7 +26,7 @@ export interface RoundSound {
   voice?:Announcer
 }
 
-// Seconds the TV waits before it moves on by itself. Input deadlines are owned by RoundState.
+// Seconds the TV waits before it moves on by itself. Input deadlines are owned by the round.
 const pace={
   read:(lines:string[])=>Math.max(6,Math.ceil(3+lines.join(' ').split(/\s+/).length/3)),
   recap:8,    // the longest a brief may take right after the rules
@@ -123,7 +122,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     refresh:()=>update(),
     record:r=>match!.record(r)
   }
-  const show:Show=game.play?stepShow(stage,game.play):voteShow(stage,game.round!)
+  const show:Show=stepShow(stage,game.play!)
   scene.events.once('shutdown',close)
   const leave=()=>{close();session.publish()}
 
@@ -166,7 +165,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     el.classList.toggle('urgent',remaining<=10)
     el.toggleAttribute('data-paused',paused)
     el.style.setProperty('--time',100*remaining/r.duration+'%')
-    if(game.round?.renderTimer)game.round.renderTimer(el,{seconds:remaining,duration:r.duration,paused})
+    if(game.play!.renderTimer)game.play!.renderTimer(el,{seconds:remaining,duration:r.duration,paused})
     else el.textContent=(paused?'Ⅱ ':'')+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')
     if(!paused && remaining>0 && remaining<=10 && remaining!==previousSecond)sound.countdown?.(remaining)
     previousSecond=remaining
@@ -226,7 +225,6 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       id=next.id
       phase=''
     } else {
-      show.excused?.(r)
       size(r.players.length)
     }
     session.publish()

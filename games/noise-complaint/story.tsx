@@ -16,8 +16,8 @@ function fill(pads:string[],story=['','','']) {
   const spare=shuffle(pads.filter(id=>!story.includes(id)))
   return story.map(id=>id || spare.pop()!)
 }
-// Host lines that change from player to player.
-const intros=['presents…','swears this is how it went…','heard it through the wall…','would like to blame the dog…','has no regrets…']
+// Lines that change from card to card. They must not tell whose it is.
+const intros=['is a true story…','swears this is how it went…','heard it through the wall…','would like to blame the dog…','has no regrets…']
 
 /** The real shape of a recording, so no two sounds look alike. The bars light up in time with it. */
 function Wave({id,bars}:{id:string;bars:number}) {
@@ -97,6 +97,7 @@ export const storyStep=(seconds:number)=>defineStep<Studio,string[]>({
     render(<div class="crates" role="img" aria-label="Sent">{beats.map(()=><Speaker/>)}</div>,root)
   },
 
+  // Until the votes are in, people only hear a story. Whose it is and what the sounds are called comes with the result.
   card(root,answer,tv) {
     const story=answer.map(soundOf), ahead=!!tv?.ahead
     // on is the beat that plays now. The big stage shows a question mark for every beat after reached.
@@ -105,9 +106,9 @@ export const storyStep=(seconds:number)=>defineStep<Studio,string[]>({
     if(tv) void preload(story).then(draw)
     function draw() {
       render(<>
-        <div class={hush?'story hush':'story'}>
-          {story.map((sound,i)=><span class={i===on?'on':''} data-kind={sound.kind}>
-            <i aria-hidden="true"><Wave id={sound.id} bars={7}/></i><span>{sound.name}</span>
+        <div class={'story'+(ahead?' secret':'')+(hush?' hush':'')}>
+          {story.map((sound,i)=><span class={i===on?'on':''} data-kind={ahead?undefined:sound.kind}>
+            <i aria-hidden="true"><Wave id={sound.id} bars={ahead?20:7}/></i>{!ahead && <span>{sound.name}</span>}
           </span>)}
         </div>
         {tv && <button type="button" data-play="" onClick={()=>stop?stop():play()}>
@@ -120,11 +121,11 @@ export const storyStep=(seconds:number)=>defineStep<Studio,string[]>({
         <div class="windows" aria-hidden="true">
           {Array.from({length:6},(_,i)=><i class={i<=reached*2+1?'lit':''}/>)}
         </div>
-        <div class={over?'line bow':'line'}>
+        <div class={'line'+(ahead?' secret':'')+(over?' bow':'')}>
           {story.map((sound,i)=>
-            <span key={i} class={i===on?'on':i>reached?'soon':''} data-kind={sound.kind}>
+            <span key={i} class={i===on?'on':i>reached?'soon':''} data-kind={ahead?undefined:sound.kind}>
               <i aria-hidden="true"><Speaker/><Wave id={sound.id} bars={24}/></i>
-              <span>{sound.name.split(' ').map((word,n)=><>{n?' ':''}<em style={{'--word':n}}>{word}</em></>)}</span>
+              {!ahead && <span>{sound.name.split(' ').map((word,n)=><>{n?' ':''}<em style={{'--word':n}}>{word}</em></>)}</span>}
             </span>)}
         </div>
       </>,stage)
@@ -159,7 +160,8 @@ export const storyStep=(seconds:number)=>defineStep<Studio,string[]>({
     }
     draw()
     if(tv) return {
-      intro:intros[tv.seat%intros.length],
+      loud:true,
+      intro:intros[tv.position%intros.length],
       show:box=>new Promise(done=>{
         stage=box
         over=false

@@ -35,7 +35,7 @@ async function run() {
       await tv.mouse.move(4,4)
       await tv.waitForTimeout(700)
     }
-    const stage=(phase:string,timeout=30000)=>tv.locator('#partyRound[data-phase='+phase+']').waitFor({timeout})
+    const stage=(phase:string,timeout=30000)=>tv.locator('#partyRound'+(phase==='face' || phase==='vote'?'[data-step='+phase+']':'[data-phase='+phase+']')).waitFor({timeout})
     await tv.goto(base)
     await screen('Host a party')
     await press(335,572)
@@ -95,11 +95,11 @@ async function run() {
     // The tab is gone, but the link still leads to the same seat.
     phones[2]=watch(await devices[2].newPage())
     await phones[2].goto(link)
-    await stage('write')
+    await stage('face')
     console.log('The brief waited for a lost phone, and a new tab took its seat back.')
 
     const send=async (p:Page)=>{
-      await p.locator('#round[data-phase=write] [data-mask]').first().tap()
+      await p.locator('#round[data-step=face] [data-mask]').first().tap()
       await p.locator('[data-print]').tap()
       await p.locator('#round[data-sent=true]').waitFor()
     }
@@ -123,12 +123,12 @@ async function run() {
     await send(phones[0])
     await send(phones[1])
     await stage('vote')
-    await phones[0].locator('#round[data-phase=vote] [data-vote]').first().waitFor({timeout:45000})
+    await phones[0].locator('#round[data-step=vote] [data-pick]:enabled').first().waitFor({timeout:45000})
     console.log('The show ran without the sleeping phone.')
     await tv.locator('strong.waiting').filter({hasText:'Sam'}).waitFor()
     await snap('vote')
     await phones[2].goto(link)
-    for(const p of phones) await p.locator('[data-vote]').first().tap()
+    for(const p of phones) await p.locator('[data-pick]:enabled').first().tap()
     await stage('result')
     await tv.locator('#result').waitFor()
 

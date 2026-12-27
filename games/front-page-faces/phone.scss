@@ -1,0 +1,27 @@
+// Pick a picture, then edit it. The whole editor fits one phone screen, so the page gives up its margins.
+@at-root body:has(#{&}[data-input]:not([hidden])) {
+  overscroll-behavior: none;
+  padding: env(safe-area-inset-top) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+
+  main { margin-top: 6px; padding: 6px 8px }
+}
+&[data-input] :is(#roundReceipt, #roundIssue) { margin: 4px 0 }
+
+.headline {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  margin: 0 0 6px;
+  padding: 3px 6px 4px;
+  font: 900 19px/1.08 $serif;
+  text-wrap: balance;
+  color: $print;
+  background: $paper;
+  border-block: 4px double;
+}
+.status {
+  margin: 4px 0;
+  color: #9b2539;
+
+  &:empty { display: none }
+}

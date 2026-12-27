@@ -117,30 +117,10 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
           place+(['st','nd','rd'][place-1] ?? 'th')+' place'
     }
   } else if (step.sent) {
-    const voting = step.phase === 'vote' || !!step.step && !!game.play?.steps[step.step.name]?.vote
+    const voting = !!step.step && !!game.play?.steps[step.step.name]?.vote
     heading.textContent = step.kept?'Time’s up! We sent what you had.':
-      step.auto?((game.play ?? game.round)?.timeoutMessage ?? 'Time’s up! Auto entry.'):
+      step.auto?(game.play?.timeoutMessage ?? 'Time’s up! Auto entry.'):
       step.abstained?(voting?'Voting closed':'Time’s up!'):voting?'Voted!':'Sent!'
-  } else if (step.phase === 'vote') {
-    heading.textContent = step.prompt
-    const order=step.choices ?? view.seats.map(p=>p.number)
-    for (const [index,id] of order.entries()) {
-      const seat=view.seats.find(p=>p.number===id)
-      if(!seat || seat.number===view.mine)continue
-      const vote = document.createElement('button')
-      vote.type = 'button'
-      vote.dataset.vote = String(seat.number)
-      const label=game.round?.anonymousLabel
-      if(label) vote.textContent=label+' '+(index+1)
-      else {
-        vote.textContent='#'+seat.number+' '+seat.name
-        const character=document.createElement('small')
-        character.textContent=game.cast[seat.i].name
-        vote.append(character)
-      }
-      vote.onclick = () => submit(seat.number)
-      body.append(vote)
-    }
   } else {
     // For focus and screen readers. The question itself is the visible heading.
     heading.textContent = 'Your turn'
@@ -149,7 +129,6 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
     if (controls) cleanup = controls.phone(body,step.step!.prompt,submit,value=>{if(key===active)send('draft:'+step.id+place,value)},
       // The network may turn an absent draft into null.
       step.step!.saved ?? undefined)
-    else if (game.round) cleanup = game.round.compose(body,step.prompt,submit,step.variant,value=>{if(key===active)send('draft:'+step.id,value)},step.role)
     else roundError('Update this controller by reloading the page.')
   }
   heading.focus({preventScroll:true})

@@ -3,6 +3,9 @@ import type { StepRound } from '../StepRound'
 /** What one card on the TV may use. */
 export interface CardTv {
   seat:number
+  /** The place of the card among the others, from one. The same all round. */
+  position:number
+  round:StepRound
   /** The show is still to come, so the card should not give itself away yet. */
   ahead:boolean
   /** From 0 to 1. */
@@ -16,6 +19,10 @@ export interface Act {
   show(stage:HTMLElement):Promise<void>
   /** Beside the name on the stage. */
   intro?:string
+  /** It makes a sound of its own, so nobody talks and the TV adds no noise. */
+  loud?:boolean
+  /** It fills the stage itself, without the portrait and the name. */
+  bare?:boolean
   /** The phones open or the screen changes: end at once and hide nothing any more. */
   stop():void
   /** The volume changed. */
@@ -83,6 +90,8 @@ export interface AskOptions<Answer> {
     every?:number
     /** Replaces title once the phones open, for a question that was still a secret. */
     question?:string
+    /** Hides who made what until the result. The cards are called this and a number, such as 'Edition 2'. */
+    anonymous?:string
     /** The word before the count while cards perform, such as 'Now playing: 2 of 4'. */
     playing?:string
   }
@@ -154,8 +163,12 @@ export interface StepGame {
   fewest?:number
   /** What a phone says when a stand-in answer was sent for it. */
   timeoutMessage?:string
+  /** Draws the clock on the TV with code, for a timer that styles alone cannot make. Do not start another timer in it. */
+  renderTimer?(root:HTMLElement,time:{seconds:number;duration:number;paused:boolean}):void
   /** The first line of the brief when a round is dealt again because somebody left. */
   redeal?:string
+  /** Forget what this page kept during a match, such as photos. The TV and the phones run it when the match or the room ends. */
+  cleanup?():void
   /** turn counts from one and keeps counting through rematches in one room. */
   deal(table:{players:number[]; names:ReadonlyMap<number,string>; turn:number}):StepRules
 }

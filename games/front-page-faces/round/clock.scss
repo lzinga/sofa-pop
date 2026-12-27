@@ -1,0 +1,15 @@
+// A typeset press deadline, with no progress graphic.
+#countdown {
+  padding: .25vh 1.1vh;
+  font: 900 4vh/.95 Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  color: $print;
+  background: $paper;
+  border: .55vh double currentColor;
+  border-radius: .35vh;
+  transform: rotate(2deg);
+
+  &::before { content: "Deadline"; display: block; font: 2vh/1 Lilita; text-transform: uppercase; letter-spacing: .12em }
+  &.urgent { color: $paper; background: #a61636 }
+}
+@include step(vote) { #countdown::before { content: "Polls close" } }

@@ -57,7 +57,7 @@ async function run() {
       await tv.mouse.move(4,4)
       await tv.waitForTimeout(700)
     }
-    const stage=(phase:string)=>tv.locator('#partyRound[data-phase='+phase+']').waitFor({timeout:60000})
+    const stage=(phase:string)=>tv.locator('#partyRound'+(phase==='face' || phase==='vote'?'[data-step='+phase+']':'[data-phase='+phase+']')).waitFor({timeout:60000})
     await tv.goto(base)
     await screen('Host a party')
     await press(335,572)
@@ -111,8 +111,8 @@ async function run() {
     await stage('brief')
     await tv.click('#tvMenu')
     await tv.click('#next')
-    await stage('write')
-    await nana.locator('#round[data-phase=write] [data-mask]').first().tap()
+    await stage('face')
+    await nana.locator('#round[data-step=face] [data-mask]').first().tap()
     const canvas=nana.locator('.editor .canvas canvas')
     await nana.locator('[data-tool=draw]').tap()
     const box=(await canvas.boundingBox())!
@@ -127,21 +127,21 @@ async function run() {
     assert.equal(await nana.locator('[aria-label^=Quote]').inputValue(),'Hé, ça marche! 🐈')
     await nana.locator('[data-print]').tap()
     await nana.locator('#round[data-sent=true]').waitFor()
-    type Sent={type:string;value?:string}
+    type Sent={type:string;value?:{face?:string}}
     const entry=(await relays(nana)).flatMap(s=>s.sent).map(b=>util.unpack(new Uint8Array(b).buffer) as Sent)
-      .find(m=>m.type==='action' && m.value?.startsWith('data:image/jpeg'))!.value!
+      .find(m=>m.type==='action' && m.value?.face?.startsWith('data:image/jpeg'))!.value!.face!
     await nana.reload()
     await nana.locator('#round[data-sent=true]').waitFor()
     console.log('An edited picture of '+Math.round(entry.length/1024)+' KB went through the relay, and a reload kept the seat.')
     for(const p of [dad,sam,kiddo]) {
-      await p.locator('#round[data-phase=write] [data-mask]').first().tap()
+      await p.locator('#round[data-step=face] [data-mask]').first().tap()
       await p.locator('[data-print]').tap()
       await p.locator('#round[data-sent=true]').waitFor()
     }
     await stage('vote')
-    for(const p of family) await p.locator('#round[data-phase=vote] [data-vote]').first().waitFor({timeout:60000})
+    for(const p of family) await p.locator('#round[data-step=vote] [data-pick]:enabled').first().waitFor({timeout:60000})
     const shown=await tv.locator('#partyRound img').evaluateAll(all=>all.map(i=>(i as HTMLImageElement).src))
-    assert.ok(shown.includes(entry.split('\n')[0]),'The TV shows exactly the picture that was sent')
+    assert.ok(shown.includes(entry),'The TV shows exactly the picture that was sent')
     if(process.env.SOFA_PREVIEW) await tv.screenshot({path:path.join(process.env.SOFA_PREVIEW,'relay-vote.png')})
 
     // The server restarts. Its room lives on the TV, so everybody comes back to the same ballot.
@@ -152,7 +152,7 @@ async function run() {
     server.listen(port)
     await once(server,'listening')
     await nana.waitForFunction(()=>(window as unknown as {sockets:Spied[]}).sockets.at(-1)!.readyState===1)
-    for(const p of family) await p.locator('#round[data-phase=vote] [data-vote]').first().tap()
+    for(const p of family) await p.locator('#round[data-step=vote] [data-pick]:enabled').first().tap()
     await stage('result')
     await tv.locator('#result').waitFor()
     for(const p of family) await p.locator('#round[data-phase=result]').waitFor()

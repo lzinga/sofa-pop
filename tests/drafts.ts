@@ -40,7 +40,7 @@ async function run() {
       await tv.mouse.move(4,4)
       await tv.waitForTimeout(700)
     }
-    const stage=(phase:string)=>tv.locator('#partyRound[data-phase='+phase+']').waitFor()
+    const stage=(phase:string)=>tv.locator('#partyRound'+(phase==='face' || phase==='vote'?'[data-step='+phase+']':'[data-phase='+phase+']')).waitFor()
     // The laptop has no Wi-Fi at first.
     let wifi=false
     await tv.route('**/discovery',route=>wifi?route.continue():route.fulfill({json:{origin:null}}))
@@ -98,7 +98,7 @@ async function run() {
     await tv.locator('#lead').filter({hasText:'Dad, tap'}).waitFor()
     await snap(tv,'guide')
     await boss.locator('#hostNext:enabled').filter({hasText:'Let’s play!'}).tap()
-    await stage('write')
+    await stage('face')
     assert.equal(await tv.locator('#partyRound article').count(),3)
     assert.equal(await tv.locator('strong.waiting').count(),0,'Nobody waits for Nana')
     await nana.goto(link)

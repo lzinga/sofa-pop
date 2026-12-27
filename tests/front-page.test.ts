@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { captionText, dealPrompt, masks, photoLimit, printLine, prompts, round, smallPrint } from '../games/front-page-faces/round'
+import { StepRound } from '../core/StepRound'
+import { masks, valid, type FrontPage } from '../games/front-page-faces/entry'
+import { printLine, smallPrint } from '../games/front-page-faces/papers'
+import { photoLimit } from '../games/front-page-faces/picture'
+import { prompts } from '../games/front-page-faces/prompts'
+import { captionText } from '../games/front-page-faces/quote'
+import { dealPrompt, round } from '../games/front-page-faces/round'
 import { blankField, copyField, dab, distort, drag, render, side, whole, type Box, type Brush, type Effect, type Pixels } from '../games/front-page-faces/warp'
 
 // The smallest JPEG frame that declares a size. No real photo needed.
@@ -11,26 +17,28 @@ function jpeg(width=side,height=side,padding=0) {
     255,0xc0,...word(11),8,...word(height),...word(width),1,1,17,0,...Array(padding).fill(7),255,0xd9
   ]).toString('base64')
 }
-const ok=(entry:string)=>round.valid(entry,'')
+const ok=(answer:unknown,edition=1)=>valid(answer,{question:'',edition})
+const family='👩‍👩‍👧‍👦'
 
 test('plain faces and edited pictures are valid, with or without a quote',()=>{
-  for(const entry of ['🤩',jpeg()]) {
-    assert.ok(ok(entry))
-    assert.ok(ok(entry+'\nI was framed!'))
+  for(const face of ['🤩',jpeg()]) {
+    assert.ok(ok({face}))
+    assert.ok(ok({face,quote:'I was framed!'}))
   }
-  assert.ok(ok('🤩\n'+'👩‍👩‍👧‍👦'.repeat(18)))
-  for(const bad of ['','Hello','duchess','\nHello',jpeg(4000,side),jpeg(side,240),jpeg(240,240),jpeg()+' ',
-    'data:image/svg+xml;base64,PHN2Zz4=',jpeg().replace('jpeg','png'),jpeg()+'\n'+'x'.repeat(33000)])
-    assert.ok(!ok(bad),bad.slice(0,40))
+  assert.ok(ok({face:'🤩',quote:family.repeat(18)}))
+  for(const face of ['','Hello','duchess',jpeg(4000,side),jpeg(side,240),jpeg(240,240),jpeg()+' ',7,null,undefined,
+    'data:image/svg+xml;base64,PHN2Zz4=',jpeg().replace('jpeg','png')])
+    assert.ok(!ok({face}),String(face).slice(0,40))
+  for(const bad of [null,'🤩',{},{face:jpeg(),quote:'x'.repeat(33000)},{face:'🤩',quote:7}]) assert.ok(!ok(bad))
 })
 
-test('the biggest picture with the longest quote still fits a round entry',()=>{
-  const full=jpeg(side,side,photoLimit*3/4-60)
-  assert.ok(full.length<=photoLimit && full.length>photoLimit-80)
-  const entry=full+'\n'+'👩‍👩‍👧‍👦'.repeat(29)
-  assert.ok(ok(entry))
-  assert.ok(entry.length<65536)
-  assert.ok(!ok(jpeg(side,side,photoLimit)))
+test('the biggest picture with the longest quote still fits one answer',()=>{
+  const face=jpeg(side,side,photoLimit*3/4-60)
+  assert.ok(face.length<=photoLimit && face.length>photoLimit-80)
+  const answer:FrontPage={face,quote:family.repeat(29),from:3}
+  assert.ok(ok(answer,4))
+  assert.ok(JSON.stringify(answer).length<65536)
+  assert.ok(!ok({face:jpeg(side,side,photoLimit)}))
 })
 
 test('captions are short, tidy and free of network addresses',()=>{
@@ -41,15 +49,15 @@ test('captions are short, tidy and free of network addresses',()=>{
   assert.equal(captionText('Visit '+address),null)
   assert.equal(captionText(42),null)
   // The TV only takes the tidy form, so a modified phone cannot skip the cleaning.
-  for(const bad of ['','  padded ','two\nlines','at '+address,'\u202Ebackwards','W'.repeat(41),'e'+'\u0301'.repeat(400)])
-    assert.ok(!ok('🤩\n'+bad),bad.slice(0,20))
+  for(const quote of ['','  padded ','two\nlines','at '+address,'\u202Ebackwards','W'.repeat(41),'e'+'\u0301'.repeat(400)])
+    assert.ok(!ok({face:'🤩',quote}),quote.slice(0,20))
 })
 
 test('every prompt runs once before any repeats, and none run back to back',()=>{
   assert.ok(prompts.length>=40 && masks.size===12)
   assert.equal(new Set(prompts).size,prompts.length)
   assert.ok(prompts.every(h=>h.length<=64))
-  let last=-1
+  let last=''
   for(let pass=0;pass<3;pass++) {
     const run=prompts.map(()=>dealPrompt())
     assert.equal(new Set(run).size,prompts.length)
@@ -57,26 +65,23 @@ test('every prompt runs once before any repeats, and none run back to back',()=>
     last=run.at(-1)!
   }
   // The phone needs to know the last round of each match, rematches included.
+  const seats=[1,2,3].map(number=>({number,i:number-1,name:'P'+number,online:true,local:false}))
   for(let n=1;n<=8;n++) {
-    const rules=round.create([1,2,3],n), [index,step]=rules.variant!.split('/').map(Number)
-    assert.equal(prompts[index],rules.title)
-    assert.equal(rules.prompt(1),rules.title)
-    assert.equal(step,(n-1)%4+1)
-    assert.equal(/Last edition/.test(rules.brief!.join()),step===4)
+    const r=new StepRound(round,seats,n), edition=(n-1)%4+1
+    assert.deepEqual(r.view(1).step!.prompt,{question:r.rules.title,edition})
+    assert.equal(/Last edition/.test(r.rules.brief.join()),edition===4)
+    assert.ok([...r.rules.brief,...r.rules.recap!].every(line=>line.length<=95))
   }
 })
 
 test('only the last round may point back to an earlier round',()=>{
-  const last='0/4'
-  for(const entry of ['1|','2|','3|']) {
-    assert.ok(round.valid(entry+jpeg(),'',last))
-    assert.ok(round.valid(entry+jpeg()+'\nStill me!','',last))
-    for(const early of ['0/1','0/2','0/3','']) assert.ok(!round.valid(entry+jpeg(),'',early))
+  const face=jpeg()
+  for(const from of [1,2,3]) {
+    assert.ok(ok({face,from},4))
+    assert.ok(ok({face,from,quote:'Still me!'},4))
+    for(const early of [1,2,3]) assert.ok(!ok({face,from},early))
   }
-  for(const bad of ['0|','4|','9|','2|2|','12|','|','2']) assert.ok(!round.valid(bad+jpeg(),'',last),bad)
-  assert.ok(round.valid(jpeg(),'',last))
-  // The biggest picture still fits with its mark.
-  assert.ok(round.valid('3|'+jpeg(side,side,photoLimit*3/4-60)+'\n'+'👩‍👩‍👧‍👦'.repeat(29),'',last))
+  for(const from of [0,4,9,-1,1.5,'2',null]) assert.ok(!ok({face,from},4),String(from))
 })
 
 test('ten papers print ten different short lines in every round',()=>{

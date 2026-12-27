@@ -60,7 +60,7 @@ function clearController(){
 }
 function reset() {
   clearController()
-  games.find(g=>g.id===snapshot?.game)?.round?.cleanup?.()
+  games.find(g=>g.id===snapshot?.game)?.play?.cleanup?.()
   clearRound()
   hideHost()
   idle()
@@ -267,7 +267,7 @@ function draw() {
     }
     return
   }
-  if(!seat || !view.round || view.round.score?.final)game.round?.cleanup?.()
+  if(!seat || !view.round || view.round.score?.final)game.play?.cleanup?.()
   if (view.round) {
     idle()
     clearTimeout(reactionTimer)

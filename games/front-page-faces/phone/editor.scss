@@ -1,0 +1,132 @@
+// Everything around the picture takes about 338 px. The picture gets the rest.
+.editor {
+  --pic: min(100%, max(200px, calc(100vh - 340px)));
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+
+  @supports (height: 1svh) { --pic: min(100%, max(200px, calc(100svh - 340px))) }
+}
+.canvas {
+  width: var(--pic);
+  aspect-ratio: 1;
+  touch-action: none;
+
+  canvas { display: block; width: 100%; height: 100%; border: 3px solid; border-radius: 10px; touch-action: none; cursor: crosshair }
+}
+.easel {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+
+  button { min-width: 0; min-height: 44px; margin: 0; padding: 0; touch-action: manipulation }
+  .name { display: block; font: 14px/1.1 Lilita }
+  [data-tool=undo] { background: #d9cdf0 }
+}
+
+// Tools
+.bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+
+  .icon { display: block; font-size: 21px; line-height: 1 }
+}
+.easel .bar button {
+  height: 45px;
+  background: #fffbf3;
+  box-shadow: 0 3px var(--ink);
+
+  &[aria-pressed=true] { background: var(--accent); box-shadow: inset 0 0 0 3px #c92a72; transform: none }
+}
+
+// Sizes, colours, stickers and effects of the chosen tool
+.options {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  touch-action: pan-x;
+
+  &::-webkit-scrollbar { display: none }
+  button {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 42px;
+    min-height: 0;
+    background: #fffbf3;
+    box-shadow: none;
+    touch-action: pan-x;
+
+    &[aria-pressed=true] { background: #93ead8 }
+  }
+  [data-size]::before {
+    content: "";
+    display: block;
+    width: 11px;
+    height: 11px;
+    margin: auto;
+    background: var(--ink);
+    border-radius: 50%;
+  }
+  [data-size=big]::before { width: 28px; height: 28px }
+
+  &[data-for=draw] {
+    gap: 4px;
+    padding: 0 6px;
+
+    button { flex: 0 1 44px }
+  }
+  [data-ink] {
+    flex-basis: 36px !important;
+    min-width: 26px !important;
+    height: 36px;
+    background: var(--ink-color) !important;
+    border-radius: 50%;
+
+    &[aria-pressed=true] { box-shadow: 0 0 0 2px var(--cream), 0 0 0 5px #c92a72; transform: none }
+  }
+  &[data-for=sticker] { justify-content: flex-start }
+  [data-stamp] canvas { display: block; width: 40px; height: 40px; margin: -2px auto }
+  [data-effect] {
+    flex: 1 1 0;
+    width: auto;
+    background: var(--accent);
+
+    .icon { display: block; font-size: 19px; line-height: 1 }
+  }
+}
+
+// Quote and send
+.quote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 54px;
+  gap: 6px;
+
+  input { height: 44px; min-height: 44px; margin: 0; padding: 4px 12px; -webkit-user-select: text; user-select: text }
+  button { font-size: 22px; background: #fffbf3; box-shadow: none }
+}
+.finish {
+  display: grid;
+  grid-template-columns: 54px 54px minmax(0, 1fr);
+  gap: 6px;
+  padding-bottom: 4px;
+
+  button { min-height: 48px; font-size: 22px; background: #fffbf3 }
+  [data-print] { font-size: 24px; background: var(--accent) }
+
+  // A camera or gallery photo also has a Crop button.
+  &:has(.reframe:not([hidden])) button { font-size: 18px }
+}
+.editor:has(.cropPanel[hidden]) .finish:has(.reframe:not([hidden])) { grid-template-columns: 44px 44px 52px minmax(0, 1fr) }
+
+@keyframes facesBoing { 0% { transform: none } 25% { transform: scale(1.07, .92) } 50% { transform: scale(.95, 1.05) } 75% { transform: scale(1.02, .98) } }
+@media (prefers-reduced-motion: no-preference) { .boing { animation: facesBoing .4s ease-out } }

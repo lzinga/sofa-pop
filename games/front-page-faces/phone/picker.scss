@@ -1,0 +1,62 @@
+// Where a face comes from
+[data-step=pick] .headline { padding: 10px 6px; font-size: 24px }
+.picker {
+  display: grid;
+  gap: 10px;
+
+  button { margin: 0 }
+}
+.sources {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+
+  button { min-height: 60px; font-size: 22px }
+  [data-second] { background: #fffbf3 }
+}
+.selfie {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  justify-items: center;
+
+  video {
+    grid-column: 1/-1;
+    width: min(100%, 54dvh);
+    aspect-ratio: 1;
+    object-fit: cover;
+    background: #21142d;
+    border-radius: 15px;
+    transform: scaleX(-1);
+  }
+}
+.faces, .earlier {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+
+  button {
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 0;
+    overflow: hidden;
+    font-size: clamp(38px, 12vw, 58px);
+    line-height: 1;
+    background: #ffe08a;
+  }
+  :is(canvas, img) { display: block; width: 100%; height: 100% }
+}
+.earlier {
+  &:empty { display: none }
+  button { outline: 4px solid var(--accent) }
+}
+.keep {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px;
+  background: #93ead8;
+
+  canvas { width: 62px; height: 62px; border-radius: 8px }
+}

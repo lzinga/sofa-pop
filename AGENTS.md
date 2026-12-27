@@ -22,7 +22,7 @@ Planned changes from the first family playtest are in [PLAYTEST.md](PLAYTEST.md)
 
 ## Choosing how a game runs
 
-Choose one gameplay entry on LobbyGame. **Use play for new games.** It lists reusable steps and leaves the rules to the game. round is the older write-and-vote flow, which Front Page Faces uses until it moves to steps. live gives phones direct control of a Phaser TV scene. Live games omit round, rounds and scoring. See [the controller example](tests/fixtures/live.ts) and [the live API](core/live.ts). Keep Phaser imports type-only in modules loaded by phones. Use npm run test:live to check input, release and exit. Set SOFA_PEER=1 to exercise local PeerJS.
+Choose one gameplay entry on LobbyGame. **play** lists reusable steps and leaves the rules to the game. All current games use it. **live** gives phones direct control of a Phaser TV scene. Live games omit play, rounds and scoring. See [the controller example](tests/fixtures/live.ts) and [the live API](core/live.ts). Keep Phaser imports type-only in modules loaded by phones. Use npm run test:live to check input, release and exit. Set SOFA_PEER=1 to exercise local PeerJS.
 
 ## Making a game from steps
 
@@ -37,7 +37,9 @@ Run `npm run new-game -- space-chefs "Space Chefs"`. It makes a small game that 
 - `cards` deals the answers to an earlier step on the TV before the phones open, as Copycats does before its vote. `aside` is the line beside the count, and `aloud` a recorded question.
 - `pace` sets the seconds of `show`, `done` and `reveal` for a step that comes many times in a row. `announce` names the spoken line as its vote opens. `suspense` in the round holds the points back for a moment. `games/wild-cards/round.tsx` uses all three.
 - `favourite(written, vote, question, options)` in `core/steps/favourite.ts` is the usual vote for the best answer: ballot, points, ties, tallies and the winner line. It returns `vote` for `play` and `rules` to spread. See `games/noise-complaint/round.ts`.
-- A `card` that returns an `Act` performs. The TV gives each card the stage before the vote, and `encore:true` brings the winner back. See `games/noise-complaint/story.tsx`.
+- **Voters never learn whose card they vote for.** `favourite` calls the cards `cards.anonymous` and a number, such as "Story 2", on the TV and on phones. Names and characters come with the result. A step that draws cards must not give them away either: `ahead` is true in its `card` until the votes are in, and `position` is the number to show. Only a vote for a player, as in Copycats, shows names.
+- A `card` that returns an `Act` performs. The TV gives each card the stage before the vote, and `encore:true` brings the winner back. `loud` keeps the announcer quiet meanwhile and `bare` leaves out the line above the stage. See `games/noise-complaint/story.tsx` and `games/front-page-faces/face.tsx`.
+- `cleanup` in `defineRound` runs on the TV and phones when a match or room ends. Drop photos and other private things there.
 - `sent` on a step draws what lands on a player's card once their answer is in, instead of "Sent". See `games/noise-complaint/story.tsx`.
 - `pass` skips a step nobody needs once the TV has shown its part, and says why.
 - `hidden` names a seat with a secret role. The TV stages the unmasking first, with the `caught` and `escaped` sounds and styles of the game. If that player is gone before answering, the round is dealt again. See `games/copycats/round.ts`.
@@ -63,7 +65,7 @@ Write screens as JSX with the helpers in `core/view.tsx`. Files with JSX end in 
 - An optional `theme.scss` holds colors and mixins that the TV and phone sheets of one game share.
 - Split a long sheet into files in `round/` or `phone/`. They need no list. The main sheet comes first, then the parts by name.
 - Animation names are shared by all games, so start them with the game. The build refuses duplicates.
-- Copycats and Noise Complaint show a long sheet split into parts. Front Page Faces still uses `.css`, where every rule needs `[data-game=...]`.
+- Copycats, Noise Complaint and Front Page Faces show a long sheet split into parts.
 
 ### Steps
 
@@ -90,21 +92,21 @@ An extra exports `extra:Extra` from [core/extras.ts](core/extras.ts). `src/extra
 
 ## How a round runs
 
-Rules (once per lobby visit), brief, write, reveal, vote, result, and final scores after the configured number of rounds. `core/RoundScreen.ts` holds what every match shares. `core/VoteShow.ts` draws write-and-vote rounds and `core/StepShow.ts` draws steps. Timings are in `pace` in each file. While a round is `held`, only the TV has something to show and phones say "Look at the TV!". The main button always acts at once and a countdown presses it by itself, except in the rules. RoundState owns deadlines, pauses, extensions and automatic entries. The host can add 15 seconds repeatedly. Phones open during subsequent briefs and the clock starts after the brief.
+Rules (once per lobby visit), brief, the steps of the game, result, and final scores after the configured number of rounds. `core/RoundScreen.ts` holds what every match shares. `core/StepShow.ts` draws the steps. Timings are in `pace` in each file. While a round is `held`, only the TV has something to show and phones say "Look at the TV!". The main button always acts at once and a countdown presses it by itself, except in the rules. StepRound owns deadlines, pauses, extensions and automatic answers. The host can add 15 seconds repeatedly. Phones open during subsequent briefs and the clock starts after the brief.
 
-- **Instructions belong on the TV.** Phones show the countdown, question and input, plus buttons, accessible labels, short errors and a short sent state. Put how-to text in `brief`, `recap`, `coach` and `voteCoach` of the round rules. `recap` replaces the first brief when the rules were just read, so it only says what the rules do not.
-- Style #countdown in the game’s TV styles. The TV supplies the time text, --time (percentage left), .urgent and [data-paused]. For custom artwork that needs code, implement renderTimer(root, {seconds, duration, paused}) in the game’s round.ts. Use the TV clock without starting another timer.
+- **Instructions belong on the TV.** Phones show the countdown, question and input, plus buttons, accessible labels, short errors and a short sent state. Put how-to text in `brief`, `recap` and the `coach` of a step. `recap` replaces the first brief when the rules were just read, so it only says what the rules do not.
+- Style #countdown in the game’s TV styles. The TV supplies the time text, --time (percentage left), .urgent and [data-paused]. For custom artwork that needs code, add renderTimer(root, {seconds, duration, paused}) to the game’s defineRound. Use the TV clock without starting another timer.
 - The longest-seated phone that is online is the host. `core/net/room.ts` hands the role over after ten seconds offline. `src/hostBar.ts` mirrors the TV controls, which are tucked into the top-left menu during rounds. Ending the room, choosing another game and freeing seats stay on the TV.
 - `core/Absence.ts` decides who is missing and when "Go without ..." appears. Nobody is skipped automatically. The TV waits only for phones it needs right now. A match may start while a phone in the lobby is offline, as long as enough others are online.
 - `core/Announcer.ts` picks spoken lines from each game’s `audio/announcer.json` and the shared `src/audio/announcer.json`. Put each MP3 in its corresponding `audio/ui/` folder. Only the TV loads them, and a missing clip is simply silent.
 
 ## Where to work
 
-- Put each game's labels, entry and draft validation, scoring exceptions, and presentation in its folder. The default scoring gives one point per vote plus a winner bonus. RoundRules.score can replace it. Rounds without votes always give zero. Set anonymousLabel to hide author names on both screens through voting. Customize game styles in its phone and round sheets.
-- Keep the engine reusable. Shared TV flow lives in `core/LobbyScene.ts`, `core/Guide.ts`, `core/BaseRound.ts` and `core/RoundScreen.ts`. `core/StepRound.ts` runs steps and `core/RoundState.ts` runs the older rounds from `core/round.ts`. The phone shell lives in `src/phone.ts` and `src/phoneRound.ts`.
+- Put each game's labels, entry and draft validation, scoring exceptions, and presentation in its folder. `favourite` gives one point per vote plus a winner bonus, and nothing without votes. Another `score` can replace it. Customize game styles in its phone and round sheets.
+- Keep the engine reusable. Shared TV flow lives in `core/LobbyScene.ts`, `core/Guide.ts`, `core/BaseRound.ts` and `core/RoundScreen.ts`. `core/StepRound.ts` runs the steps. The phone shell lives in `src/phone.ts` and `src/phoneRound.ts`.
 - Keep game rules, prompts, character art and sounds inside each game folder. Read `game.json`, `game.ts`, `scenes.ts` and `round.ts` together. Front Page Faces, Noise Complaint and Sketchy Business share `src/quickGame.ts`. Use stable character IDs. Change individual sprites and let the build pack the sheets.
 - Run `npm run register` after game registration changes. It writes `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts`, `src/recordings.ts` and `src/extras.ts`. Keep Phaser and Tone out of phone imports.
-- All games' styles share one sheet per screen. SCSS is scoped by the build. In older `.css` files, scope game rules with `[data-game=...]`.
+- All games' styles share one sheet per screen. SCSS is scoped by the build.
 - Add a line to `CREDITS.txt` for every recording. Use only CC0, public domain or CC BY sources.
 - Keep private actions scoped to each seat. Validate on the TV, preserve accepted answers through reconnects and never show numeric network addresses in the UI or QR links. Use synthetic fixtures for tests. Keep personal media, local paths, logs and secrets out of Git.
 

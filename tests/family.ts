@@ -107,7 +107,7 @@ async function run() {
       const all=(selector:string)=>Promise.all(family.map(p=>p.locator(selector).tap({timeout:60000})))
       await all('#round [data-mix]')
       await all('#round [data-submit]')
-      await all('#round[data-step=vote] [data-vote]:first-of-type')
+      await all('#round[data-step=vote] [data-pick]:enabled >> nth=0')
       assert.equal(await tv.evaluate(()=>(window as unknown as {played:Set<string>}).played.size),4,'Every story plays before the vote')
       await tv.locator('#result').waitFor()
       await family[0].locator('#round[data-phase=result]').waitFor()
@@ -138,8 +138,8 @@ async function run() {
     }
     const used = new Set<string>()
     for (const [index,title] of ['Copycats','Front Page Faces','Noise Complaint'].entries()) {
-      // Front Page Faces still has a write and a vote phase. The other games run on steps.
-      const writing=index===1?'[data-phase=write]':'[data-phase=step]:not([data-step=vote])', voting=index===1?'[data-phase=vote]':'[data-step=vote]'
+      // Copycats votes for a player. The other two have ballots without names.
+      const writing='[data-phase=step]:not([data-step=vote])', voting='[data-step=vote]', ballot=index?'[data-pick]':'[data-vote]'
       const gameSlug=title.toLowerCase().replaceAll(' ','-')
       // Run one game at a time, for example SOFA_GAME=copycats, to split the suite.
       if(process.env.SOFA_GAME && process.env.SOFA_GAME!==gameSlug) continue
@@ -347,7 +347,7 @@ async function run() {
           assert.ok(asked.includes(common) && !asked.includes(odd),'Everybody sees the common question')
         }
         const votes=await Promise.all(family.map(async p=>{
-          const buttons=p.locator('#round'+voting+' [data-vote]:enabled')
+          const buttons=p.locator('#round'+voting+' '+ballot+':enabled')
           await buttons.first().waitFor()
           assert.equal(await buttons.count(),3)
           return buttons
@@ -355,15 +355,18 @@ async function run() {
         if(slug==='drawing') assert.equal(await tv.locator('#partyRound main canvas').count(),4)
         if(index===1){
           await tv.locator('img[src^="data:image/jpeg"]').first().waitFor()
-          assert.equal(await tv.locator('article header .portrait').count(),0)
-          for(const text of await boss.locator('[data-vote]').allTextContents())assert.match(text,/^Edition [1-4]$/)
+        }
+        if(index) {
+          // Nobody can tell whose card it is before the votes are in.
+          assert.equal(await tv.locator('main .portrait').count(),0)
+          const label=index===1?/^Edition [1-4]$/:/^Story [1-4]$/
+          for(const text of await tv.locator('main article header').allInnerTexts()) assert.match(text.trim(),label)
+          for(const text of await boss.locator('#round [data-pick]').allInnerTexts()) assert.match(text.split('\n')[0],label)
         }
         if(index===2) {
           assert.equal(new Set(stories.map(s=>s.join())).size,4)
-          for(const [i,story] of stories.entries()){
-            const card=tv.locator('article[data-seat="'+seats[i]+'"]')
-            assert.deepEqual(await card.locator('.story>span>span').allTextContents(),story)
-          }
+          const shown=await tv.locator('#partyRound').innerText()
+          assert.ok(stories.flat().every(name=>!shown.includes(name)),'The sounds stay secret until the votes are in')
           const play=tv.locator('[data-play]')
           assert.equal(await play.count(),4)
           await play.first().click()
@@ -385,6 +388,9 @@ async function run() {
           assert.equal(await tv.locator('#result,.winner').count(),0,'The TV must build some suspense')
           await snap(tv,slug+'-suspense')
         }
+        if(index) assert.equal(await tv.locator('article header .portrait').count(),4,'Now everybody may know')
+        if(index===2) for(const [i,story] of stories.entries())
+          assert.deepEqual(await tv.locator('article[data-seat="'+seats[i]+'"] .story>span>span').allTextContents(),story)
         await floor('result')
         await tv.locator('#result').waitFor()
         const result=await tv.locator('#result').innerText()

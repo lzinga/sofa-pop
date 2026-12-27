@@ -24,34 +24,29 @@ const long = 'Wobbly wombats want waffles while waltzing with wise walruses in w
 const scene = { events:{ once(){} }, input:{ enabled:true } }
 const tick = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
 
-// Fill in a controller the way a chatty player would, and catch what it sends.
-function answer(game, prompt, variant, seat) {
-  if (variant === 'drawing') return JSON.stringify([[seat%5,20,20,220,140,220,20,20,140],[1,120,80]])
+// Edit a face on the real controller the way a chatty player would, and catch what it sends.
+function edited(game, prompt, seat) {
   const root = document.createElement('div')
   root.style.cssText = 'position:fixed;left:-900px;width:360px'
   document.body.append(root)
   let entry
-  const cleanup = game.round.compose(root, prompt, value => { entry = value }, variant)
-  const send = root.querySelector('[data-print],[data-submit],form button')
-  root.querySelector('[data-mix]')?.click()
-  root.querySelectorAll('[data-snack]').forEach((b,i) => { if (i === seat%4 || i === 4+seat%4) b.click() })
-  root.querySelectorAll('[data-mask]').forEach((b,i) => { if (i === seat%6) b.click() })
+  const cleanup = game.play.steps.face.phone(root, prompt, value => { entry = value }, () => {})
+  const send = root.querySelector('[data-print]')
+  root.querySelectorAll('[data-mask]')[seat%6].click()
   root.querySelectorAll('input[type=range]').forEach(range => { range.value = seat })
-  for (const field of root.querySelectorAll('input:not([type]),input[type=text],textarea')) {
-    // Shorten until the phone accepts it.
-    for (const size of [72,64,56,48,40,32,24,16]) {
-      if (field.maxLength > 0 && size > field.maxLength) continue
-      field.value = long.slice(0,size).trim()
-      field.dispatchEvent(new Event('input',{bubbles:true}))
-      field.dispatchEvent(new Event('change',{bubbles:true}))
-      send.click()
-      if (entry !== undefined) break
-    }
+  const field = root.querySelector('.quote input')
+  // Shorten until the phone accepts it.
+  for (const size of [72,64,56,48,40,32,24,16]) {
+    if (field.maxLength > 0 && size > field.maxLength) continue
+    field.value = long.slice(0,size).trim()
+    field.dispatchEvent(new Event('input',{bubbles:true}))
+    field.dispatchEvent(new Event('change',{bubbles:true}))
+    send.click()
+    if (entry !== undefined) break
   }
-  if (entry === undefined) send.click()
   if (cleanup) cleanup()
   root.remove()
-  if (entry === undefined) throw Error(game.id+' controller sent nothing for: '+prompt)
+  if (!entry?.quote) throw Error(game.id+' controller sent no face with a quote for: '+prompt.question)
   return entry
 }
 
@@ -115,7 +110,7 @@ function audit() {
   return [...new Set(issues)]
 }
 
-window.ids = games.filter(g => g.play || g.round).map(g => g.id)
+window.ids = games.filter(g => g.play).map(g => g.id)
 window.play = async (id, size, matches) => {
   const game = games.find(g => g.id === id)
   const players = Math.min(game.maxPlayers,Math.max(size,game.minPlayers))
@@ -128,7 +123,7 @@ window.play = async (id, size, matches) => {
     await document.fonts.ready
     await Promise.all([...document.querySelectorAll('#partyRound img')].map(img => img.decode().catch(() => {})))
     await tick()
-    if(stage.endsWith('-write') || stage.endsWith('-vote')){
+    if(/-step\\d+$/.test(stage)){
       const timer=document.querySelector('#countdown[data-paused]:not([hidden])')
       if(!timer?.offsetHeight || !timer.getAttribute('aria-label')?.startsWith('Paused,') || timer.style.getPropertyValue('--time')!=='100%')
         throw Error(id+' missing paused countdown on '+stage)
@@ -151,160 +146,90 @@ window.play = async (id, size, matches) => {
   await check('guide')
   next()
   document.querySelector('#partyRound #pause').click()
-  if (game.play) {
-    // Steps may come in any order, so follow the round and answer whatever it asks.
-    const length = game.play.rounds?.(players) ?? game.rounds ?? 1
-    for (let n=1; n<=matches*length; n++) {
-      const round = room.round
-      await check(n+'-brief')
-      if (players > 4 && round.held) await missing(n+'-brief-away',[3,5])
-      next()
-      for (let guard=0; round.phase !== 'result'; guard++) {
-        if (guard > 200) throw Error(id+' never ends')
-        const stage = n+'-step'+(round.index+1)
-        if (round.revealing) {
-          await check(stage+'-reveal')
-          next()
-          continue
-        }
-        if (round.held) {
-          await check(stage+'-held')
-          if (n === 1 && round.current.cards?.playing) {
-            const pause = () => document.querySelector('#partyRound #pause').click()
-            pause()
-            for (let t=0; t<40 && !document.querySelector('section.stage .on'); t++) await new Promise(done => setTimeout(done,100))
-            if (!document.querySelector('section.stage .on')) throw Error(id+' has no show')
-            await check(stage+'-show')
-            pause()
-          }
-          next()
-        }
-        await check(stage)
-        // The longest line about late players.
-        Object.defineProperty(round,'nudgeAfter',{value:0,configurable:true})
-        view.update()
-        await check(stage+'-late')
-        delete round.nudgeAfter
-        view.update()
-        // Two people drop out while everybody else has answered.
-        const away = !round.index && players > 4 ? [3,5] : [], crowd = [...round.crowd]
-        for (const {number} of crowd.sort((a,b) => away.includes(a.number)-away.includes(b.number))) {
-          if (number === away[0]) {
-            view.update()
-            await missing(stage+'-away',away)
-          }
-          const {name,index,prompt} = round.view(number).step
-          // The longest thing the phone lets people send.
-          const texts = [72,64,56,48,40,32,24,16,8].map(size => number+' '+long.slice(0,size-2).trim())
-          // Odd rounds pile on one player, even rounds scatter the votes. The last one spares a hidden role.
-          const spared = (n-1)%length === length-1 ? round.rules.hidden?.seat : undefined
-          const suspects = prompt.entries?.map(e => e.seat).filter(seat => seat !== spared)
-          const value = suspects ? suspects.includes(5) && n%2 ? 5 : suspects[n%2 ? 0 : number%suspects.length] :
-            sample(game.play.steps[name],prompt,number,texts)
-          const issue = round.act(number,'step:'+round.id+':'+index,value)
-          if (issue) throw Error(id+' '+stage+' refused: '+issue)
-        }
-        if (players === 10) round.standIn = () => true
-        view.update()
-        next()
-      }
-      if (round.held) {
-        await check(n+'-suspense')
-        next()
-      }
-      await check(n+'-result')
-      if (players > 4) await missing(n+'-result-away',[3,5])
-      // Round one has a single winner, who performs again if the game wants it.
-      if (n === 1 && round.rules.encore !== undefined) {
-        const pause = () => document.querySelector('#partyRound #pause').click()
-        pause()
-        for (let t=0; t<25 && !document.querySelector('section.stage'); t++) await new Promise(done => setTimeout(done,100))
-        if (!!document.querySelector('section.stage') !== round.rules.encore) throw Error(id+' encore at '+players+' players')
-        if (round.rules.encore) await check(n+'-encore')
-        pause()
-      }
-      next()
-      if (n%length) continue
-      await check('final')
-      room.round.podium = true
-      view.update()
-      await check('final-rematch')
-      if (n < matches*length) next()
-    }
-    document.querySelector('#partyRound #return').click()
-    if (document.querySelector('#partyRound')) throw Error(id+' did not return to the lobby')
-    return
-  }
-  for (let n=1; n<=matches*game.rounds; n++) {
-    const round = room.round, act = (seat,phase,value) => {
-      const issue = round.act(seat,phase+':'+round.id,value)
-      if (issue) throw Error(id+' '+phase+' refused: '+issue)
-    }
-    if (round?.phase !== 'write') throw Error(id+' did not start round '+n)
-    if (!document.querySelector('#brief') || round.held!==((n-1)%game.rounds===0)) throw Error(id+' wrong brief or controller state '+n)
+  // Steps may come in any order, so follow the round and answer whatever it asks.
+  const length = game.play.rounds?.(players) ?? game.rounds ?? 1
+  for (let n=1; n<=matches*length; n++) {
+    const round = room.round, reworks = id === 'front-page-faces' && n%length === 0
     await check(n+'-brief')
     if (players > 4 && round.held) await missing(n+'-brief-away',[3,5])
     next()
-    const entries = room.seats.map(({number}) => answer(game,round.rules.prompt(number),round.rules.variant,number))
-    // The first card reworks its face from round two in the last edition.
-    const rework = id === 'front-page-faces' && n%game.rounds === 0
-    if (rework) {
-      const first=round.order[0]-1
-      entries[first]='2|'+entries[first]
+    for (let guard=0; round.phase !== 'result'; guard++) {
+      if (guard > 200) throw Error(id+' never ends')
+      const stage = n+'-step'+(round.index+1)
+      if (round.revealing) {
+        await check(stage+'-reveal')
+        next()
+        continue
+      }
+      if (round.held) {
+        await check(stage+'-held')
+        if ((n === 1 || reworks) && round.current.cards?.playing) {
+          const pause = () => document.querySelector('#partyRound #pause').click()
+          pause()
+          for (let t=0; t<40 && !document.querySelector('section.stage :is(.on,.frontPage)'); t++) await new Promise(done => setTimeout(done,100))
+          if (!document.querySelector('section.stage :is(.on,.frontPage)')) throw Error(id+' has no show')
+          if (reworks && document.querySelectorAll('section.stage .before').length !== 1) throw Error('No BEFORE picture for a reworked face')
+          await check(stage+'-show')
+          pause()
+        }
+        next()
+      }
+      await check(stage)
+      // The longest line about late players.
+      Object.defineProperty(round,'nudgeAfter',{value:0,configurable:true})
+      view.update()
+      await check(stage+'-late')
+      delete round.nudgeAfter
+      view.update()
+      // Two people drop out while everybody else has answered.
+      const away = !round.index && players > 4 ? [3,5] : [], crowd = [...round.crowd]
+      for (const {number} of crowd.sort((a,b) => away.includes(a.number)-away.includes(b.number))) {
+        if (number === away[0]) {
+          view.update()
+          await missing(stage+'-away',away)
+        }
+        const {name,index,prompt} = round.view(number).step
+        // The longest thing the phone lets people send.
+        const texts = [72,64,56,48,40,32,24,16,8].map(size => number+' '+long.slice(0,size-2).trim())
+        // Odd rounds pile on one player, even rounds scatter the votes. The last one spares a hidden role.
+        const spared = (n-1)%length === length-1 ? round.rules.hidden?.seat : undefined
+        const suspects = prompt.entries?.map(e => e.seat).filter(seat => seat !== spared)
+        // Anonymous cards have positions instead of seats.
+        const places = round.current.cards?.anonymous && prompt.options.map((_,i) => i).filter(i => i !== prompt.mine)
+        const value = id === 'front-page-faces' && name === 'face' ?
+            // The first card reworks its face from round two in the last edition.
+            {...edited(game,prompt,number),...reworks && number === round.order[0] && {from:2}} :
+          places ? places[n%2 ? 0 : number%places.length] : suspects ? suspects.includes(5) && n%2 ? 5 : suspects[n%2 ? 0 : number%suspects.length] :
+          sample(game.play.steps[name],prompt,number,texts)
+        const issue = round.act(number,'step:'+round.id+':'+index,value)
+        if (issue) throw Error(id+' '+stage+' refused: '+issue)
+      }
+      if (players === 10) round.standIn = () => true
+      view.update()
+      next()
     }
-    entries.slice(1).forEach((entry,i) => act(i+2,'write',entry))
-    view.update()
-    await check(n+'-write')
-    // The longest line about late players.
-    round.entries.clear()
-    round.rules.nudgeAfter = 0
-    view.update()
-    await check(n+'-nudge')
-    entries.slice(1).forEach((entry,i) => act(i+2,'write',entry))
-    if (players > 4) await missing(n+'-write-away',[1])
-    act(1,'write',entries[0])
-    view.update()
-    next()
-    await check(n+'-reveal')
-    if (rework) {
-      const pause = () => document.querySelector('#partyRound #pause').click()
-      pause()
-      for (let t=0; t<40 && !document.querySelector('.doorstep'); t++) await new Promise(done => setTimeout(done,100))
-      if (document.querySelectorAll('.doorstep .before').length !== 1) throw Error('No BEFORE picture for a reworked face')
-      await check(n+'-before')
-      pause()
+    if (round.held) {
+      await check(n+'-suspense')
+      next()
     }
-    next()
-    await check(n+'-vote')
-    // Odd rounds pile on seat 5 or 2, even rounds scatter the votes.
-    const target = players > 4 ? 5 : 2
-    for (const {number} of room.seats) act(number,'vote',n%2 && number !== target ? target : number%players+1)
-    // The last Copycats round lets the odd cat off without a single vote.
-    if (round.rules.odd && n%4 === 0) for (const {number} of room.seats)
-      round.votes.set(number,room.seats.find(s => s.number !== number && s.number !== round.rules.odd).number)
-    if(players===10)round.players.forEach(p=>round.timedOut.add(p.number))
-    view.update()
-    next()
-    await check(n+'-suspense')
-    next()
     await check(n+'-result')
     if (players > 4) await missing(n+'-result-away',[3,5])
-    if (n === 1 && !round.rules.odd) {
+    // Round one has a single winner, who performs again if the game wants it.
+    if (n === 1 && round.rules.encore !== undefined) {
       const pause = () => document.querySelector('#partyRound #pause').click()
       pause()
-      for (let t=0; t<40 && !document.querySelector('.doorstep'); t++) await new Promise(done => setTimeout(done,100))
-      if (!document.querySelector('.doorstep')) throw Error(id+' has no encore')
-      await check(n+'-encore')
+      for (let t=0; t<25 && !document.querySelector('section.stage'); t++) await new Promise(done => setTimeout(done,100))
+      if (!!document.querySelector('section.stage') !== round.rules.encore) throw Error(id+' encore at '+players+' players')
+      if (round.rules.encore) await check(n+'-encore')
       pause()
     }
     next()
-    if (n%game.rounds === 0) {
-      await check('final')
-      room.round.podium = true
-      view.update()
-      await check('final-rematch')
-      if (n < matches*game.rounds) next()
-    }
+    if (n%length) continue
+    await check('final')
+    room.round.podium = true
+    view.update()
+    await check('final-rematch')
+    if (n < matches*length) next()
   }
   document.querySelector('#partyRound #return').click()
   if (document.querySelector('#partyRound')) throw Error(id+' did not return to the lobby')

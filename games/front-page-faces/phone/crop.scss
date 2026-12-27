@@ -1,0 +1,14 @@
+// A fresh photo is framed before anything else.
+.cropPanel {
+  display: grid;
+  gap: 6px;
+
+  label { font: 18px Lilita }
+  input { display: block; width: 100%; height: 40px; min-height: 0; margin: 0; padding: 0; accent-color: #a71556 }
+  div { display: grid; grid-template-columns: 1fr 2fr; gap: 6px }
+  button:last-child { background: #93ead8 }
+}
+.editor:has(.cropPanel:not([hidden])) {
+  :is(.reframe, [data-restart]) { display: none }
+  .finish { grid-template-columns: 50px minmax(0, 1fr) }
+}

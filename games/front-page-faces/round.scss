@@ -1,0 +1,63 @@
+// A busy newsroom. Every entry is the front page photo of its own newspaper, in full colour.
+background:
+  radial-gradient(#0003 1px, transparent 2px) 0 0/8px 8px,
+  repeating-conic-gradient(from 0deg at 50% 45%, #ffffff0d 0 8deg, transparent 0 16deg),
+  linear-gradient(160deg, #c93476, #4d1042);
+
+strong { background: $ink; border-radius: 2vh; padding: .3vh 2vh }
+&:not([data-phase=guide], [data-phase=final]) article { align-content: start; gap: .6vh; padding: 1vh; border: .4vh solid $ink }
+
+// The prompt is a banner across the room while everybody reads it and while they work.
+@mixin banner {
+  max-width: 82vw;
+  margin: 1vh 0 2vh;
+  padding: 2vh 3vw;
+  font: 900 6vh/1.05 $serif;
+  text-wrap: balance;
+  color: $print;
+  background: $paper;
+  border-block: 1vh double $print;
+  box-shadow: 0 .8vh #21082a;
+  transform: rotate(-1deg);
+}
+@include phase(brief) { h1 { @include banner; font-size: 6.6vh } }
+#brief p { padding-block: 1.7vh; font-size: 4.4vh }
+@include step(face) {
+  h1 { @include banner }
+  &:not([data-phase=guide]) article { align-content: center }
+  &.dense .portrait { width: 6vh }
+  &:not(.dense) {
+    main { gap: 2.4vh }
+    article > div { font-size: 3.7vh }
+    #progress { font: 3.5vh Lilita }
+  }
+}
+
+// While papers are on show the title steps back, so the pictures can be big.
+&:is([data-step=vote], [data-phase=result]) {
+  gap: 1vh;
+  padding-block: 2vh;
+
+  #coach { font: inherit; color: inherit }
+  article b { font-size: 2.9vh }
+  .portrait { width: 5vh }
+  &:not(.dense) {
+    article header { flex-direction: row; min-height: 6.4vh }
+    article b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+  }
+}
+article.winner { outline: .6vh solid $cream }
+
+// Six to ten players: a small page with the picture on the left and its quote beside it.
+&.dense:is([data-step=vote], [data-phase=result]) {
+  h1 { font-size: 4vh }
+  article { gap: .3vh; padding: .6vh }
+  article b { font-size: 2.6vh }
+  .portrait { width: 3.6vh }
+}
+&.dense[data-phase=result] article {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  > :is(header, div) { grid-column: 1/-1 }
+  small { font-size: 2.1vh; white-space: nowrap }
+}

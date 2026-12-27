@@ -7,7 +7,7 @@ import { lobby, music } from '../games/noise-complaint/audio/music'
 import { beatTimes, breath } from '../games/noise-complaint/player'
 import { round, twists } from '../games/noise-complaint/round'
 import { StepRound } from '../core/StepRound'
-import type { Ballot } from '../core/steps/vote'
+import type { Choice } from '../core/steps/choice'
 import type { Studio } from '../games/noise-complaint/story'
 import { dealPalette, scenes, soundOf, sounds } from '../games/noise-complaint/sounds'
 
@@ -155,9 +155,10 @@ test('each round of a match has its own goal, and it never changes what counts a
     for(const {number} of r.players) assert.equal(act(number,studio(number).pads.slice(0,3)),undefined)
     assert.ok(r.advance() && r.held,'the TV plays the stories first')
     open()
-    const ballot=r.view(1).step!.prompt as Ballot
+    const ballot=r.view(1).step!.prompt as Choice
     assert.equal(ballot.question,question)
-    assert.deepEqual(ballot.entries.map(e=>e.seat).sort(),[2,3,4])
+    assert.deepEqual(ballot.options,['Story 1','Story 2','Story 3','Story 4'],'nobody learns whose story it is')
+    assert.equal(r.order[ballot.mine!],1)
   }
   for(const [i,word] of [[1,/surprise ending/],[2,/dramatic/],[3,/nail/i]] as const)
     for(const text of [twists[i].brief,twists[i].coach,twists[i].question]) assert.match(text,word)

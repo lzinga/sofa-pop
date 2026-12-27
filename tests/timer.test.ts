@@ -1,16 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { RoundState } from '../core/RoundState'
 import { StepRound } from '../core/StepRound'
 import { games } from '../src/catalog'
+import { advance, face, send, vote } from './faces'
 
 const six=()=>Array.from({length:6},(_,i)=>({number:i+1,i,name:'Seat '+(i+1),local:false,online:true}))
-function deal(id:string, turn=1) {
-  const r=new RoundState(games.find(g=>g.id===id)!.round!,six(),1,turn)
-  let now=0
-  r.clock=()=>now
-  return {r,wait(ms:number){now+=ms}}
-}
 
 test('TV clock starts only with the prompt, survives redraws, pauses and extends precisely',()=>{
   // Every kind of round shares this clock.
@@ -53,82 +47,38 @@ test('TV clock starts only with the prompt, survives redraws, pauses and extends
   assert.ok(!r.standIn(clue,1) && r.standIn(clue,2),'the result still knows')
 })
 
-test('every game produces valid timeouts for each private prompt',()=>{
-  for(const [id,limits] of Object.entries({
-    'front-page-faces':[90]
-  })){
-    for(const [i,seconds] of limits.entries()){
-      const {r,wait}=deal(id,i+1)
-      r.startTimer()
-      assert.equal(r.seconds,seconds,id+' turn '+(i+1))
-      wait(seconds*1000+6000)
-      assert.ok(r.expire() && r.ready)
-      for(const p of r.players){
-        const entry=r.entries.get(p.number)!
-        assert.ok(r.game.valid(entry,r.rules.prompt(p.number),r.rules.variant))
-        if(id==='front-page-faces') assert.ok(!entry.includes('data:'))
-      }
-      assert.ok(r.advance())
-      r.startTimer()
-      assert.equal(r.seconds,25)
-      wait(25000)
-      assert.ok(r.expire() && r.ready)
-      assert.equal(r.votes.size,0)
-      assert.ok(r.view(1).sent && r.view(1).abstained)
-      assert.ok(r.advance())
-      assert.equal(r.ending,undefined)
-      assert.match(r.result(),/No votes/)
-      assert.ok([...r.points().values()].every(n=>n===0))
-    }
-  }
-})
-
-test('one shuffle for the TV and every phone, absent seats removed, late voters abstain',t=>{
-  const {r,wait}=deal('front-page-faces')
-  const shuffle=t.mock.method(Math,'random',()=>0)
-  const next=deal('front-page-faces').r
-  shuffle.mock.restore()
-  assert.deepEqual(next.order,[2,3,4,5,6,1])
-  const [absent,...present]=r.players
-  assert.ok(r.excuse([absent],2))
-  for(const p of present)assert.equal(r.act(p.number,'write:1','🤩'),undefined)
-  assert.ok(r.advance())
-  r.startTimer()
-  const order=r.order.filter(n=>n!==absent.number)
-  for(const p of present)assert.deepEqual(r.view(p.number).choices,order)
-  assert.equal(r.act(order[0],'vote:1',order[1]),undefined)
-  wait(25000)
-  assert.ok(r.expire())
-  assert.deepEqual(r.view(order[1]).choices,order)
-  assert.ok(!r.view(order[0]).abstained && r.view(order[1]).abstained)
-  assert.ok(r.act(order[1],'vote:1',order[0]))
-  assert.ok(r.advance())
-  assert.equal(r.votes.size,1)
-  assert.equal(r.count(order[1]),1)
-})
-
-test('a new game can keep a text draft and score it without engine changes',()=>{
-  const seats=deal('front-page-faces').r.players.slice(0,3)
-  const r=new RoundState({
-    create:()=>({title:'Test',question:'Pick',prompt:()=>'',reveal:'Done',
-      score:(seat,round)=>round.count(seat)*5}),
-    compose(){},card(){},
-    validDraft:value=>/^[a-z]+$/.test(value),
-    valid:value=>value.length>0,
-    timeout:()=> 'pass'
-  },seats,1)
+test('an unfinished photo stays private, missed votes abstain and a round without votes scores nothing',()=>{
+  const r=new StepRound(face.play!,six(),1), [made]=r.rules.play
   let now=0
   r.clock=()=>now
+  r.held=false
   r.startTimer()
-  assert.ok(r.act(1,'draft:1','0123'))
-  assert.equal(r.act(1,'draft:1','orange'),undefined)
-  now=30000
-  assert.ok(r.expire())
-  assert.deepEqual([...r.entries.values()],['orange','pass','pass'])
-  assert.ok(r.advance())
-  assert.equal(r.act(1,'vote:1',2),undefined)
-  assert.equal(r.act(2,'vote:1',1),undefined)
-  assert.equal(r.act(3,'vote:1',1),undefined)
-  assert.ok(r.advance())
-  assert.deepEqual([...r.points().values()],[10,5,0])
+  assert.equal(r.seconds,90)
+  now+=96000
+  assert.ok(r.expire() && r.ready)
+  for(const {face} of r.answers<{face:string}>(made).values()) assert.ok(!face.includes('data:'))
+  advance(r)
+  r.startTimer()
+  assert.equal(r.seconds,25)
+  assert.equal(vote(r,1,2),undefined)
+  now+=25000
+  assert.ok(r.expire() && r.ready)
+  assert.ok(!r.view(1).abstained && r.view(2).sent && r.view(2).abstained)
+  assert.ok(vote(r,2,1),'too late')
+  assert.ok(advance(r))
+  assert.match(r.result(),/^#2 .* wins!/)
+})
+
+test('one shuffle for the TV and every ballot, without absent seats or names',()=>{
+  const r=new StepRound(face.play!,six(),1)
+  assert.ok(r.excuse([r.players[2]]))
+  for(const n of [1,2,4,5,6]) send(r,n)
+  assert.ok(advance(r))
+  const ballot=(n:number)=>r.view(n).step!.prompt as {options:string[];mine?:number}
+  assert.deepEqual([1,2,4,5,6].map(n=>ballot(n).mine),[1,2,4,5,6].map(n=>r.order.filter(seat=>seat!==3).indexOf(n)))
+  assert.ok(!('mine' in ballot(3)),'back in time to judge')
+  for(const n of [1,2,3]) {
+    assert.deepEqual(ballot(n).options,['Edition 1','Edition 2','Edition 3','Edition 4','Edition 5'])
+    assert.ok(!JSON.stringify(r.view(n)).includes('Seat'),'nobody learns whose card it is')
+  }
 })

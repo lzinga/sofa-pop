@@ -1,0 +1,67 @@
+// One newspaper, on a card or filling the TV. --cols is the number of papers in a row.
+.frontPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: .6vh;
+  margin: 0;
+  padding: .8vh;
+  color: $print;
+  background: $paper;
+  outline: 1px solid #31162f55;
+  box-shadow: .3vh .4vh #31162f55;
+}
+.masthead {
+  width: 100%;
+  padding-bottom: .3vh;
+  font: 900 min(3.2vh, calc(12vh / var(--cols)))/1.1 "Old English Text MT", "UnifrakturCook", Georgia, serif;
+  white-space: nowrap;
+  border-bottom: .5vh double $print;
+}
+.photo {
+  --size: min(44vh, calc(141vh / var(--cols)));
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  background: #ffd66b;
+  border: .35vh solid $print;
+
+  img { display: block; width: 100%; height: 100%; object-fit: cover }
+}
+.face { font-size: calc(var(--size) * .7); line-height: 1 }
+.caption {
+  max-width: 100%;
+  font: italic 700 2.7vh/1.1 Georgia, serif;
+  overflow-wrap: anywhere;
+
+  &.long { font-size: 2.3vh }
+  &:empty { display: none }
+}
+@include phase(result) { .photo { --size: min(38vh, calc(138vh / var(--cols))) } }
+:is(.winner, .extra) .photo::after {
+  content: "EXTRA!";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: .2vh .8vh;
+  font: max(1.9vh, calc(var(--size) * .12))/1.2 Lilita;
+  color: #fff;
+  background: #d81f4c;
+}
+
+&.dense article {
+  .frontPage { grid-template-rows: auto 5vh; gap: .3vh; padding: .5vh }
+  .masthead { display: none }
+  .photo { --size: 18.4vh }
+  .caption { align-self: center; font-size: 2.3vh; line-height: 1.05 }
+  .caption.long { font-size: 2vh }
+}
+&.dense[data-phase=result] article .photo { --size: 16.6vh }
+
+@include motion {
+  &[data-phase=result] article.winner .frontPage { animation: facesFlash 1s ease-out }
+}
+@keyframes facesFlash { 0%, 100% { filter: none } 8%, 40% { filter: brightness(1.7) } 24% { filter: none } }

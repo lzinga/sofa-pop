@@ -47,6 +47,14 @@
   }
 }
 
+// Nothing names a sound before the vote, so the drawings get the room.
+.line.secret {
+  > span { grid-template-rows: auto; align-content: center }
+  > span > i { gap: 2.4vh }
+  .speaker { width: 21vh }
+  .wave { height: 8.4vh }
+}
+
 // The windows of the neighbours along both sides
 .windows {
   position: fixed;
@@ -85,6 +93,8 @@
     animation: noiseEnter .5s cubic-bezier(.2, 1.4, .5, 1) backwards;
   }
   .stage header b, .stage header span { animation: noiseIn .35s .15s ease-out backwards }
+  // Before the vote there is no character to jump, so the number of the story does.
+  .stage header b { transform: scale(calc(1 + var(--loud, 0) * .35)) rotate(calc(var(--loud, 0) * -4deg)) }
 
   .line > .soon { animation: noiseIn .3s ease-out }
   .line > .on { animation: noiseSlam .42s ease-out }
@@ -97,9 +107,9 @@
     animation: noiseRing .7s ease-out forwards;
     pointer-events: none;
   }
-  .line > .on > i { animation: noiseAnimal .5s ease-in-out 2 }
-  .line > [data-kind=people].on > i { animation-name: noisePeople }
-  .line > [data-kind=thing].on > i { animation: noiseThing .16s linear 6 }
+  .line > .on > i { animation: noiseJump .5s ease-in-out 2 }
+  .line > .on:nth-child(2) > i { animation-name: noiseSway }
+  .line > .on:nth-child(3) > i { animation: noiseRattle .16s linear 6 }
   .line > .on .cone { transform: scale(calc(.86 + var(--loud, 0) * .4)) }
   .line > .on rect { animation: noiseBar .3s calc(var(--at) * var(--long)) ease-out both }
   .line > .on em { animation: noiseWord .3s calc(.08s + var(--word) * .11s) ease-out backwards }
@@ -119,10 +129,10 @@
   70% { transform: scale(1.05) rotate(-1deg) }
 }
 @keyframes noiseRing { to { opacity: 0; transform: scale(1.28, 1.36) } }
-// An animal hops, a person sways and a thing rattles.
-@keyframes noiseAnimal { 35% { transform: translateY(-1.8vh) scale(.95, 1.06) } 75% { transform: scale(1.06, .93) } }
-@keyframes noisePeople { 25% { transform: rotate(-7deg) } 75% { transform: rotate(7deg) } }
-@keyframes noiseThing { 25% { transform: translate(-.7vh, .3vh) rotate(-1.5deg) } 75% { transform: translate(.7vh, -.3vh) rotate(1.5deg) } }
+// The first sound hops, the second sways and the last one rattles.
+@keyframes noiseJump { 35% { transform: translateY(-1.8vh) scale(.95, 1.06) } 75% { transform: scale(1.06, .93) } }
+@keyframes noiseSway { 25% { transform: rotate(-7deg) } 75% { transform: rotate(7deg) } }
+@keyframes noiseRattle { 25% { transform: translate(-.7vh, .3vh) rotate(-1.5deg) } 75% { transform: translate(.7vh, -.3vh) rotate(1.5deg) } }
 @keyframes noiseBar { from { opacity: .25 } 40% { opacity: 1; fill: #fff } }
 @keyframes noiseWord { from { opacity: 0; transform: translateY(2.4vh) scale(.4) rotate(8deg) } 65% { transform: scale(1.18) } }
 @keyframes noiseWobble {

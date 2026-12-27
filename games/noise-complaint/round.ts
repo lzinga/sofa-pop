@@ -1,12 +1,11 @@
+import { ballotStep } from '../../core/steps/ballot'
 import { favourite } from '../../core/steps/favourite'
 import { defineRound } from '../../core/steps/step'
-import { voteStep } from '../../core/steps/vote'
-import { cast } from './game.json'
 import { dealPalette, deck, scenes } from './sounds'
 import { storyStep } from './story'
 
 const story=storyStep(45)
-const vote=voteStep({seconds:25,letters:false})
+const vote=ballotStep({seconds:25,letters:false})
 
 const dealScene=deck(scenes,4)
 // Each round of a match judges the prompt another way. It only changes the vote, never what counts as a story.
@@ -36,8 +35,7 @@ export const round=defineRound({
     const best=favourite(told,vote,question,{
       // The prompt has the TV to itself until voting opens. Then the question repeats it.
       title:'Ears open!',coach:scene,
-      cards:{from:told,question,playing:'Now playing:'},
-      detail:(seat,r)=>cast[r.seated.find(p=>p.number===seat)!.i].name
+      cards:{question,anonymous:'Story',playing:'Now playing:'}
     })
     return {
       title:scene,

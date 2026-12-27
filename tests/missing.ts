@@ -59,8 +59,7 @@ async function run() {
         await p.locator('#cast button').nth(i).tap()
         await p.locator('#profile').waitFor()
       }
-      // Front Page Faces still has a write and a vote phase. The other games run on steps.
-      const writing=index===1?'[data-phase=write]':'[data-phase=step]:not([data-step=vote])', voting=index===1?'[data-phase=vote]':'[data-step=vote]'
+      const writing='[data-phase=step]:not([data-step=vote])', voting='[data-step=vote]', ballot=index?'[data-pick]:enabled':'[data-vote]'
       const [boss,,,kiddo]=phones, others=phones.slice(0,3)
       const host=()=>boss.locator('#hostNext:enabled').tap()
       const seat=kiddo.url()
@@ -85,9 +84,9 @@ async function run() {
         await round.locator(index===0?'form button':index===1?'[data-print]':'[data-submit]').tap()
       }
       const vote=(voters:Page[],choices:number)=>Promise.all(voters.map(async p=>{
-        await p.locator('#round'+voting+' [data-vote]').first().waitFor({timeout:60000})
-        assert.equal(await p.locator('[data-vote]').count(),choices)
-        await p.locator('[data-vote]').first().tap()
+        await p.locator('#round'+voting+' '+ballot).first().waitFor({timeout:60000})
+        assert.equal(await p.locator(ballot).count(),choices)
+        await p.locator(ballot).first().tap()
       }))
       const score=async (p:Page)=>Number((await p.locator('#roundScore').innerText()).match(/(\d+) points? •/)![1])
 

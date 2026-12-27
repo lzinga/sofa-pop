@@ -14,6 +14,8 @@ import { makeHost } from '../tools/serve'
  * pictures at once, nine of them the worst possible, to one TV. SOFA_PREVIEW saves screenshots. SOFA_PART=editor|ten runs one half.
  */
 const harness = `
+import { masks, valid } from './games/front-page-faces/entry'
+import { faceStep } from './games/front-page-faces/face'
 import { round } from './games/front-page-faces/round'
 window.__name = f => f // tsx wraps functions that tests pass to the page
 const get = id => document.getElementById(id)
@@ -22,18 +24,20 @@ get('connect').hidden = true
 const panel = get('round'), body = get('roundBody')
 panel.hidden = false
 panel.dataset.game = 'front-page-faces'
-panel.dataset.phase = 'write'
+panel.dataset.phase = 'step'
+panel.dataset.step = 'face'
 panel.dataset.input = ''
 get('roundHeading').classList.add('unseen')
 let clean
+window.masks = masks
 window.sent = []
 window.start = (step = 1,prompt = 'Your face when the cat knocks it over while staring at you') => {
   clean?.()
   body.replaceChildren()
-  clean = round.compose(body,prompt,entry => { window.sent.push(entry) },'3/'+step)
+  clean = faceStep(90).phone(body,{question:prompt,edition:step},entry => { window.sent.push(entry) },() => {})
 }
-window.valid = entry => round.valid(entry,'')
-window.expire = () => round.timeout('')
+window.valid = (answer,edition = 1) => valid(answer,{question:'',edition})
+window.expire = () => faceStep(90).timeout()
 window.endMatch = () => round.cleanup()
 window.pixels = () => {
   const c = document.querySelector('.editor .canvas canvas')
@@ -53,9 +57,9 @@ window.compare = (path,near) => {
   }
   return out
 }
-window.decode = async entry => {
+window.decode = async ({face}) => {
   const image = new Image()
-  image.src = entry.split('\\n')[0]
+  image.src = face
   await image.decode()
   const c = document.createElement('canvas')
   c.width = image.naturalWidth; c.height = image.naturalHeight
@@ -258,7 +262,7 @@ async function editor(base:string,script:string) {
       const [a,b] = window.sent, image = await window.decode(b)
       let off = 0
       for (let i=0;i<image.data.length;i++) off += Math.abs(image.data[i]-window.kept[i])
-      return {valid:window.valid(a),same:a === b,size:a.length,width:image.width,off:off/(480*480*3),quote:a.split('\\n')[1] ?? ''}
+      return {valid:window.valid(a),same:JSON.stringify(a) === JSON.stringify(b),size:a.face.length,width:image.width,off:off/(480*480*3),quote:a.quote ?? ''}
     })()`)
     assert.ok(sent.valid && sent.same && sent.quote,JSON.stringify(sent))
     assert.equal(sent.width,480)
@@ -280,16 +284,16 @@ async function editor(base:string,script:string) {
     // Only a reworked face names its round, so the TV can show the old one beside it.
     await tap('[data-restart]')
     await tap('[data-print]')
-    assert.match(await run<string>('window.sent.at(-1).slice(0,12)'),/^1\|data:image/)
+    assert.ok(await run<boolean>('window.sent.at(-1).from === 1 && window.sent.at(-1).face.startsWith("data:image")'))
     await tap('[data-swap]')
     await tap('[data-mask=cat]')
     await canvas.waitFor()
     await tap('[data-print]')
-    assert.match(await run<string>('window.sent.at(-1).slice(0,12)'),/^data:image/)
+    assert.ok(await run<boolean>('!("from" in window.sent.at(-1)) && window.sent.at(-1).face.startsWith("data:image")'))
     await run('window.endMatch()')
     await run('window.start(4)')
     assert.equal(await page.locator('[data-earlier]').count(),0)
-    assert.ok(await run<boolean>('Array.from({length:40},window.expire).every(v=>window.valid(v) && !v.includes("data:"))'))
+    assert.ok(await run<boolean>('Array.from({length:40},window.expire).every(v=>window.valid(v) && masks.has(v.face))'))
 
     // Photos: turned by the camera, enormous, or not photos at all.
     const gallery = page.locator('input[type=file]:not([capture])')
@@ -382,7 +386,7 @@ async function editor(base:string,script:string) {
     await canvas.waitFor()
     await run('window.sent.length = 0')
     await tap('[data-print]')
-    const worst = await run<{ok:boolean;size:number}>('({ok:window.valid(window.sent[0]),size:window.sent[0].length})')
+    const worst = await run<{ok:boolean;size:number}>('({ok:window.valid(window.sent[0]),size:JSON.stringify(window.sent[0]).length})')
     assert.ok(worst.ok,JSON.stringify(worst))
     console.log('Pure noise sends as '+worst.size+' characters.')
     await page.evaluate('window.start(1)')
@@ -508,7 +512,7 @@ async function ten(base:string) {
     console.log('Nine noisy pictures and one edited one arrived in '+(Date.now()-began)+' ms.')
     // Nobody touches the TV from here. Every paper opens by itself before the vote.
     const opened = new Set<string>()
-    while (!await tv.locator('#partyRound[data-phase=vote]:not(:has(.rolled))').count()) {
+    while (!await tv.locator('#partyRound[data-step=vote]:not(:has(.rolled))').count()) {
       const byline = await tv.locator('.doorstep .byline').textContent({timeout:300}).catch(() => null)
       if (byline && !opened.has(byline)) {
         opened.add(byline)
@@ -521,7 +525,7 @@ async function ten(base:string) {
     const sizes = await tv.locator('#partyRound article img').evaluateAll(all => all.map(i => (i as HTMLImageElement).naturalWidth))
     assert.deepEqual(sizes,Array(10).fill(480))
     if (process.env.SOFA_PREVIEW) await tv.screenshot({path:path.join(process.env.SOFA_PREVIEW,'ten-vote.png')})
-    await Promise.all(phones.map(p => p.locator('[data-vote]').first().waitFor()))
+    await Promise.all(phones.map(p => p.locator('#round [data-pick]').first().waitFor()))
     console.log('Ten pictures were revealed one by one in '+Math.round((Date.now()-began)/1000)+' s, then the vote opened.')
     assert.deepEqual(errors,[])
   } finally { await browser.close() }

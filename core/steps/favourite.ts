@@ -1,24 +1,26 @@
 import type { StepRound } from '../StepRound'
-import type { Ballot } from './vote'
+import type { Choice } from './choice'
 import type { AskOptions, Placed, Step, StepRules } from './step'
 
-export interface FavouriteOptions extends Pick<AskOptions<number>,'title'|'label'|'coach'|'aside'|'announce'|'aloud'|'cards'> {
-  /** A smaller line under each name on the ballot. */
-  detail?(seat:number,round:StepRound):string
+type FavouriteOptions=Pick<AskOptions<number>,'title'|'label'|'coach'|'aside'|'announce'|'aloud'> & {
+  cards?:Partial<NonNullable<AskOptions<number>['cards']>>
 }
 
 /**
  * Everybody votes for the best answer to an earlier step, never their own. A vote is one point, the top card
  * gets one more and a tie counts for all. Put vote in play and spread rules into what deal returns.
+ * Nobody learns whose card is whose before the result, on the TV or on a phone. step is a ballotStep without letters.
  */
-export function favourite(from:Placed,step:Step<Ballot,number>,question:string,{detail,...options}:FavouriteOptions={}) {
-  const cards=(r:StepRound)=>r.order.filter(seat=>r.answers(from).has(seat))
-  const vote:Placed<Ballot,number>=step.ask((seat,r)=>({question,
-    entries:cards(r).filter(n=>n!==seat).map(n=>({seat:n,label:r.name(n),...detail && {detail:detail(n,r)}}))
-  }),{
-    label:'Vote',cards:{from},
+export function favourite(from:Placed,step:Step<Choice,number>,question:string,{cards:look,...options}:FavouriteOptions={}) {
+  const cards=(r:StepRound)=>r.order.filter(seat=>r.answers(from).has(seat)), anonymous=look?.anonymous ?? 'Answer'
+  const vote=step.ask((seat,r)=>{
+    const seats=cards(r), mine=seats.indexOf(seat)
+    return {question,options:seats.map((_,i)=>anonymous+' '+(i+1)),...mine>=0 && {mine}}
+  },{
+    label:'Vote',
     aside:late=>late?'Still choosing: '+late+'. Take your time!':'Pick your favourite. Not your own, nice try!',
     ...options,
+    cards:{from,...look,anonymous},
     // Somebody who comes back without a card may still judge.
     who:r=>r.seated.map(p=>p.number).filter(seat=>cards(r).some(n=>n!==seat)),
     // Two people could only vote for each other. A third one in the room can judge.
@@ -26,7 +28,7 @@ export function favourite(from:Placed,step:Step<Ballot,number>,question:string,{
       'Only two in this one, so both share the win!':undefined
   })
 
-  const count=(r:StepRound,seat:number)=>r.passed(vote)?Number(r.answers(from).has(seat)):[...r.answers(vote).values()].filter(n=>n===seat).length
+  const count=(r:StepRound,seat:number)=>r.passed(vote)?Number(r.answers(from).has(seat)):[...r.answers(vote).values()].filter(n=>cards(r)[n]===seat).length
   function standing(r:StepRound) {
     const votes=r.answers(vote), ranks=cards(r).map(seat=>({seat,votes:count(r,seat)})).sort((a,b)=>b.votes-a.votes)
     const [first,second]=ranks, high=first?.votes ?? 0

@@ -1,0 +1,33 @@
+// This part comes last, so it wins. A phone on its side: picture on the left, thumbs on the right.
+@media (orientation: landscape) and (max-height: 560px) {
+  @at-root body:has(#{&}[data-input]:not([hidden])) main { max-width: 900px }
+  [data-step=edit] .headline { min-height: 0 }
+  .editor {
+    --pic: min(48vw, max(180px, calc(100vh - 72px)));
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+
+    @supports (height: 1svh) { --pic: min(48vw, max(180px, calc(100svh - 72px))) }
+  }
+  .faces, .earlier {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+
+    button { font-size: 7vw }
+  }
+}
+@media (max-width: 350px) {
+  [data-step=edit] .headline { padding-inline: 0; font-size: 17px }
+  .easel .name { font-size: 13px }
+}
+@media (orientation: landscape) and (max-height: 330px) {
+  .easel { gap: 4px }
+  .easel .bar button { height: 39px; min-height: 0 }
+  .bar .icon { font-size: 17px }
+  .options {
+    height: 40px;
+
+    button { height: 36px }
+  }
+  .easel :is(.quote, .finish) :is(button, input) { height: 36px; min-height: 36px }
+}

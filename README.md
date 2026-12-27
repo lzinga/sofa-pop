@@ -83,7 +83,7 @@ Pictures are 480-pixel JPEGs. They stay in the memory of the phone and the TV pa
 
 TV round controls support pointer, touch, keyboard and directional remote events. Arrow keys move between controls. Use Enter or OK to activate. During rounds, Escape or remote Back opens and closes the TV controls. With the controls closed and nothing focused, OK advances when the main action is available. Gamepad navigation is limited to the Phaser menus and lobby.
 
-`core/RoundScreen.ts` runs a match on the TV. `core/RoundState.ts` holds private prompts, one entry per seat, vote validation and results. `core/Absence.ts` decides who is missing and when the host may go on. `core/Announcer.ts` picks spoken lines. Each round-based title supplies its own `round.ts` implementing `core/round.ts`.
+`core/RoundScreen.ts` runs a match on the TV. `core/StepRound.ts` holds private prompts, one answer per seat and step, validation and results. `core/Absence.ts` decides who is missing and when the host may go on. `core/Announcer.ts` picks spoken lines. Each game supplies its own `round.ts` made from the steps in `core/steps/`.
 
 ## Server and lobby
 

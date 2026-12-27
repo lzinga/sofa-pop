@@ -3,6 +3,8 @@
   [data-kind=#{$kind}] { --kind: #{$color} }
 }
 .wave { display: block; fill: currentColor }
+// Before the vote every sound has the same color.
+.secret { --kind: var(--accent) }
 .story .wave { color: color-mix(in srgb, var(--kind) 72%, $ink) }
 .speaker {
   display: block;

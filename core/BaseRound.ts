@@ -1,6 +1,27 @@
 import type { Standing } from './Match'
 import type { Seat } from './net/room'
-import type { RoundView } from './RoundState'
+
+/** What one phone hears about a round. */
+export interface RoundView {
+  id:number
+  phase:'step'|'result'
+  variant?:string
+  sent:boolean
+  /** Whole seconds remaining according to the TV. */
+  seconds?:number
+  paused?:boolean
+  auto?:boolean
+  abstained?:boolean
+  /** The TV has something to show, so there is nothing to do on the phone. */
+  wait?:boolean
+  result?:string
+  /** The controls to mount, where they are in the round and what this seat is asked. */
+  step?:{ name:string; index:number; prompt:unknown; saved?:unknown }
+  /** The time ran out, and the unfinished answer was sent. */
+  kept?:boolean
+  /** Total and place stay on the TV until the final scores have been revealed there. */
+  score?:{ points:number; total?:number; place?:number; final:boolean }
+}
 
 /** What the brief and the waiting lines need to know about any round. */
 export interface RoundNotes {
@@ -13,7 +34,7 @@ export interface RoundNotes {
 
 /**
  * One round of a match, whatever its rules: the clock, the people who are missing and the result.
- * RoundState adds writing and voting. StepRound runs the steps a game lists.
+ * StepRound runs the steps a game lists.
  */
 export abstract class Round {
   // Filled in by the match when the round ends.
@@ -46,7 +67,7 @@ export abstract class Round {
   /** Seconds before the TV mentions slow players. */
   abstract readonly nudgeAfter:number
   /** People are voting, so the sounds are those of a vote. */
-  get voting(){ return this.phase==='vote' }
+  abstract readonly voting:boolean
   /** Nobody has been asked anything yet, so the brief is still up. */
   abstract readonly opening:boolean
   /** Everybody this step counts: whoever still has to answer, and whoever has. */

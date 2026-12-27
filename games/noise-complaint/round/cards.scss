@@ -23,6 +23,10 @@
   .wave { width: 100%; height: 4.4vh }
   > .on { background: var(--accent); border-color: $ink }
 
+  // Heard but not named, until the votes are in
+  &.secret i { width: 100% }
+  &.secret .wave { height: 5.4vh }
+
   // Before its show a card keeps the story to itself.
   &.hush > span {
     justify-content: center;
@@ -55,8 +59,10 @@ article {
     line-height: 1;
     white-space: nowrap;
   }
-  .story i { width: 2.6vh }
+  .story:not(.secret) i { width: 2.6vh }
   .story .wave { height: 2.4vh }
+  .story.secret .wave { height: 3.2vh }
+  .story.secret > span { min-height: 3.6vh }
   main { gap: 1.2vh; padding-block: .5vh 1vh }
   article { gap: .3vh; padding: .7vh }
   article small { font-size: 2.1vh; line-height: 1.05 }
@@ -65,7 +71,7 @@ article {
 
 @include motion {
   .story > .on .wave { animation: noiseHop .5s ease-out }
-  // The names pop in as the phones open.
+  // The waveforms pop in as the phones open, and the names with the result.
   .story:not(.hush) > span > * { animation: noiseName .35s calc(var(--i, 0) * .07s) ease-out backwards }
   .playing .portrait { animation: noiseSing 1s ease-in-out infinite; transform-origin: 50% 90% }
 }
