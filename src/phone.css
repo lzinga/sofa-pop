@@ -83,3 +83,8 @@ body:has(#hostBar:not([hidden]) #hostSkip:not([hidden])){padding-bottom:calc(210
 #phoneTimer.urgent{background:#a61636;color:white}
 #phoneTimer #moreTime{width:auto;min-height:36px;font:18px Lilita;padding:4px 12px;margin:0;background:#8cebd7;box-shadow:none}
 #phoneTimer #moreTime[hidden]{display:none}
+
+/* Controls shared by core/steps */
+#round [data-pick]{display:block;width:100%;text-align:left;padding:12px;margin:10px auto}
+#round [data-note]{margin-bottom:6px}
+#round form>output{display:block;min-height:1.3em;color:#9b2539}

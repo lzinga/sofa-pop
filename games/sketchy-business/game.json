@@ -1,0 +1,29 @@
+{
+  "id":"sketchy-business",
+  "title":"Sketchy Business",
+  "hook":"Draw a silly secret, then sell everybody a fake!",
+  "minPlayers":3,
+  "maxPlayers":8,
+  "minutes":[8,12],
+  "accent":"#ff8f3a",
+  "status":"lobby",
+  "role":"doodler",
+  "network":{"capabilities":["actions","private"]},
+  "cast":[
+    {"name":"Scribble","id":"scribble","motion":"cheer"},
+    {"name":"Waxy","id":"waxy","motion":"cheer"},
+    {"name":"Rubs","id":"rubs","motion":"cheer"},
+    {"name":"Inky","id":"inky","motion":"cheer"},
+    {"name":"Splat","id":"splat","motion":"cheer"},
+    {"name":"Nib","id":"nib","motion":"cheer"},
+    {"name":"Rolly","id":"rolly","motion":"cheer"},
+    {"name":"Dabs","id":"dabs","motion":"cheer"}
+  ],
+  "steps":[
+    {"icon":"✏️","title":"Draw it","text":"Everybody gets a different silly phrase to draw. Keep it secret!"},
+    {"icon":"🤥","title":"Fake it","text":"One drawing at a time. Make up a title that sounds real."},
+    {"icon":"🕵️","title":"Spot it","text":"One title on the TV is the real one. Pick it, and don’t fall for a fake!"},
+    {"icon":"🏆","title":"Cash in","text":"Find the truth, fool your friends, or draw so well that nobody is fooled."}
+  ],
+  "scoring":"Real title: 2 points. Every player you fool: 1 point. Artists get 1 point for every right guess."
+}

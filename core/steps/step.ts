@@ -8,6 +8,8 @@ export interface StepSpec<Prompt,Answer> {
   seconds:number
   /** Runs on the TV for everything a phone sends. */
   valid(answer:unknown,prompt:Prompt):answer is Answer
+  /** A valid answer for the shared tests. Needed if they cannot guess one from the prompt or timeout. */
+  sample?(prompt:Prompt,n:number):Answer
   /** The answer of somebody who ran out of time without a usable draft. Omit it to leave them without one. */
   timeout?(prompt:Prompt):Answer
   /**

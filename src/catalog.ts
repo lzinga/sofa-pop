@@ -3,7 +3,8 @@ import type { GameCard, LobbyGame } from '../core/game'
 import { game as title0 } from '../games/copycats/game'
 import { game as title1 } from '../games/front-page-faces/game'
 import { game as title2 } from '../games/noise-complaint/game'
-import { game as title3 } from '../games/wild-cards/game'
+import { game as title3 } from '../games/sketchy-business/game'
+import { game as title4 } from '../games/wild-cards/game'
 
-export const games: LobbyGame[] = [title0, title1, title2, title3]
-export const shelf: GameCard[] = [title0, title1, title2, title3]
+export const games: LobbyGame[] = [title0, title1, title2, title3, title4]
+export const shelf: GameCard[] = [title0, title1, title2, title3, title4]

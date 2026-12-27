@@ -118,3 +118,10 @@
 #partyRound:not(.dense)[data-phase=write] article>div{font-size:3.7vh}
 #partyRound:not(.dense)[data-phase=write] main{gap:2.4vh}
 #partyRound:not(.dense)[data-phase=write] #progress{font:3.5vh Lilita}
+
+/* Games that list their own steps. A step that draws the stage itself gets one free area. */
+#partyRound main.stage{display:flex;align-items:center;justify-content:center;gap:3vw;flex:0 1 auto;overflow:visible}
+#partyRound:is([data-phase=step],[data-phase=result]) main:not(.stage) article header{flex-direction:column}
+#partyRound:not(.dense)[data-phase=step] main:not(.stage) .portrait{width:20vh}
+#partyRound:not(.dense)[data-phase=step] main:not(.stage) article{padding-block:3vh}
+#partyRound.dense:is([data-phase=step],[data-phase=result]) main:not(.stage) article header{flex-direction:row}

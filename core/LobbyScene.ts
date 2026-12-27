@@ -168,7 +168,7 @@ export class LobbyScene extends PartyScene {
     const {manifest,preview,roundAudio,score,effect,duck,mute,voice,countdown}=this.spec
     if(preview)return
     if(manifest.live)return liveScreen(this,session,manifest.live)
-    if(manifest.round)return roundScreen(this,session,manifest,{
+    if(manifest.round || manifest.play)return roundScreen(this,session,manifest,{
       audio:roundAudio ?? (()=>1),score,effect,duck,mute,voice,countdown
     })
   }

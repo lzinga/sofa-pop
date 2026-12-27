@@ -23,6 +23,8 @@ export interface LobbyGame extends GameCard, Settings {
   scoring?: string
   cast: Character[]
   lobby: LobbyModule
+  // Choose one of these. play lists its own steps, round writes and votes, live is for direct control.
+  play?: import('./steps/step').StepGame
   live?: import('./live').LiveGame
   round?: import("./round").RoundDefinition
 }

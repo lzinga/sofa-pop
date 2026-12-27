@@ -5,6 +5,7 @@ import type { RoundEffect } from './feedback'
 import type { Announcer, Cue } from './Announcer'
 import type { Round } from './BaseRound'
 import type { Show, Stage } from './Show'
+import { stepShow } from './StepShow'
 import { voteShow } from './VoteShow'
 import type { Session } from './Session'
 import type { HostButton, HostDesk, Seat } from './net'
@@ -117,7 +118,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     refresh:()=>update(),
     record:r=>match!.record(r)
   }
-  const show:Show=voteShow(stage,game.round!)
+  const show:Show=game.play?stepShow(stage,game.play):voteShow(stage,game.round!)
   scene.events.once('shutdown',close)
   const leave=()=>{close();session.publish()}
 
