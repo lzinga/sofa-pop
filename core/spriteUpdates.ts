@@ -6,7 +6,7 @@ declare const __LIVE_SPRITES__: boolean
 const versions = typeof __CAST_VERSIONS__==='undefined' ? {} : {...__CAST_VERSIONS__}
 
 export function spriteUrl(id:string) {
-  return castSheet(id)+'.png'+(versions[id]?'?v='+versions[id]:'')
+  return castSheet(id)+'.webp'+(versions[id]?'?v='+versions[id]:'')
 }
 
 // Only local previews connect. An update replaces pixels, never the room or its inputs.

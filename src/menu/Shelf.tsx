@@ -7,7 +7,7 @@ import { settings } from './Settings'
 
 /** Games on one page of the shelf, in up to two rows. */
 export const perPage = 8
-const cover = (id:string) => 'games/'+id+'/art/cover.png'
+const cover = (id:string) => 'games/'+id+'/art/cover.webp'
 /** The shelf opens where it was. */
 let last = 0
 

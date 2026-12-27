@@ -27,7 +27,7 @@ export interface GameLook {
 
 /** The title screen and the lobby of a game. Export the result as tv from scenes.ts. */
 export function gamePages(game:LobbyGame,{colors,sound={},title,lobby}:GameLook):MenuPage[] {
-  const {title:tune,lobby:table=tune,buttons,effects} = sound, cover = 'games/'+game.id+'/art/cover.png'
+  const {title:tune,lobby:table=tune,buttons,effects} = sound, cover = 'games/'+game.id+'/art/cover.webp'
   const leave = () => { soundtrack(); menu.go('shelf') }
   const actions:TitleActions = {
     play:() => menu.go(game.id+'-lobby','zoom'),

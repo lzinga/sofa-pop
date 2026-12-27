@@ -5,6 +5,7 @@ import type {Express,Response} from 'express'
 import type {Server} from 'node:http'
 import {castSheet,type LobbyGame} from '../core/game'
 import {castAtlas,spriteDirectory} from './atlas'
+import {toWebp} from './webp'
 
 // Changes to the roster require a new build. A saved portrait replaces just the picture, even during a round.
 export function liveSprites(app:Express,server:Server,root:string,dist:string,games:LobbyGame[]){
@@ -19,16 +20,18 @@ export function liveSprites(app:Express,server:Server,root:string,dist:string,ga
   })
   for(const game of games){
     const key=castSheet(game.id)
-    const target=path.join(dist,key+'.png')
+    const target=path.join(dist,key+'.webp')
     let timer:NodeJS.Timeout|undefined
     function refresh(){
       try {
         let png=Buffer.alloc(0)
         castAtlas(root,key,game,(_,data)=>{png=Buffer.from(data)})
-        const version=createHash('sha256').update(png).digest('hex').slice(0,16)
+        fs.writeFileSync(target+'.png',png)
+        toWebp([{from:target+'.png',to:target+'.next'}])
+        fs.rmSync(target+'.png')
+        const version=createHash('sha256').update(fs.readFileSync(target+'.next')).digest('hex').slice(0,16)
         const event='data: '+JSON.stringify({id:game.id,version})+'\n\n'
         if(latest.get(game.id)===event)return
-        fs.writeFileSync(target+'.next',png)
         fs.renameSync(target+'.next',target)
         latest.set(game.id,event)
         for(const client of clients)client.write(event)

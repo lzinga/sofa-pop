@@ -7,6 +7,7 @@ import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import { type Page } from 'playwright'
 import { PNG } from 'pngjs'
+import sharp from 'sharp'
 import { game } from '../games/copycats/game'
 import { spriteDirectory } from '../tools/atlas'
 import { preview } from '../tools/build'
@@ -62,7 +63,7 @@ async function run(){
     // The seat bounces in first.
     await tv.waitForTimeout(900)
     const before=await crop()
-    const url=(p:Page)=>p.locator('.portrait:visible').first().evaluate(el=>el.getAttribute('style')!.match(/cast.png[^"]+/)?.[0])
+    const url=(p:Page)=>p.locator('.portrait:visible').first().evaluate(el=>el.getAttribute('style')!.match(/cast.webp[^"]+/)?.[0])
     const initial=await url(grid)
     assert.ok(initial?.includes('?v='))
     const file=path.join(source,'plum.png')
@@ -80,11 +81,13 @@ async function run(){
       for(const page of pages)assert.equal(await url(page),await url(grid))
       await tv.waitForTimeout(600)
       assert.equal(await root.getAttribute('aria-label'),seat)
-      const atlas=PNG.sync.read(fs.readFileSync(path.join(dist,'games/copycats/art/cast.png')))
       const target=PNG.sync.read(png)
-      const frame=new PNG({width:target.width,height:target.height})
-      PNG.bitblt(atlas,frame,0,0,target.width,target.height,0,0)
-      assert.ok(frame.data.equals(target.data))
+      const {width,height}=target
+      const frame=await sharp(path.join(dist,'games/copycats/art/cast.webp')).extract({left:0,top:0,width,height}).ensureAlpha().raw().toBuffer()
+      // The sheet is WebP, so it is close to the portrait and not the same to the last bit.
+      let off=0
+      for(let i=0;i<frame.length;i+=4) for(let c=0;c<3;c++) off+=Math.abs(frame[i+c]-target.data[i+c])*target.data[i+3]/255
+      assert.ok(off/(width*height*3)<4,'The sheet has another portrait, off by '+off/(width*height*3))
     }
     await swap(other)
     assert.ok(!before.equals(await crop()),'The live TV portrait did not change')

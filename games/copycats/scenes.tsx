@@ -60,7 +60,7 @@ const Footlights = () => <div class="footlights" aria-hidden="true">
   {[163,287,412,548,687,823,958,1096,1235,1377,1500].map((x,i) => <i class="glow" style={{left:px(x),'--i':i}}/>)}
 </div>
 
-const picture = 'games/copycats/art/menu.png'
+const picture = 'games/copycats/art/menu.webp'
 
 export const tv = gamePages(game,{
   colors: ['#20b7a6','#00616d'], sound: {title,lobby,buttons},
