@@ -38,6 +38,7 @@ export class Shelf extends PartyScene {
 
     // The tiles only show the picture and name. One large bar describes the highlighted game.
     const {width,height} = tile, spots = shelfSpots(cards.length)
+    let controls = 0
     const choices = cards.map((game,i) => {
       const available = game.status === 'lobby' && !!this.scene.get(game.id)
       const color = Number('0x'+game.accent.slice(1)), {x,y} = spots[i]
@@ -66,11 +67,12 @@ export class Shelf extends PartyScene {
       if (available) this.hit(0,0,width,height,() => this.go(game.id,'zoom'),28,card,'launch',on => { if (on) show(i) })
       if (preferences.motion) this.tweens.add({targets:card,y:{from:y+60,to:y},alpha:{from:0,to:1},
         duration:300,delay:i*45,ease:'Back.Out'})
-      return {card,frame,details}
+      return {card,frame,details,control:available ? controls++ : undefined}
     })
     // The highlight stays when the pointer leaves, so the bar always describes something.
-    const show = (index:number) => choices.forEach(({card,frame,details},i) => {
+    const show = (index:number) => choices.forEach(({card,frame,details,control},i) => {
       const on = i === index
+      if (on && control !== undefined) this.startAt(control)
       frame.setVisible(on)
       details.setVisible(on)
       if (on) this.panel.bringToTop(card)

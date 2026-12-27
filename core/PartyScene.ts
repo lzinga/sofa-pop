@@ -16,7 +16,7 @@ type Control = {
   hold: (down:boolean) => void
   press: Press
 }
-type Layer = { group: Group; controls: Control[]; back?: Press; index: number }
+type Layer = { group: Group; controls: Control[]; back?: Press; index: number; start?: number }
 
 export const preferences = { motion: !matchMedia('(prefers-reduced-motion: reduce)').matches }
 
@@ -56,6 +56,8 @@ export abstract class PartyScene extends Phaser.Scene {
 
   back(action: Press) { this.active.back = action }
 
+  /** Keys continue from this control while nothing has focus. Controls count in the order they were added. */
+  startAt(index:number) { this.base.start = index }
   prefer(button:Button) { this.preferred = button }
 
   go(target:string,effect:Transition='fade') {
@@ -113,7 +115,8 @@ export abstract class PartyScene extends Phaser.Scene {
       if (this.armed?.source === source) this.release(this.armed.control,source)
       return
     }
-    const layer = this.active, { controls, index } = layer
+    const layer = this.active, { controls } = layer
+    const index = layer.index < 0 ? layer.start ?? -1 : layer.index
     const list = controls.filter(c => c.zone.input?.enabled)
     if (key === 'Escape') {
       if (!repeat && layer.back) { this.cancel(); this.cue('back'); layer.back() }
