@@ -2,7 +2,7 @@ import type { StepRound } from '../StepRound'
 
 /**
  * One thing people do on their phones: type, draw, pick. The TV and the phones both load it,
- * so use plain DOM only. Prompts and answers must survive JSON.
+ * so use plain DOM or the JSX helpers in core/view.tsx. Prompts and answers must survive JSON.
  */
 export interface StepSpec<Prompt,Answer> {
   seconds:number
@@ -50,11 +50,11 @@ export interface AskOptions<Answer> {
   check?(answer:Answer,seat:number,round:StepRound):string | undefined
   /**
    * Draws the TV while people answer, instead of the list of players. Phones wait a moment first,
-   * so everybody looks up. After the brief there is no extra wait.
+   * so everybody looks up. After the brief there is no extra wait. It may return a function that cleans up.
    */
-  show?(root:HTMLElement,round:StepRound):void
+  show?(root:HTMLElement,round:StepRound):void | (()=>void)
   /** Draws the TV once everybody has answered, before the next step. */
-  reveal?(root:HTMLElement,round:StepRound):void
+  reveal?(root:HTMLElement,round:StepRound):void | (()=>void)
 }
 /** A step in its place in a round. The same step can appear many times. Answers belong to the place. */
 export interface Placed<Prompt=any,Answer=any> extends AskOptions<Answer> {

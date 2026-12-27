@@ -54,7 +54,7 @@ The roster in **game.json** is shared by the TV, phones, studio and sprite packe
 | What the TV says before, during and after each activity | `words` and `deal` in `round.ts` |
 | Rules screen | `steps` and `scoring` in `game.json` |
 | TV look and the unmasking | `round.css` |
-| Phone inputs | `phone.css`, `steps` in `round.ts`, `pantry.ts` |
+| Phone inputs | `phone.css`, `steps` in `round.ts`, `pantry.tsx` |
 
 Use square PNGs matching the other actors, currently **336 × 336** with transparent backgrounds. A complete new character needs one roster entry, one PNG and one WAV with the same lowercase ID. Leave the roster order stable during a session. Custom sounds set in the studio are local to that browser. Use **Restore original** there to hear a replaced recording.
 
@@ -72,7 +72,7 @@ To add questions, append a pair to the right list. Either side may become the od
 
 Instructions belong on the TV, in `words` in `round.ts`. Phones show the role in a matching ticket above the question and its input. Never let a TV line hint at who is odd or quote the odd question before the result.
 
-The TV validates submissions against the current activity. Typing, drawing and voting are the shared steps in `core/steps/`. Snack and meter controls live in `pantry.ts`.
+The TV validates submissions against the current activity. Typing, drawing and voting are the shared steps in `core/steps/`. Snack and meter controls live in `pantry.tsx`.
 
 ## Checking a change
 

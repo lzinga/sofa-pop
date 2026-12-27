@@ -4,7 +4,7 @@ import { Absence } from '../core/Absence'
 import { Match } from '../core/Match'
 import { Room } from '../core/net'
 import { StepRound } from '../core/StepRound'
-import { sample } from './sample'
+import { sample } from '../core/sample'
 import type { LobbyGame } from '../core/game'
 
 const answer=(r:StepRound,seat:number,prompt:unknown)=>sample(r.current.step,prompt,seat)

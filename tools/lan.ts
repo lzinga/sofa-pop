@@ -172,7 +172,7 @@ export function localServer(dist: string, advertise = true, setup?: (app:express
   })
   app.use((req, res, next) => {
     if (!res.locals.tv && req.path === '/') return res.sendFile(path.join(dist, 'phone.html'))
-    if (!res.locals.tv && ['/index.html', '/studio.html', '/practice.html'].includes(req.path)) return res.sendStatus(404)
+    if (!res.locals.tv && (['/index.html', '/studio.html', '/practice.html'].includes(req.path) || req.path.startsWith('/screens'))) return res.sendStatus(404)
     next()
   })
   setup?.(app,server)

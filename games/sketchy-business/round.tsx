@@ -3,6 +3,7 @@ import { letter, choiceStep } from '../../core/steps/choice'
 import { drawStep } from '../../core/steps/draw'
 import { defineRound, type Placed } from '../../core/steps/step'
 import { textStep } from '../../core/steps/text'
+import { Answer, view } from '../../core/view'
 import type { StepRound } from '../../core/StepRound'
 import { phrases, type Phrase } from './prompts'
 
@@ -46,14 +47,6 @@ export function list({real,decoys}:Phrase,fakes:ReadonlyMap<number,string>):Titl
   return shuffle(titles)
 }
 
-function add<K extends keyof HTMLElementTagNameMap>(root:HTMLElement,tag:K,name:string,text='') {
-  const el=document.createElement(tag)
-  el.className=name
-  el.textContent=text
-  root.append(el)
-  return el
-}
-
 const deal=deck(phrases)
 
 export const round=defineRound({
@@ -73,18 +66,17 @@ export const round=defineRound({
       const secret=phrase.get(artist)!, others=players.filter(seat=>seat!==artist)
       let titles:Title[]|undefined
       const all=(r:StepRound)=>titles ??= list(secret,r.answers(fakes))
-      function easel(root:HTMLElement,r:StepRound) {
-        const frame=add(root,'figure','easel')
-        r.card(add(frame,'div','page'),drawn,artist)
-        add(frame,'figcaption','','Drawn by '+r.name(artist))
-      }
+      const easel=(r:StepRound)=><figure class="easel">
+        <Answer class="page" round={r} to={drawn} seat={artist}/>
+        <figcaption>Drawn by {r.name(artist)}</figcaption>
+      </figure>
       const fakes:Turn['fakes']=fake.ask({question:'Make up a title for the drawing on the TV'},{
         // Somebody who left without a drawing has no turn.
         who:r=>r.answers(drawn).has(artist)?others:[],
         title:'What could this be?',coach:'Write a fake title on your phone. Make it sound real!',
         check:text=>!same(text)?'Use some letters in your title.':
           same(text)===same(secret.real)?'That’s the real title! Make up a different one.':undefined,
-        show:easel
+        show:view(easel)
       })
       const picks:Turn['picks']=pick.ask((seat,r)=>{
         const mine=all(r).findIndex(t=>t.authors.includes(seat))
@@ -92,22 +84,30 @@ export const round=defineRound({
       },{
         who:r=>r.answers(drawn).has(artist)?others:[],
         title:'Which title is real?',coach:'Only one of these is true. Pick it on your phone!',
-        show(root,r) {
-          easel(root,r)
-          const menu=add(root,'ol','titles')
-          all(r).forEach((t,i)=>add(add(menu,'li',''),'b','',letter(i)).after(' '+t.text))
-        },
-        reveal(root,r) {
-          easel(root,r)
-          const menu=add(root,'ol','titles'), votes=[...r.answers(picks)]
-          all(r).forEach((t,i)=>{
-            const row=add(menu,'li',t.real?'real':'')
-            add(row,'b','',letter(i)).after(' '+t.text)
-            const fooled=votes.filter(([,text])=>text===t.text).map(([seat])=>r.name(seat))
-            const by=t.real?'The real title!':t.authors.length?'Faked by '+t.authors.map(n=>r.name(n)).join(' and '):'Nobody wrote this one'
-            add(row,'small','',by+(fooled.length?' • Picked by '+fooled.join(', '):''))
-          })
-        }
+        show:view(r=><>
+          {easel(r)}
+          <ol class="titles">
+            {all(r).map((t,i)=><li><b>{letter(i)}</b> {t.text}</li>)}
+          </ol>
+        </>),
+        reveal:view(r=>{
+          const votes=[...r.answers(picks)], names=(seats:number[],glue:string)=>seats.map(n=>r.name(n)).join(glue)
+          return <>
+            {easel(r)}
+            <ol class="titles">
+              {all(r).map((t,i)=>{
+                const fooled=votes.filter(([,text])=>text===t.text).map(([seat])=>seat)
+                return <li class={t.real?'real':''}>
+                  <b>{letter(i)}</b> {t.text}
+                  <small>
+                    {t.real?'The real title!':t.authors.length?'Faked by '+names(t.authors,' and '):'Nobody wrote this one'}
+                    {fooled.length>0 && ' • Picked by '+names(fooled,', ')}
+                  </small>
+                </li>
+              })}
+            </ol>
+          </>
+        })
       })
       return {artist,fakes,picks,titles:all}
     })

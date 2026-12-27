@@ -6,6 +6,7 @@ import { shelf, games } from '../src/catalog'
 import { tracks } from '../src/tracks'
 import { castSheet, gamePath } from '../core/game'
 import { menuAtlas, castAtlas } from './atlas'
+import { buildScreens } from './screens'
 import { styles } from './styles'
 import type { PackFile } from '../core/PackLoader'
 
@@ -97,6 +98,7 @@ export function build(dest: string, live=false) {
   }
   copy(root,'node_modules/@noble/hashes/LICENSE','hashes-license.txt')
   copy(root, 'node_modules/phaser/LICENSE.md', 'phaser-license.md')
+  copy(root, 'node_modules/preact/LICENSE', 'preact-license.txt')
   for (const page of ['tv','phone','studio','grid','practice']) {
     const entry = page === 'tv' ? path.join(root, 'src/main.ts') : path.join(root,'src',page+'.ts')
     const result = buildSync({
@@ -120,6 +122,8 @@ export function build(dest: string, live=false) {
     const privacy='<meta name="referrer" content="no-referrer">'+(live?'':'<meta http-equiv="Content-Security-Policy" content="'+policy+'">')
     emit(html,Buffer.from(fs.readFileSync(path.join(root,html),'utf8').replace('<head>','<head>'+privacy).replace(bundle,bundle+'?v='+hash)))
   }
+  // A tool for making games. It never reaches the public site.
+  if (live) buildScreens(root,dest)
 }
 
 export function preview(live=false) {

@@ -25,6 +25,7 @@ Tables of 3 or 4 play three rounds, 5 or 6 play two, and 7 or 8 play one.
 ## Where to change things
 
 - `prompts.ts`: one phrase and three decoys per line, 40 characters at most.
-- `round.ts`: timing, order, points and what the TV shows.
+- `round.tsx`: timing, order, points and what the TV shows.
+- `round.scss` and `phone.scss`: the look of the TV and the phones.
 - `roster.ts`: the characters. Run `npx tsx tools/rosters.ts` afterwards.
 - `art/cover.png`: the shelf and title picture.

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sofa Pop! • Screens</title>
+  <link rel="icon" href="data:,">
+  <style>
+    @font-face{font-family:Lilita;src:url("fonts/title.woff2")}
+    @font-face{font-family:Nunito;src:url("fonts/body.woff2")}
+    :root{--ink:#2e1530;--cream:#fff2d9;--gold:#ffcb27;color:var(--cream);font:16px Nunito,sans-serif}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0;min-height:100dvh;padding:14px clamp(12px,1.5vw,30px);background:linear-gradient(135deg,#3f2453,#201629)}
+    header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
+    h1{font:26px Lilita;color:var(--gold);margin:0 auto 0 0}
+    select,button{font:16px Nunito;color:var(--ink);background:var(--cream);border:0;border-radius:10px;height:38px;padding:0 12px;cursor:pointer}
+    button:disabled{opacity:.45;cursor:auto}
+    :focus-visible{outline:3px solid #1fcfbe;outline-offset:2px}
+    main{display:grid;grid-template-columns:minmax(0,1fr) min(26vw,400px);gap:16px;align-items:start}
+    main div{position:relative;overflow:hidden;border:4px solid #100c1b;border-radius:16px;background:#100c1b}
+    #tvBox{aspect-ratio:16/9;box-sizing:content-box}
+    #phoneBox{height:min(720px,calc(100dvh - 90px))}
+    iframe{position:absolute;inset:0;border:0;transform-origin:top left}
+    #problem{margin:0 0 14px;padding:12px 16px;white-space:pre-wrap;overflow:auto;font:14px/1.4 monospace;color:var(--ink);background:#ffb3a8;border-radius:12px}
+    @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#phoneBox{width:min(100%,400px)}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Screens</h1>
+    <select id="game" aria-label="Game"></select>
+    <select id="players" aria-label="Players"></select>
+    <button id="back" aria-label="Previous screen">◀</button>
+    <select id="moment" aria-label="Screen"></select>
+    <button id="next" aria-label="Next screen">▶</button>
+    <button id="deal">New answers</button>
+    <select id="seat" aria-label="Phone"></select>
+  </header>
+  <pre id="problem" role="alert" hidden></pre>
+  <main>
+    <div id="tvBox"><iframe id="tv" title="TV"></iframe></div>
+    <div id="phoneBox"><iframe id="phone" title="Phone"></iframe></div>
+  </main>
+  <script src="bundles/screens-page.js"></script>
+</body>
+</html>

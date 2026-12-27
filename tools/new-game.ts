@@ -58,10 +58,11 @@ export const tv={game,assets,scenes:quickScenes(game,['#7a4fd0','#2a1552'])}
   'What is a terrible name for a boat?'
 ]
 `,
-    'round.ts':`import { deck, shuffle } from '../../core/deck'
+    'round.tsx':`import { deck, shuffle } from '../../core/deck'
 import { defineRound } from '../../core/steps/step'
 import { textStep } from '../../core/steps/text'
 import { voteStep } from '../../core/steps/vote'
+import { view } from '../../core/view'
 import { questions } from './prompts'
 
 const write=textStep({seconds:60,limit:60,placeholder:'Your answer',button:'Send'})
@@ -84,16 +85,10 @@ export const round=defineRound({
       // Only people with something to choose from.
       who:r=>players.filter(seat=>[...r.answers(written).keys()].some(n=>n!==seat)),
       title:question,coach:'Vote on your phone!',
-      show(root,r) {
-        const list=document.createElement('ol')
-        list.className='answers'
-        for(const seat of order) if(r.answers(written).has(seat)) {
-          const item=document.createElement('li')
-          item.textContent=r.answers(written).get(seat)!
-          list.append(item)
-        }
-        root.append(list)
-      }
+      // What the TV shows while people vote.
+      show:view(r=><ol class="answers">
+        {order.filter(n=>r.answers(written).has(n)).map(n=><li>{r.answers(written).get(n)}</li>)}
+      </ol>)
     })
     return {
       title:question,
@@ -110,11 +105,31 @@ export const round=defineRound({
   }
 })
 `,
-    'round.css':`#partyRound[data-game=${id}]{background:linear-gradient(145deg,#7a4fd0,#2a1552)}
-#partyRound[data-game=${id}] .answers{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:1.6vh;width:84vw}
-#partyRound[data-game=${id}] .answers li{background:#fff0d3;color:#31162f;border-radius:1.8vh;padding:1.6vh 1.6vw;font:3.4vh/1.15 Lilita;overflow-wrap:anywhere;box-shadow:0 .6vh #170b2e}
+    'round.scss':`// The TV. Everything in here is only for this game. $ink, $cream and phase() come from src/kit.scss.
+background: linear-gradient(145deg, #7a4fd0, #2a1552);
+
+.answers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.6vh;
+  width: 84vw;
+
+  li {
+    background: $cream;
+    color: $ink;
+    border-radius: 1.8vh;
+    padding: 1.6vh 1.6vw;
+    font: 3.4vh/1.15 Lilita;
+    overflow-wrap: anywhere;
+    box-shadow: 0 .6vh #170b2e;
+  }
+}
 `,
-    'phone.css':`#round[data-game=${id}] h2{font-size:clamp(22px,6.4vw,30px)}
+    'phone.scss':`// The phones. The shared look is in src/phone.css.
+h2 { font-size: clamp(22px, 6.4vw, 30px) }
 `,
     'roster.ts':`import type { Roster } from '../../tools/rosters'
 
@@ -205,5 +220,5 @@ if(require.main===module) {
   try { newGame(path.resolve(__dirname,'../games'),id,title) }
   catch(e) { console.error((e as Error).message); process.exit(1) }
   require('./register')
-  console.log('\nMade games/'+id+'. Run npm start and pick '+title+' to play it. Then change round.ts and prompts.ts.')
+  console.log('\nMade games/'+id+'. Run npm start and pick '+title+' to play it. Then change round.tsx and prompts.ts.')
 }

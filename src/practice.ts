@@ -1,17 +1,5 @@
 import { validCode } from '../core/net/room'
-
-// Preserve TV proportions and a usable mobile viewport even on a small laptop.
-// Resizing never reparents an iframe, which would drop its PeerJS connection.
-function fit(frame:HTMLIFrameElement, tv=false) {
-  const box=frame.parentElement!
-  new ResizeObserver(([{contentRect:{width,height}}])=>{
-    if (!width || !height) return
-    const scale=tv ? width/1280 : Math.min(1,width/360)
-    frame.style.width=(tv ? 1280 : width/scale)+'px'
-    frame.style.height=(tv ? 720 : height/scale)+'px'
-    frame.style.transform='scale('+scale+')'
-  }).observe(box)
-}
+import { fit } from './fit'
 
 function practice() {
   const main=document.querySelector('main')!

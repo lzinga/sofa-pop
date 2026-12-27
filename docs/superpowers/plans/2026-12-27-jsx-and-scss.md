@@ -1,6 +1,6 @@
 # JSX screens and SCSS styles
 
-**Status:** in progress. Task 1 is done.
+**Status:** in progress. Tasks 1 to 4 are done.
 
 **Goal:** a game's screens read like HTML, and its styles never mention the game's name.
 
@@ -25,7 +25,7 @@
 
 ## Design
 
-### Screens: `core/view.tsx`
+### JSX: `core/view.tsx`
 
 ```ts
 view(draw: (round: StepRound) => ComponentChildren)   // for show and reveal
@@ -66,9 +66,9 @@ games/copycats/
 - `@keyframes` names stay global. The build refuses a name that two games share.
 - A game with both `round.css` and `round.scss` (or `round/`) fails the build.
 
-### Preview: `/preview.html`
+### Screens: `/screens.html`
 
-Pick a game, step, table size and phone or TV. It deals a real round with made-up answers from each step's `sample`, using the shared test code in `tests/sample.ts`, which moves to `core/sample.ts`. It is served by `npm start` only, never exported to the public site. Saving an `.scss` file replaces the styles in place. Saving a `.tsx` or `.ts` file rebuilds and reloads the preview. Running rounds are never reloaded.
+Pick a game, a table size, a moment of the match and a phone. It plays a real match up to that moment with made-up answers from `core/sample.ts`, shows the TV and one phone side by side, and lets that phone answer. It is served by `npm start` only, never exported to the public site or shown to other devices. Saving styles replaces them in place. Saving code rebuilds and reloads the page at the same moment. Mistakes appear on the page. Rooms that are playing are never reloaded.
 
 ## Tasks
 
@@ -78,8 +78,8 @@ Pick a game, step, table size and phone or TV. It deals a real round with made-u
    Test: step tests pass unchanged, a screen unmounts when the step ends, an unsent snack pick survives a reload. Compare phone and TV screenshots with today's.
 3. **New games.** `npm run new-game` writes `round.tsx`, `round.scss` and `phone.scss`. Update `AGENTS.md` and `README.md`.
    Test: a generated game builds and plays.
-4. **Preview page.** As above.
-   Test: every step of every step-based game opens at its smallest and largest table without an error, an SCSS save shows without a reload, and the export has no preview page.
+4. **Screens page.** As above.
+   Test: every step of every step-based game opens at its smallest and largest table without an error, an SCSS save shows without a reload, and the export has no Screens page.
 5. **Copycats sheets** to SCSS, split into parts, compared by screenshot.
 6. **Remaining games.** Wild Cards, Noise Complaint and Front Page Faces move to steps, JSX and SCSS together, one at a time. The owner plays each before the next starts.
 
@@ -90,7 +90,7 @@ Each task ends with `npm run build`, `npm run test:rules` and the browser suites
 - **`:where` scopes.** 142 rules use them to stay weak. Stronger scopes can change which rule wins, so compare screenshots of each moved game at 3 and 10 players, on phones 320 and 390 pixels wide.
 - **Typing while a screen updates.** Text and the cursor must stay put.
 - **Double taps.** One tap on Send makes one answer.
-- **Class names.** They are not checked against the stylesheet. The preview is how a typo gets noticed.
+- **Class names.** They are not checked against the stylesheet. The Screens page is how a typo gets noticed.
 
 ## Not chosen
 

@@ -10,6 +10,7 @@ const pace={ allIn:2, look:2, reveal:8, result:9, every:1.5, settle:3, suspense:
 export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
   let shown='', held=false, answered='Next'
 
+  const later=(clean:void | (()=>void))=>{ if(clean) tv.cleanups.push(clean) }
   const aside=(r:StepRound,late?:string)=>r.current.aside?.(late) ?? (late?'Still busy: '+late:'')
   function person(r:StepRound,main:HTMLElement,seat:number,position:number){
     const card=element('article',main), head=element('header',card)
@@ -44,7 +45,7 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     if(cards) look=dealCards(r,main)
     else if(show){
       main.className='stage'
-      show(main,r)
+      later(show(main,r))
     } else {
       main.style.setProperty('--cols',tv.cols(r.players.length))
       r.players.forEach((p,i)=>element('div',person(r,main,p.number,i)))
@@ -79,7 +80,7 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     tv.heading(r,'The answer',r.current.title ?? r.rules.title)
     const main=element('main',tv.root)
     main.className='stage'
-    r.current.reveal!(main,r)
+    later(r.current.reveal!(main,r))
     element('p',tv.root).id='progress'
     tv.effect('page')
     tv.buttons('Next')

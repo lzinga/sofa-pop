@@ -15,7 +15,7 @@ import { roundScreen } from './core/RoundScreen'
 import { showGuide } from './core/Guide'
 import { preferences } from './core/PartyScene'
 import { games } from './src/catalog'
-import { sample } from './tests/sample'
+import { sample } from './core/sample'
 
 preferences.motion = false
 // One name of the full 24 characters may end in an ellipsis. The others must fit.

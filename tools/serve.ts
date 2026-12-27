@@ -3,10 +3,15 @@ import { games } from '../src/catalog'
 import { liveSprites } from './liveSprites'
 import { localServer } from './lan'
 import { preview } from './build'
+import { liveScreens } from './screens'
 
 export function makeHost(advertise = true) {
   const dist=preview(true)
-  return localServer(dist,advertise,(app,server)=>liveSprites(app,server,path.resolve(__dirname,'..'),dist,games))
+  return localServer(dist,advertise,(app,server)=>{
+    const root=path.resolve(__dirname,'..')
+    liveSprites(app,server,root,dist,games)
+    liveScreens(app,server,root,dist,games.map(game=>game.id))
+  })
 }
 
 if (require.main === module) {

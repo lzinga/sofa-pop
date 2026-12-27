@@ -1,4 +1,4 @@
-import type { Step } from '../core/steps/step'
+import type { Step } from './steps/step'
 
 /** An answer the step accepts, worked out from what the phone was asked. texts are tried in order. */
 export function sample(step:Step,prompt:any,seat:number,texts=['Sample '+seat]):unknown {

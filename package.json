@@ -24,6 +24,7 @@
     "test:editor": "tsx tools/register.ts && tsx tests/photo-editor.ts",
     "test:ten": "tsx tools/register.ts && tsx tests/tenplayers.ts",
     "test:core": "tsx --test tests/core.test.ts",
+    "test:screens": "tsx tools/register.ts && tsx tests/screens.ts",
     "test:relay": "tsx tools/register.ts && tsx tests/relay-phone.ts",
     "test:rules": "tsx --test --test-force-exit tests/*.test.ts"
   },

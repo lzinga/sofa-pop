@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test, { after } from 'node:test'
 import { newGame } from '../tools/new-game'
+import { styles } from '../tools/styles'
 import { playthrough } from './playthrough'
 
 // The starter lives beside links to the real engine, so its imports work as they would in games/.
@@ -20,6 +21,11 @@ playthrough(require(path.join(base,'game.ts')).game)
 test('a new game passes the type check',()=>{
   fs.writeFileSync(path.join(work,'tsconfig.json'),JSON.stringify({extends:'../tsconfig.json',include:['games/space-chefs']}))
   execFileSync(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc'),'-p',work],{encoding:'utf8',stdio:'pipe'})
+})
+
+test('the styles of a new game are its own',()=>{
+  assert.ok(styles(work,'round',['space-chefs']).includes('#partyRound[data-game=space-chefs] .answers li {'))
+  assert.ok(styles(work,'phone',['space-chefs']).includes('#round[data-game=space-chefs] h2 {'))
 })
 
 test('a new game never replaces one and needs a proper ID',()=>{
