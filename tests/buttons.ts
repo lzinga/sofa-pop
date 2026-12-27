@@ -1,4 +1,5 @@
 import { launch } from './launch'
+import { cardAt } from './shelf'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
@@ -111,7 +112,7 @@ async function run() {
     await tap(335,572)
     await scene('shelf')
     await tv.waitForTimeout(800)
-    await tap(310,490)
+    await tap(...cardAt('Copycats'))
     await tv.waitForFunction(() => document.querySelector('canvas')?.getAttribute('aria-label')?.includes('Copycats. Play'))
     await tv.waitForTimeout(520)
     await snap('game-buttons')
