@@ -19,7 +19,7 @@ Generic steps live in `core/steps/` so that any game can use them.
 
 - The `npm run new-game` command. It gets its own design once this game exists to copy from.
 - Changes to real-time `live` games.
-- Moving the four current games to steps.
+- Moving the four current games to steps. They follow one at a time: Copycats, Wild Cards, then the other two. The old round system goes once the last has moved.
 - Loading games on demand.
 
 ## Anti-goals
@@ -65,7 +65,7 @@ A step belongs in `core/steps/` when it meets all three rules:
 
 Otherwise it stays in the game's folder. Moving it later should only change an import. The Front Page Faces photo editor is an example of a step that would stay with its game. A number step is added when a game needs one.
 
-`games/copycats/draw.ts` becomes a re-export of the moved drawing code, so Copycats keeps working unchanged.
+Copycats imports the moved drawing code and keeps working unchanged. Most new games will be made with Claude, so types and build errors should be strict, and `AGENTS.md` explains how to add a step and a game.
 
 ## The step contract
 
@@ -74,54 +74,55 @@ interface Step<Prompt, Answer> {
   seconds: number
   valid(answer: unknown, prompt: Prompt): answer is Answer   // runs on the TV
   timeout?(prompt: Prompt): Answer                           // omit to leave no answer
-  phone(root: HTMLElement, prompt: Prompt, submit: (answer: Answer) => void): void | (() => void)
-  tv(root: HTMLElement, answer: Answer, prompt: Prompt): void | (() => void)
+  phone(root, prompt: Prompt, submit, draft): void | (() => void)
+  card(root: HTMLElement, answer: Answer): void              // one player's answer on the TV
 }
 ```
 
-`tv` draws one player's answer on a card. Prompts and answers are plain JSON values. Drafts are left out until a step needs them.
+Prompts and answers are plain JSON values. A phone may send drafts. The TV keeps the latest one and uses it at the deadline if it is valid, so a half-finished drawing is never thrown away.
 
-`step.ask(prompt, options)` places a step in a round:
+`step.ask(prompt, options)` places a step in a round. The same step can be placed many times, so answers belong to the placement, not the step.
 
-- `prompt` is one value for everybody, a function of the seat, or a function of the seat and the round so far. It is evaluated on the TV when the step opens.
-- `who`: the seats that act. Everybody by default. Others see "Look at the TV!".
-- `show`: an earlier step whose answers stay on the TV during this one. The TV presents them first while phones wait, then opens the step.
-- `needed`: this step is pointless without these seats, so losing one deals the round again.
-- `coach`: the TV line shown while people answer.
+- `prompt`: one value for everybody, or a function of the seat and the round so far. It is evaluated on the TV when the step opens.
+- `who`: the seats that act. Everybody by default. Others see "Look at the TV!". A step with nobody to act is passed over.
+- `title` and `coach`: the heading and the instruction on the TV.
+- `check`: a TV-only check that returns a short message for the player, for rules that must not reach the phone, such as "that is the real answer".
+- `show`: draws the TV content while people answer. Without it the TV shows each player and whether they have sent. With it, phones wait two seconds so that everybody looks up first.
+- `reveal`: draws the TV content after the step closes, before the next one opens.
 
-`defineRound({steps, deal})` declares all steps by name, because the phone finds the right controls by that name. `deal({players, names, turn, memory})` runs only on the TV and returns `title`, `brief`, optional `recap`, `play`, `score(seat, round)` and `result(round)`, the TV's closing line. `memory` is a plain object for things the game must remember between rounds, such as who has drawn. The engine empties it when a match starts, and undoes changes from a round that is dealt again. The round object offers `answers(step)`, a typed map by seat, and `mostVoted(step)`, which is undefined on a tie or without votes.
+`defineRound({steps, deal, rounds?, fewest?})` declares all steps by name, because the phone finds the right controls by that name. `rounds(players)` sets the match length. `deal({players, names, turn})` runs only on the TV and returns `title`, `brief`, optional `recap`, `play`, optional `gallery` (a placement whose cards decorate the round result), `score(seat, round)` and `result(round)`. The round object offers `answers(placement)`, a typed map by seat, `mostVoted(placement)`, which is undefined on a tie or without votes, and `card(root, placement, seat)`.
 
 ## How a round runs
 
 Brief, then each step in order, then the result, then final scores after the last round.
 
-- A step ends when everybody in `who` has answered, or at the deadline. The host can pause, add 15 seconds, or go on early as today.
-- At the deadline, `timeout` fills in an answer. Without it the seat has no answer, and scoring must cope with that.
-- Scores are whatever `score` returns, with no "no votes means zero" rule. Scoring runs once, on the TV.
-- The result shows the cards of the last `show`, or of the last step if there is none, then the points for each player.
-- The host may go on without missing players under the current timing rules in `core/Absence.ts`. They drop out of the remaining steps. If one is `needed`, the round is dealt again with those present. `defineRound` takes an optional `fewest`, 2 by default as today. Below that, the TV says there are too few players.
+- A step ends when everybody in `who` has answered, or at the deadline. The host can pause, add 15 seconds or skip a reveal, as today.
+- At the deadline, a valid draft counts, then `timeout`, and otherwise the seat has no answer. Scoring must cope with that.
+- Scores are whatever `score` returns, with no "no votes means zero" rule. Scoring runs on the TV.
+- The host may go on without missing players under the current timing rules in `core/Absence.ts`. They are not waited for in the remaining steps until they are back online, and their earlier answers stay in the round.
 - A phone that reconnects gets the current step, or its "sent" state.
 - An answer names the round and step it is for. The TV refuses late, repeated, out-of-turn or invalid answers.
 
 ## Fitting it into the engine
 
-- `LobbyGame.round` accepts either today's `RoundDefinition` or a step round. Current games keep `RoundState` and its screen flow.
-- Step rounds get their own state class. It and `RoundState` share an interface covering what `Room`, `Match` and `Absence` use.
-- Step rounds get their own TV screen. The parts both screens need move out of `core/RoundScreen.ts` into shared modules: host controls, countdown, missing-player line and final scores. This is a move, not a rewrite.
+- `LobbyGame` gains `play`, next to `round` and `live`. Current games keep `round` and its rules. A separate field keeps the old and new contracts from leaking into each other while games move over.
+- `RoundState` and the new `StepRound` share an abstract `Round` base holding the clock, absent seats and match results. `Room`, `Match` and `Absence` use only that.
+- `core/RoundScreen.ts` keeps what every match needs: rules, brief, host controls, countdown, missing players, final scores. The write, vote and result screens move to `core/VoteShow.ts`. `core/StepShow.ts` shows step rounds.
 - The phone view gains the step name, its position and the seat's prompt. `src/phoneRound.ts` mounts the step's controls and keeps doing timers, errors and the sent state.
 
-## The first game: Sketchy Business (working title)
+## The first game: Sketchy Business
 
-One player secretly draws a word. Everybody else guesses it from four choices.
+Everybody secretly draws a silly phrase at the same time. Then the group goes through the drawings one by one: everyone else writes a fake title, then tries to pick the real one.
 
-- 3 to 8 players. Everybody draws once, so `rounds` may be `"players"`. The length is the number of players present when the match starts, and stays fixed.
-- Draw for 45 seconds, then guess for 20.
-- Each right guess earns 2 points. The artist earns 1 point per right guess.
-- An artist who runs out of time gets a scribble, and guessing goes on.
-- The artist is `needed`. If the host goes on without them, another player draws a new word. Each round goes to the present player who has drawn least, in seat order, so a returning player gets their missed turn if a round is left.
-- A match needs 3 players to start and may go on with 2.
-- At least 60 original words, each with three fitting wrong choices. Choices are shuffled.
-- It ships with a simple drawn cast, cover, title and synthesized sounds, using `tools/rosters.ts` and `src/quickGame.ts`. The owner can replace the art later.
+- 3 to 8 players, comfortable from about age 8.
+- Draw for 75 seconds. For each drawing: 40 seconds to write a fake title, 25 to pick.
+- 2 points for picking the real title. 1 point for each person who picks your fake. The artist gets 1 point for each person who picks the real title.
+- 3 rounds with 3 or 4 players, 2 with 5 or 6, 1 with 7 or 8. About ten minutes.
+- Prompts are short silly phrases such as "a nervous penguin at the dentist", in simple words. At least 60. Each has decoy titles that fill the list up to four fakes when few players wrote one.
+- A fake that matches the real title is refused with a friendly message. Identical fakes become one choice, and every author is credited. Nobody is offered their own fake.
+- An artist who runs out of time without drawing gets a scribble. If the host goes on without an artist who sent nothing, their turn is passed over.
+- The reveal shows who wrote each fake, who fell for it, and the real title.
+- It ships with a simple drawn cast, cover, title and synthesized sounds. The owner can replace the art later.
 
 ## Errors
 
@@ -132,9 +133,9 @@ One player secretly draws a word. Everybody else guesses it from four choices.
 ## Testing
 
 - Shared step tests: each core step supplies sample prompts with good and bad answers. Check validation, timeouts and JSON round trips.
-- Shared game tests: play every step-based game through a full match at its smallest and largest size, including timeouts, a missing player and a `needed` player leaving. Assert that no phone view holds another seat's prompt or answer.
+- Shared game tests: play every step-based game through a full match at its smallest and largest size, including timeouts and a missing player. Assert that no phone view holds another seat's prompt or answer.
 - One browser test plays Sketchy Business with a TV and phones.
-- All existing rule tests pass unchanged. The existing browser suites pass, apart from finding games by name instead of shelf position, because a fifth game moves the cards.
+- All existing rule tests pass unchanged. The existing browser suites pass, apart from finding games by name instead of shelf position, because a fifth game moves the shelf cards.
 
 ## Release
 
@@ -142,4 +143,4 @@ Work stays on a branch until the owner has played the new game. Pushing to `main
 
 ## Left to the builder
 
-File names inside the shared TV modules, class names, exact wire fields, the word list, colors, sounds, and the order of the work.
+File names inside the shared TV modules, class names, exact wire fields, the phrase list, colors, sounds, and the order of the work.
