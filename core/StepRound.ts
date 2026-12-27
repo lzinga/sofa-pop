@@ -36,6 +36,7 @@ export class StepRound extends Round {
     this.first=this.index
   }
 
+  /** Only while there is a step, not in the result. */
   get current():Placed { return this.rules.play[this.index] }
   /** What everybody answered in one place, by seat. Somebody without an answer is not in it. */
   answers<A>(placed:Placed<any,A>):ReadonlyMap<number,A> {
@@ -82,7 +83,7 @@ export class StepRound extends Round {
 
   get opening() { return this.phase==='step' && this.index===this.first && !this.revealing }
   get fewest() { return this.game.fewest ?? 2 }
-  get nudgeAfter() { return Math.round(this.current.step.seconds*.7) }
+  get nudgeAfter() { return this.phase==='step'?Math.round(this.current.step.seconds*.7):Infinity }
   get progress() { return this.phase==='step'?this.given.get(this.current)!:new Map<number,unknown>() }
   get crowd() {
     return this.phase==='result'?[]:this.players.filter(({number:n})=>

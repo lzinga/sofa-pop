@@ -67,6 +67,8 @@ for(const game of playable) for(const size of [game.minPlayers,game.maxPlayers])
       }
       assert.ok([...r.points().values()].every(Number.isFinite))
       assert.ok(r.result())
+      // The TV still asks for all of these while it shows the result.
+      assert.deepEqual([r.pending.length,r.crowd.length,r.progress.size,r.seconds,r.nudgeAfter,r.opening],[0,0,0,undefined,Infinity,false])
       match.record(r)
     }
     assert.equal(match.standings().length,size)

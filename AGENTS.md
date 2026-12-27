@@ -16,14 +16,29 @@ Planned changes from the first family playtest are in [PLAYTEST.md](PLAYTEST.md)
 | [Front Page Faces](games/front-page-faces/README.md) | Photo editor, one-by-one front pages, reworked faces, encore |
 | [Noise Complaint](games/noise-complaint/README.md) | Three distinct sounds from eight personal pads, timeout gap filling, automatic story show, a goal per round, encore |
 | [Wild Cards](games/wild-cards/README.md) | Two private prompts, paired ballots, the Flip, a shared finale and draft recovery |
+| [Sketchy Business](games/sketchy-business/README.md) | Built from reusable steps: draw, write fake titles, pick the real one, reveal |
 
 ## Choosing how a game runs
 
-Choose one gameplay entry on LobbyGame. Use round for the shared prompt and voting flow, or live for direct phone controls with a Phaser TV scene. Live games omit round, rounds and scoring. See [the controller example](tests/fixtures/live.ts) and [the live API](core/live.ts). Keep Phaser imports type-only in modules loaded by phones. Use npm run test:live to check input, release and exit. Set SOFA_PEER=1 to exercise local PeerJS.
+Choose one gameplay entry on LobbyGame. **Use play for new games.** It lists reusable steps and leaves the rules to the game. round is the older write-and-vote flow, which the first four games use until they move to steps. live gives phones direct control of a Phaser TV scene. Live games omit round, rounds and scoring. See [the controller example](tests/fixtures/live.ts) and [the live API](core/live.ts). Keep Phaser imports type-only in modules loaded by phones. Use npm run test:live to check input, release and exit. Set SOFA_PEER=1 to exercise local PeerJS.
+
+## Making a game from steps
+
+Copy the shape of `games/sketchy-business/`. A game needs `game.json`, `game.ts`, `scenes.ts`, `round.ts`, `assets.json`, `art/cover.png`, and a portrait and join sound per character. Write a `roster.ts` and run `npx tsx tools/rosters.ts` to draw both. `npm run check` reports what is missing.
+
+`round.ts` exports `defineRound({steps, deal})`. Read [the contract](core/steps/step.ts) first.
+
+- `steps` names every step the game uses, because phones look up their controls by that name.
+- `deal` runs on the TV for each round. It places steps in `play` with `step.ask(prompt, options)` and returns `score` and `result`. Keep secrets in its variables. Only the prompt of a seat ever reaches that phone, so never put the answer in a prompt.
+- Read answers with `round.answers(placed)`. Somebody who ran out of time has none, and every rule must cope with that.
+- `who` limits a step to some seats. `show` and `reveal` draw the TV. `check` refuses an answer for a reason the phone must not know in advance.
+- To change one part of a step, copy it: `{...textStep({seconds:20,limit:12}), valid: ...}`.
+
+`core/steps/` has text, choice, drawing and vote. Put a new step there if it names no game, imports nothing from `games/` or `src/`, and passes `tests/steps.test.ts`. Otherwise keep it in the game's folder. `tests/play.test.ts` plays every such game at its smallest and largest size, including silence and a lost phone. If it cannot guess an answer for a new step, give the step a `sample`.
 
 ## How a round runs
 
-Rules (once per lobby visit), brief, write, reveal, vote, result, and final scores after the configured number of rounds. `core/RoundScreen.ts` holds each step and its timing in `pace`. While a round is `held`, only the TV has something to show and phones say "Look at the TV!". The main button always acts at once and a countdown presses it by itself, except in the rules. RoundState owns deadlines, pauses, extensions and automatic entries. The host can add 15 seconds repeatedly. Phones open during subsequent briefs and the clock starts after the brief.
+Rules (once per lobby visit), brief, write, reveal, vote, result, and final scores after the configured number of rounds. `core/RoundScreen.ts` holds what every match shares. `core/VoteShow.ts` draws write-and-vote rounds and `core/StepShow.ts` draws steps. Timings are in `pace` in each file. While a round is `held`, only the TV has something to show and phones say "Look at the TV!". The main button always acts at once and a countdown presses it by itself, except in the rules. RoundState owns deadlines, pauses, extensions and automatic entries. The host can add 15 seconds repeatedly. Phones open during subsequent briefs and the clock starts after the brief.
 
 - **Instructions belong on the TV.** Phones show the countdown, question and input, plus buttons, accessible labels, short errors and a short sent state. Put how-to text in `brief`, `recap`, `coach` and `voteCoach` of the round rules. `recap` replaces the first brief when the rules were just read, so it only says what the rules do not.
 - Style #countdown in the game’s round.css. The TV supplies the time text, --time (percentage left), .urgent and [data-paused]. For custom artwork that needs code, implement renderTimer(root, {seconds, duration, paused}) in the game’s round.ts. Use the TV clock without starting another timer.
@@ -34,8 +49,8 @@ Rules (once per lobby visit), brief, write, reveal, vote, result, and final scor
 ## Where to work
 
 - Put each game's labels, entry and draft validation, scoring exceptions, and presentation in its folder. The default scoring gives one point per vote plus a winner bonus. RoundRules.score can replace it. Rounds without votes always give zero. Set anonymousLabel to hide author names on both screens through voting. Customize game styles in phone.css and round.css, scoped by data-game.
-- Keep the engine reusable. Shared TV flow lives in `core/LobbyScene.ts`, `core/Guide.ts`, `core/RoundState.ts` and `core/RoundScreen.ts`. The round contract is in `core/round.ts`. The phone shell lives in `src/phone.ts` and `src/phoneRound.ts`.
-- Keep game rules, prompts, character art and sounds inside each game folder. Read `game.json`, `game.ts`, `scenes.ts` and `round.ts` together. Front Page Faces and Noise Complaint share `src/quickGame.ts`. Use stable character IDs. Change individual sprites and let the build pack the sheets.
+- Keep the engine reusable. Shared TV flow lives in `core/LobbyScene.ts`, `core/Guide.ts`, `core/BaseRound.ts` and `core/RoundScreen.ts`. `core/StepRound.ts` runs steps and `core/RoundState.ts` runs the older rounds from `core/round.ts`. The phone shell lives in `src/phone.ts` and `src/phoneRound.ts`.
+- Keep game rules, prompts, character art and sounds inside each game folder. Read `game.json`, `game.ts`, `scenes.ts` and `round.ts` together. Front Page Faces, Noise Complaint and Sketchy Business share `src/quickGame.ts`. Use stable character IDs. Change individual sprites and let the build pack the sheets.
 - Run `npm run register` after game registration changes. It writes `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts` and `src/recordings.ts`. Keep Phaser and Tone out of phone imports.
 - All games' phone styles share one sheet. Scope game rules with `[data-game=...]` or use distinct class names.
 - Add a line to `CREDITS.txt` for every recording. Use only CC0, public domain or CC BY sources.
@@ -43,6 +58,6 @@ Rules (once per lobby visit), brief, write, reveal, vote, result, and final scor
 
 ## Verification and deployment
 
-Run `npm run build` and `npm run test:rules`. Install Chromium with `npx playwright install chromium` or set `SOFA_CHROMIUM` to a local executable. Run `npm run test:practice` for one round, `npm run test:family` for the original three games, `npm run test:wild` for Wild Cards (set `SOFA_PEER=1` to include a networked reload), `npm run test:ten` for TV layouts up to ten players, `npm run test:relay` for phones without a direct connection, `npm run test:missing` for lost phones, `npm run test:drafts` for unsent work and `npm run test:editor` for the photo editor. `SOFA_GPU=1` makes them much faster on a computer with a graphics chip. `SOFA_GAME=<id>` runs one game in the family, ten-player and missing-player suites. `SOFA_PREVIEW=<folder>` saves screenshots. Use `npm run test:browser` for ten PeerJS seats and `npm run test:hosted` for simulated static hosting. Browser simulation does not establish physical Wi-Fi discovery, phone camera behavior or public signaling availability.
+Run `npm run build` and `npm run test:rules`. Install Chromium with `npx playwright install chromium` or set `SOFA_CHROMIUM` to a local executable. Run `npm run test:practice` for one round, `npm run test:family` for the original three games, `npm run test:wild` for Wild Cards (set `SOFA_PEER=1` to include a networked reload), `npm run test:sketchy` for a round of Sketchy Business (set `SOFA_PLAYERS=8` for a full table), `npm run test:ten` for TV layouts up to ten players, `npm run test:relay` for phones without a direct connection, `npm run test:missing` for lost phones, `npm run test:drafts` for unsent work and `npm run test:editor` for the photo editor. `SOFA_GPU=1` makes them much faster on a computer with a graphics chip. `SOFA_GAME=<id>` runs one game in the family, ten-player and missing-player suites. `SOFA_PREVIEW=<folder>` saves screenshots. Use `npm run test:browser` for ten PeerJS seats and `npm run test:hosted` for simulated static hosting. Browser simulation does not establish physical Wi-Fi discovery, phone camera behavior or public signaling availability.
 
 For static hosting, publish only the contents of `dist/` on HTTPS. Keep its license files. See the [README](README.md) for all test commands and controls.

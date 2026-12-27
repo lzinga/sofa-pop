@@ -2,7 +2,7 @@
 
 **[Play on the big screen](https://lzinga.github.io/sofa-pop/)** · [Join on a phone](https://lzinga.github.io/sofa-pop/phone.html) · [Try it solo](https://lzinga.github.io/sofa-pop/practice.html)
 
-Four family party games for **3–10 players**. Share one TV or computer screen and use your phones as controllers. Everyone plays in a browser.
+Five family party games for **3–10 players**. Share one TV or computer screen and use your phones as controllers. Everyone plays in a browser.
 
 [![Sofa Pop! main menu with a star bouncing on a red sofa beside the Host a party button](docs/sofa-pop.png)](https://lzinga.github.io/sofa-pop/)
 
@@ -20,6 +20,7 @@ Four family party games for **3–10 players**. Share one TV or computer screen 
 | [Front Page Faces](games/front-page-faces/README.md) | 3–10 | Turn a selfie, gallery photo or cartoon face into tomorrow's front page. Vote for your favourite before the artists are revealed. |
 | [Noise Complaint](games/noise-complaint/README.md) | 3–10 | Tell a story with three sounds chosen by name alone. Everyone hears the result together on the TV. |
 | [Wild Cards](games/wild-cards/README.md) | 3–10 | Write punchlines, vote on anonymous pairs and see what happens when Flip changes the question. |
+| [Sketchy Business](games/sketchy-business/README.md) | 3–8 | Draw a silly secret phrase, invent fake titles for each other’s drawings and spot the real one. |
 
 Playing alone? Open the [practice room](https://lzinga.github.io/sofa-pop/practice.html) on a computer to try the TV and four virtual phones in one browser.
 
@@ -53,7 +54,7 @@ Before you start, set the screen timeout on every phone to five minutes or longe
 | Reveal | Cards are dealt, front pages open or stories play, one at a time | By itself, then voting opens |
 | Vote | The question and how many have voted. Nobody can vote for themselves | 2 seconds after everyone votes or 25 seconds expire |
 | Result | A short suspense, the result, then an encore of the winner. Copycats has no encore, and Noise Complaint skips it above six players | After 6 seconds, including any encore |
-| Final scores | Places after three rounds in Wild Cards and four in the other games | **New game** keeps the seats |
+| Final scores | Places after three rounds in Wild Cards, one to three in Sketchy Business and four in the other games | **New game** keeps the seats |
 
 Watch the paw ring empty in Copycats, read the print deadline in Front Page Faces, or follow the sound meter shrinking toward the bottom left in Noise Complaint. Each TV indicator shows the exact time left. Phones keep the same numerical countdown across all games.
 
@@ -115,6 +116,7 @@ Use **Settings** to set TV volume, mute and motion preferences. **Sound studio**
 | `src/` | Pack menus and soundtrack, catalog, TV boot, phone shell and sound studio |
 | `games/copycats/` | Copycats roster, host and phone rules, title and lobby scenes, poses, art, music and sounds |
 | `games/front-page-faces/`, `games/noise-complaint/` | Rules, phone input, cover art, character rosters, music and sounds |
+| `core/steps/` | Reusable steps any game can ask players to do: type, pick, draw, vote |
 | `tools/` | Sprite packing, web build and optional LAN signaling, relay and discovery |
 | `dist/` | Generated static website. Edit source files and rebuild instead of changing this directory. |
 
@@ -132,7 +134,7 @@ The shared lobby assumes a character picker, a ten-seat maximum and game-specifi
 
 ## Real-time phone controllers
 
-For continuous play, supply `live` on your game definition and omit `round`, `rounds` and `scoring`. Keep the regular lobby and how-to steps. The TV and host phone show **Start game**. The four current titles still use rounds.
+For continuous play, supply `live` on your game definition and omit `round`, `rounds` and `scoring`. Keep the regular lobby and how-to steps. The TV and host phone show **Start game**. The shelf games do not use it.
 
 - In `phone(root, seat, set)`, build your controls inside root. Call `set(x, y, jump)` with the current stick position and a numeric button state. Call `set()` on release or pointer cancellation. Each game defines what its values mean.
 - In `tv({scene, players, read, finish})`, add Phaser objects to `scene.panel`. In the scene update loop, read `const [x=0, y=0, jump=0] = read(player.number)`. Validate ranges before applying movement. Call `finish()` to return to the lobby. Either setup function can return a cleanup function for listeners and timers.
