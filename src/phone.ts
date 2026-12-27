@@ -6,7 +6,7 @@ import { games } from './catalog'
 import type { LobbyGame } from '../core/game'
 import { hideHost, hostReply, showHost } from './hostBar'
 import { mountController } from '../core/live'
-import { clearRound, roundError, showRound } from './phoneRound'
+import { clearRound, resend, roundError, showRound } from './phoneRound'
 import { onPhone, switches, useExtras } from '../core/extras'
 import { extras } from './extras'
 
@@ -40,6 +40,7 @@ let cooldown = 0
 let reactionTimer: number | undefined
 let removed = false
 let shown = ''
+let returned = false // The TV has just been found, for the first time or again.
 const me = () => snapshot?.seats.find(s => s.number === snapshot?.mine)
 
 function label(id:string, text:string) {
@@ -78,7 +79,10 @@ function reset() {
   document.querySelector('ol')!.replaceChildren()
 }
 
+/** Still looking for the TV, without much hope. */
+const stuck = (state: string) => ['missing','blocked','offline'].includes(state)
 function connection(state: ConnectionState | 'manual' | 'failed') {
+  if (state === 'ready' && shown !== 'ready') returned = true
   shown = state
   get('lobby').hidden = state !== 'ready' || !!snapshot?.round || !!snapshot?.live
   if (state !== 'ready') {
@@ -98,7 +102,9 @@ function connection(state: ConnectionState | 'manual' | 'failed') {
     manual:['Join a game',hosted?'Scan the TV QR or enter the four groups of characters.':'Enter the six characters on the TV.'],
     connecting:['Joining…',''],
     reconnecting:['Reconnecting…','Looking for your seat on the TV.'],
-    missing:['Can’t find the TV','Check your Wi-Fi or scan the new code.'],
+    missing:['Can’t find the TV',hosted?'The game may be over. Scan the code on the TV.':'Check your Wi-Fi or scan the new code.'],
+    blocked:['Can’t connect to the TV','This network is in the way. Use the same Wi-Fi as the TV, without a VPN.'],
+    offline:['No connection','Check the internet on this phone.'],
     moved:['Open in another tab',''],
     closed:['Game over!','Scan the next code to play again.'],
     failed:['Connection unavailable','Try a recent browser or join on the TV.']
@@ -106,7 +112,7 @@ function connection(state: ConnectionState | 'manual' | 'failed') {
   label('state',title)
   label('hint',hint)
   get('manual').hidden = state !== 'manual' && state !== 'closed'
-  get('again').hidden = state !== 'missing' && state !== 'failed' && state !== 'moved'
+  get('again').hidden = !stuck(state) && state !== 'failed' && state !== 'moved'
 }
 
 // The last name typed on this phone, for the next room. Practice phones share one browser.
@@ -128,7 +134,7 @@ function guard() {
 }
 /** Look for the TV again and keep whatever has not been sent yet. */
 function again() {
-  if (shown !== 'missing' || !link) return start()
+  if (!stuck(shown) || !link) return start()
   link.retry()
   connection('reconnecting')
 }
@@ -164,7 +170,7 @@ function submit(type: 'join'|'leave'|'rename', i?: number) {
     return
   }
   get('issue').textContent = ''
-  if (!link?.send({type,i,name:name.value})) return link?.retry()
+  if (!link?.send({type,i,name:name.value})) return
   if (type === 'join') wanted = i
   if (type !== 'leave') keepName()
   timeout = window.setTimeout(() => {
@@ -224,11 +230,7 @@ function render() {
   // The host's buttons stay away while there is something to answer or type.
   const busy = editing || (answering() && !snapshot?.host?.extend && !snapshot?.host?.early)
   guard()
-  showHost(busy ? undefined : snapshot?.host,(press,id) => {
-    if (link?.send({type:'host',press,id})) return true
-    link?.retry()
-    return false
-  })
+  showHost(busy ? undefined : snapshot?.host,(press,id) => !!link?.send({type:'host',press,id}))
 }
 /** One button for each extra this phone can turn on or off. */
 function drawSwitches(game: LobbyGame) {
@@ -274,11 +276,9 @@ function draw() {
     editing = false
     name.value = ''
     get('count').textContent = get('issue').textContent = ''
-    showRound(game,view,(action,value) => {
-      if (link?.send({type:'action',action,value})) return true
-      link?.retry()
-      return false
-    })
+    showRound(game,view,(action,value) => !!link?.send({type:'action',action,value}))
+    if (returned) resend()
+    returned = false
     return
   }
   if (get('round').dataset.phase) {
@@ -339,7 +339,7 @@ function draw() {
     button.onclick = () => {
       if (Date.now() < cooldown) return
       get('issue').textContent = ''
-      if (!link?.send({type:'action',action:action.action,value:action.value})) return link?.retry()
+      if (!link?.send({type:'action',action:action.action,value:action.value})) return
       cooldown = Date.now()+(action.cooldownMs ?? 0)
       render()
       clearTimeout(reactionTimer)

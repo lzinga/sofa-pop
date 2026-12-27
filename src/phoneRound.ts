@@ -13,6 +13,8 @@ let active = ''
 let cleanup: void | (() => void)
 let pending: number | undefined
 let playing: LobbyGame | undefined
+/** What this phone sent last for the question on the screen. */
+let draft: (()=>void) | undefined, answer: (()=>void) | undefined
 /** The warning for this answer has been given. */
 let hurried = false
 
@@ -26,7 +28,14 @@ export function roundError(message:string) {
   if (message && playing) onPhone(playing,'refused')
 }
 
+/** A connection can be dead for a while before anybody notices, so say the latest again once it is back. */
+export function resend() {
+  if (pending !== undefined) answer?.()
+  else draft?.()
+}
+
 export function clearRound() {
+  draft = answer = undefined
   get('phoneTimer').hidden=true
   active = ''
   cleanup?.()
@@ -91,6 +100,7 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
 
   function submit(value:unknown) {
     if (key !== active || pending !== undefined) return
+    answer = () => send(action,value)
     if (!send(action,value)) {
       roundError('Check the connection and try again.')
       return
@@ -126,7 +136,11 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
     heading.textContent = 'Your turn'
     heading.classList.add('unseen')
     const controls=step.step && game.play?.steps[step.step.name]
-    if (controls) cleanup = controls.phone(body,step.step!.prompt,submit,value=>{if(key===active)send('draft:'+step.id+place,value)},
+    if (controls) cleanup = controls.phone(body,step.step!.prompt,submit,value=>{
+      if(key!==active) return
+      draft=()=>send('draft:'+step.id+place,value)
+      draft()
+    },
       // The network may turn an absent draft into null.
       step.step!.saved ?? undefined)
     else roundError('Update this controller by reloading the page.')

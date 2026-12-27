@@ -13,7 +13,8 @@ export type LobbyView = ReturnType<Room['view']> & { accepted?: boolean }
 export type Message =
   LobbyView | { type: 'error'; message: string } | { type: 'removed' } | { type: 'received'; action: string }
   | { type: 'host'; issue?: string }
-export type ConnectionState = 'ready' | 'closed' | 'missing' | 'moved' | 'reconnecting' | 'connecting'
+/** missing: nobody answers to this code. blocked: the TV is there, but no connection opens. offline: no way to look for it. */
+export type ConnectionState = 'ready' | 'closed' | 'missing' | 'blocked' | 'offline' | 'moved' | 'reconnecting' | 'connecting'
 function options(config: Config): PeerOptions {
   return config.mode === 'local'
     ? {
@@ -43,6 +44,10 @@ const helloTime = 15000
 const stuckTime = 6000
 /** How long a phone waits for a direct connection before it also tries the way through the server. */
 const directTime = 4000
+/** Without that way, a connection that takes longer is probably blocked. The signalling server reports a missing TV within six seconds. */
+const blockedTime = 8000
+/** Hosted phones forget a seat that nobody used for this long. */
+const seatTime = 7200000
 
 export function host(room: Room, config: Config, render: () => void, status: (s: string) => void,
   peer: Peer | undefined = config.onRoom ? undefined : new Peer(prefix(config) + invite(room.code).route, options(config))) {
@@ -257,14 +262,23 @@ export function controller(
   let token = randomKey()
   // The tab owns the seat. A copy on the phone lets a new tab take over when the old one is gone.
   const tab = randomKey(8)
-  type Claim = { token: string; tab: string; seen: number }
+  type Claim = { token: string; tab: string; seen: number; used?: number }
   const claimed = () => {
-    if(config.mode==='pages')return null
     try { return JSON.parse(localStorage.getItem(key) || 'null') as Claim | null } catch { return null }
   }
+  // It holds neither the code nor the proof, and without the proof the token opens nothing.
   const claim = (seen = Date.now()) => {
-    if(config.mode==='pages')return
-    try { localStorage.setItem(key, JSON.stringify({ token, tab, seen })) } catch {}
+    try { localStorage.setItem(key, JSON.stringify({ token, tab, seen, used: Date.now() })) } catch {}
+  }
+  /** Seats of games that ended while this phone was away. */
+  function tidy() {
+    if (config.mode !== 'pages') return
+    try {
+      for (const name of Object.keys(localStorage)) {
+        if (!name.startsWith(prefix(config)) || !/^[a-f0-9]{64}$/.test(name.slice(prefix(config).length))) continue
+        if (!(Date.now() - (JSON.parse(localStorage.getItem(name)!) as Claim).used! < seatTime)) localStorage.removeItem(name)
+      }
+    } catch {}
   }
   /**
    * On a phone only the tab on screen holds the seat. Scanning the code again then continues in the new tab.
@@ -277,6 +291,7 @@ export function controller(
       if (!config.connectLocal && claimed()?.tab === tab) localStorage.removeItem(key)
     } catch {}
   }
+  tidy()
   try {
     const old = config.connectLocal ? null : claimed()
     // A tab that is still in use keeps its seat, and this one is somebody else.
@@ -324,6 +339,8 @@ export function controller(
   let detour = false,
     suspect = false,
     heard = false
+  /** Why it does not work, as far as this phone can tell. */
+  let reason: 'blocked' | 'offline' | undefined
   let last = 0,
     nextTry = 0,
     attempts = 0
@@ -364,12 +381,13 @@ export function controller(
     removeEventListener('online', wake)
     document.removeEventListener('visibilitychange', wake)
   }
+  const looking = () => status(reason === 'blocked' ? reason : attempts >= 2 ? reason ?? 'missing' : attempts ? 'reconnecting' : 'connecting')
   function retry() {
     if (closed || !trying) return
     suspect = relayed && !!link && link !== tunnel && !heard
     disconnect()
     nextTry = Date.now() + Math.min(8000, 1000 * ++attempts)
-    status(attempts >= 2 ? 'missing' : 'reconnecting')
+    looking()
   }
   function open() {
     if (closed) return
@@ -377,7 +395,7 @@ export function controller(
     trying = true
     heard = false
     last = Date.now()
-    status(attempts >= 2 ? 'missing' : attempts ? 'reconnecting' : 'connecting')
+    looking()
     if (detour || suspect) return openTunnel()
     if (relayed) fallback = setTimeout(openTunnel, directTime)
     openDirect()
@@ -400,9 +418,15 @@ export function controller(
   }
   function openDirect() {
     const p = (peer = new Peer(options(config)))
-    const fail = () => {
+    let found = false
+    const fail = (e?: { type?: string }) => {
       if (p !== peer || link) return
-      if (!relayed) return retry()
+      if (!relayed) {
+        // The server has no TV with this code, or there is no server.
+        if (e?.type === 'peer-unavailable') reason = undefined
+        else if (!found) reason = 'offline'
+        return retry()
+      }
       peer = undefined
       p.destroy()
       openTunnel()
@@ -410,6 +434,11 @@ export function controller(
     p.on('error', fail)
     p.on('open', () => {
       if (p !== peer || link) return
+      found = true
+      if (!relayed) fallback = setTimeout(() => {
+        reason = 'blocked'
+        looking()
+      }, blockedTime)
       let c: DataConnection
       // Some phones have no direct connections at all.
       try { c = p.connect(prefix(config) + ticket.route, { serialization: 'binary', reliable: true }) } catch { return fail() }
@@ -446,6 +475,7 @@ export function controller(
     }
     last = Date.now()
     attempts = 0
+    reason = undefined
     if (c === tunnel) detour = true
     if (m.type === 'pong') return
     if (m.type === 'lobby' && m.code === ticket.route) {
@@ -484,7 +514,11 @@ export function controller(
     stop,
     retry: open,
     send(value: unknown) {
-      if (!link?.open) return false
+      if (!link?.open) {
+        // An attempt that is under way must not start all over.
+        if (!trying && Date.now() - last > 1000) open()
+        return false
+      }
       send(link, value)
       return true
     },
