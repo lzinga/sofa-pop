@@ -1,0 +1,149 @@
+import { Round } from './BaseRound'
+import type { Seat } from './net/room'
+import type { Placed, StepGame, StepRules } from './steps/step'
+import type { RoundView } from './RoundState'
+
+const sizeLimit=65536
+
+/** Runs the steps a game lists, one after another. Only the TV has one. */
+export class StepRound extends Round {
+  phase:'step'|'result'='step'
+  /** Where the round is in rules.play. */
+  index=-1
+  /** The step is over and the TV shows how it went. */
+  revealing=false
+  readonly rules:StepRules
+  private readonly names:string[]
+  private readonly first:number
+  private readonly given=new Map<Placed,Map<number,unknown>>()
+  /** The questions of the current step. Each seat ever gets only its own. */
+  private prompts=new Map<number,unknown>()
+  private drafts=new Map<number,unknown>()
+  /** Ran out of time without an answer. */
+  private readonly missed=new Set<number>()
+
+  constructor(readonly game:StepGame,players:Seat[],id:number,turn=id,seated=players) {
+    super(players,id,turn,seated)
+    this.rules=game.deal({players:players.map(p=>p.number),names:new Map(players.map(p=>[p.number,p.name])),turn})
+    const names=Object.entries(game.steps)
+    this.names=this.rules.play.map((placed,i)=>{
+      const name=names.find(([,step])=>step===placed.step)?.[0]
+      if(!name) throw Error('Step '+(i+1)+' of "'+this.rules.title+'" is not declared in steps.')
+      return name
+    })
+    this.open()
+    if(this.phase==='result') throw Error('"'+this.rules.title+'" has no steps for anybody.')
+    this.first=this.index
+  }
+
+  get current():Placed { return this.rules.play[this.index] }
+  /** What everybody answered in one place, by seat. Somebody without an answer is not in it. */
+  answers<A>(placed:Placed<any,A>):ReadonlyMap<number,A> {
+    return (this.given.get(placed) ?? new Map()) as Map<number,A>
+  }
+  /** The seat with the most votes, or undefined for a tie or no votes at all. */
+  mostVoted(placed:Placed<any,number>) {
+    const count=new Map<number,number>()
+    for(const seat of this.answers(placed).values()) count.set(seat,(count.get(seat) ?? 0)+1)
+    const [first,second]=[...count].sort((a,b)=>b[1]-a[1])
+    return first && first[1]!==second?.[1]?first[0]:undefined
+  }
+  /** Draw somebody's answer on the TV. Returns false if there is none. */
+  card(root:HTMLElement,placed:Placed,seat:number) {
+    const answers=this.answers(placed)
+    if(!answers.has(seat)) return false
+    placed.step.card(root,answers.get(seat))
+    return true
+  }
+
+  /** Move to the next step somebody can take part in, or to the result. */
+  private open() {
+    this.timer=undefined
+    this.revealing=false
+    this.drafts.clear()
+    this.missed.clear()
+    this.timedOut.clear()
+    // Whoever is back is counted again.
+    for(const p of this.players) if(p.online) this.excused.delete(p.number)
+    while(++this.index<this.rules.play.length){
+      const {who,prompt}=this.current
+      const seats=typeof who==='function'?who(this):who
+      const people=this.players.filter(p=>!seats || seats.includes(p.number))
+      if(!people.length) continue
+      this.prompts=new Map(people.map(p=>[p.number,prompt(p.number,this)]))
+      this.given.set(this.current,new Map())
+      this.held=!!this.current.show
+      return
+    }
+    this.phase='result'
+    this.prompts.clear()
+    this.held=false
+  }
+
+  get opening() { return this.phase==='step' && this.index===this.first && !this.revealing }
+  get fewest() { return this.game.fewest ?? 2 }
+  get nudgeAfter() { return Math.round(this.current.step.seconds*.7) }
+  get progress() { return this.phase==='step'?this.given.get(this.current)!:new Map<number,unknown>() }
+  get crowd() {
+    return this.phase==='result'?[]:this.players.filter(({number:n})=>
+      this.prompts.has(n) && (this.progress.has(n) || !this.excused.has(n)))
+  }
+  get pending() { return this.crowd.filter(({number:n})=>!this.progress.has(n) && !this.missed.has(n)) }
+  protected get limit() { return this.phase==='step'?this.current.step.seconds:undefined }
+
+  private accept(seat:number,answer:unknown):string|undefined {
+    const {step,check}=this.current
+    const text=JSON.stringify(answer)
+    if(text===undefined || text.length>sizeLimit || !step.valid(answer,this.prompts.get(seat))) return 'Please check your answer.'
+    const issue=check?.(answer,seat,this)
+    if(issue) return issue
+    this.progress.set(seat,answer)
+  }
+  act(seat:number,action:unknown,value:unknown) {
+    const place=this.id+':'+this.index, draft=action==='draft:'+place
+    if(this.phase!=='step' || !draft && action!=='step:'+place) return 'That step has ended.'
+    if(this.held || !this.prompts.has(seat)) return 'Look at the TV!'
+    if(this.progress.has(seat)) return 'Already received.'
+    if(this.seconds===0 || this.missed.has(seat)) return 'Time is up.'
+    if(!draft) return this.accept(seat,value)
+    if((JSON.stringify(value)?.length ?? Infinity)>sizeLimit || !this.current.step.valid(value,this.prompts.get(seat)))
+      return 'Please check your answer.'
+    this.drafts.set(seat,value)
+  }
+  expire() {
+    if(this.seconds!==0) return false
+    this.timer=undefined
+    const {timeout}=this.current.step
+    for(const {number:seat} of this.pending){
+      const drafted=this.drafts.has(seat) && !this.accept(seat,this.drafts.get(seat))
+      if(drafted || timeout && !this.accept(seat,timeout(this.prompts.get(seat)))) this.timedOut.add(seat)
+      else this.missed.add(seat)
+    }
+    return true
+  }
+  advance() {
+    if(this.phase==='result' || !this.revealing && !this.ready) return false
+    if(!this.revealing && this.current.reveal){
+      this.timer=undefined
+      this.revealing=this.held=true
+    } else this.open()
+    return true
+  }
+  canLose(_people:Seat[],rest:number) { return rest>=this.fewest }
+  excuse(people:Seat[]) {
+    for(const p of people) this.excused.add(p.number)
+    return true
+  }
+  points() { return new Map(this.players.map(({number:n})=>[n,this.rules.score(n,this)])) }
+  result() { return this.rules.result(this) }
+  view(seat:number):RoundView {
+    const base={id:this.id,variant:this.rules.variant,phase:this.phase,prompt:''}
+    const seconds=this.seconds, paused=this.timer?.pausedAt!==undefined
+    if(this.phase==='result') return {...base,sent:false,...this.players.some(p=>p.number===seat)?
+      {result:this.result(),score:this.score(seat)}:{wait:true}}
+    if(this.held || !this.prompts.has(seat)) return {...base,sent:false,wait:true,...!this.held && {seconds,paused}}
+    const sent=this.progress.has(seat), missed=this.missed.has(seat)
+    return {...base,sent:sent || missed,abstained:missed,auto:this.timedOut.has(seat),seconds,paused,
+      step:{name:this.names[this.index],index:this.index,prompt:sent || missed?undefined:this.prompts.get(seat)}}
+  }
+}

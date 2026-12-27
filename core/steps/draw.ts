@@ -1,3 +1,5 @@
+import { defineStep, showQuestion, type Question } from './step'
+
 const colors = [
   ['Plum','#31162f'], ['Red','#d82945'], ['Blue','#185bdb'],
   ['Green','#008459'], ['Orange','#ed8000']
@@ -23,7 +25,7 @@ function decode(entry:string):number[][] | undefined {
   return lines
 }
 
-export function valid(entry:string) { return !!decode(entry) }
+export function valid(entry:unknown):entry is string { return typeof entry === 'string' && !!decode(entry) }
 
 function paper() {
   const canvas = document.createElement('canvas')
@@ -66,7 +68,8 @@ export function card(root:HTMLElement,entry:string) {
   root.append(canvas)
 }
 
-export function compose(root:HTMLElement, submit:(entry:string)=>void) {
+/** draft hears about every finished stroke. */
+export function compose(root:HTMLElement, submit:(entry:string)=>void, draft?:(entry:string)=>void) {
   const {canvas,paint} = paper()
   canvas.dataset.draw = ''
   canvas.setAttribute('aria-label','Draw with your finger, mouse or pen')
@@ -117,6 +120,7 @@ export function compose(root:HTMLElement, submit:(entry:string)=>void) {
     const last = lines.pop()
     if (last) count -= (last.length-1)/2
     refresh()
+    if (count) draft?.(JSON.stringify(lines))
   }
   clear.onclick = () => { lines.length = count = 0; refresh() }
   send.onclick = () => { if (count && active === undefined) submit(JSON.stringify(lines)) }
@@ -146,9 +150,23 @@ export function compose(root:HTMLElement, submit:(entry:string)=>void) {
     if (lines[lines.length-1].length === 1) lines.pop()
     active = undefined
     refresh()
+    if (count) draft?.(JSON.stringify(lines))
   }
   canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = finish
   updateInk()
   refresh()
   root.append(canvas,palette,status,undo,clear,send)
+}
+
+/** A drawing pad. An unfinished drawing counts when the time runs out. timeout stands in for a blank page. */
+export function drawStep({seconds,timeout}:{seconds:number; timeout?:()=>string}) {
+  return defineStep<Question,string>({
+    seconds,timeout,
+    valid:(answer):answer is string=>valid(answer),
+    phone(root,prompt,submit,draft) {
+      showQuestion(root,prompt)
+      compose(root,submit,draft)
+    },
+    card
+  })
 }

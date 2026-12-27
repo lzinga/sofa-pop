@@ -1,4 +1,4 @@
-import * as draw from './draw'
+import * as draw from '../../core/steps/draw'
 import * as pantry from './pantry'
 import type { RoundDefinition } from '../../core/round'
 import { challenges, deck, type Variant } from './prompts'

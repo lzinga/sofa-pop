@@ -1,0 +1,174 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { Absence } from '../core/Absence'
+import { StepRound } from '../core/StepRound'
+import type { Seat } from '../core/net/room'
+import { choiceStep } from '../core/steps/choice'
+import { drawStep } from '../core/steps/draw'
+import { defineRound, type Placed, type StepRules } from '../core/steps/step'
+import { textStep } from '../core/steps/text'
+import { voteStep } from '../core/steps/vote'
+
+const say=textStep({seconds:30,limit:20})
+const pick=choiceStep({seconds:20})
+const accuse=voteStep({seconds:20})
+const sketch=drawStep({seconds:60})
+const line='[[1,10,10,15,12]]'
+
+function table(play:Placed[],size=4,rules:Partial<StepRules>={}) {
+  let now=0
+  const seats:Seat[]=Array.from({length:size},(_,i)=>({i,number:i+1,name:'P'+(i+1),online:true,local:false}))
+  const game=defineRound({steps:{say,pick,accuse,sketch},
+    deal:()=>({title:'Test',brief:['Go'],play,score:()=>0,result:()=>'Done',...rules})})
+  const r=new StepRound(game,seats,7,1,seats)
+  r.clock=()=>now
+  const act=(seat:number,value:unknown,index=r.index)=>r.act(seat,'step:7:'+index,value)
+  return {r,seats,act,game,
+    draft:(seat:number,value:unknown)=>r.act(seat,'draft:7:'+r.index,value),
+    open(){r.held=false;r.startTimer()},
+    late(){now+=1e6;assert.ok(r.expire())}}
+}
+
+test('steps run in order, only for the people in them, and the TV can hold and reveal',()=>{
+  const first=say.ask(seat=>({question:'Secret '+seat}),{reveal(){}})
+  const second=pick.ask((_,r)=>({question:'Which?',options:[...r.answers(first).values()]}),{who:[2,3],show(){}})
+  const t=table([first,second]), {r}=t
+  assert.ok(r.opening)
+  for(const {number:n} of t.seats){
+    assert.deepEqual(r.view(n).step,{name:'say',index:0,prompt:{question:'Secret '+n}})
+    assert.ok(!JSON.stringify(r.view(n)).includes('Secret '+(n%4+1)),'only your own question')
+    assert.equal(t.act(n,'A'+n),undefined)
+    assert.ok(r.view(n).sent)
+  }
+  assert.ok(r.ready && r.advance())
+  assert.ok(r.revealing && r.held && !r.opening)
+  assert.ok(r.view(2).wait)
+  assert.ok(r.advance())
+  assert.ok(r.index===1 && r.held,'the TV shows something first')
+  assert.equal(t.act(2,'A1'),'Look at the TV!')
+  t.open()
+  assert.deepEqual(r.crowd.map(p=>p.number),[2,3])
+  assert.ok(r.view(1).wait && !r.view(2).wait)
+  assert.equal(t.act(1,'A1'),'Look at the TV!')
+  assert.equal(t.act(2,'nonsense'),'Please check your answer.')
+  assert.equal(t.act(2,'A1',0),'That step has ended.')
+  assert.equal(t.act(2,'A1'),undefined)
+  assert.equal(t.act(2,'A4'),'Already received.')
+  assert.equal(t.act(3,'A1'),undefined)
+  assert.ok(r.advance())
+  assert.equal(r.phase,'result')
+  assert.deepEqual([...r.answers(second)],[[2,'A1'],[3,'A1']])
+  assert.equal(r.view(1).result,'Done')
+  assert.equal(r.advance(),false)
+})
+
+test('a step with nobody to act is passed over',()=>{
+  const a=say.ask({question:'A'}), b=say.ask({question:'B'},{who:[]}), c=say.ask({question:'C'},{who:r=>[...r.answers(a).keys()].slice(0,1)})
+  const t=table([a,b,c])
+  for(const p of t.seats)t.act(p.number,'Hi')
+  t.r.advance()
+  assert.equal(t.r.index,2)
+  assert.deepEqual(t.r.crowd.map(p=>p.number),[1])
+})
+
+test('at the deadline a draft counts, then a fallback, and otherwise there is no answer',()=>{
+  const a=say.ask({question:'A'}), b=drawStep({seconds:60,timeout:()=>line})
+  const t=table([a])
+  t.open()
+  assert.equal(t.act(1,'Sent'),undefined)
+  assert.equal(t.draft(2,'Half a th'),undefined)
+  assert.ok(t.draft(3,'x'.repeat(21)),'too long to keep')
+  t.late()
+  assert.deepEqual([...t.r.answers(a)],[[1,'Sent'],[2,'Half a th']])
+  assert.ok(t.r.view(2).auto && t.r.view(2).sent)
+  assert.ok(t.r.view(3).abstained && !t.r.view(3).auto)
+  assert.equal(t.act(3,'Late'),'Time is up.')
+  const d=b.ask({question:'Draw'}), u=new StepRound(defineRound({steps:{b},deal:()=>({title:'',brief:[],play:[d],score:()=>0,result:()=>''})}),t.seats,1,1,t.seats)
+  u.startTimer()
+  let now=0
+  u.clock=()=>now
+  now=1e9
+  assert.ok(u.expire())
+  assert.equal(u.answers(d).size,4)
+})
+
+test('a TV-only check refuses with its own words and never reaches the phone',()=>{
+  const a=say.ask({question:'Fake?'},{check:answer=>answer==='truth'?'That is the real one!':undefined})
+  const t=table([a])
+  t.open()
+  assert.equal(t.act(1,'truth'),'That is the real one!')
+  assert.ok(!t.r.view(1).sent)
+  assert.ok(!JSON.stringify(t.r.view(1)).includes('real one'))
+  t.draft(2,'truth')
+  t.late()
+  assert.ok(!t.r.answers(a).has(2),'nor does a draft get around it')
+})
+
+test('the host may go on without somebody, whose answer stays and who may return',()=>{
+  const a=say.ask({question:'A'}), b=say.ask({question:'B'}), c=say.ask({question:'C'})
+  const t=table([a,b,c],3), {r}=t
+  t.open()
+  let now=1e6
+  const absence=new Absence(()=>now)
+  t.act(1,'x');t.act(2,'x')
+  Object.assign(t.seats[2],{online:false,lost:now})
+  now+=31000
+  const offer=absence.offer(r)!
+  assert.ok(offer.enough)
+  assert.equal(absence.skip(r,offer.key),r)
+  assert.ok(r.ready && r.advance())
+  assert.deepEqual(r.crowd.map(p=>p.number),[1,2],'nobody waits in the next step either')
+  assert.equal(r.answers(a).size,2)
+  t.seats[2].online=true
+  assert.equal(t.act(3,'Back'),undefined)
+  t.act(1,'x');t.act(2,'x')
+  r.advance()
+  assert.equal(r.crowd.length,3)
+})
+
+test('a wrong setup says which step is wrong, and answers have a size limit',()=>{
+  const stray=textStep({seconds:9,limit:5}).ask({question:'?'})
+  assert.throws(()=>table([say.ask({question:'ok'}),stray]),/step 2 .*not declared/i)
+  assert.throws(()=>table([]),/no steps/i)
+  const t=table([say.ask({question:'A'})])
+  assert.ok(t.act(1,'x'.repeat(70000)))
+  assert.ok(t.act(1,undefined))
+})
+
+test('mostVoted needs a clear leader',()=>{
+  const v=accuse.ask(seat=>({question:'Who?',entries:[1,2,3,4].filter(n=>n!==seat).map(n=>({seat:n,label:'P'+n}))}))
+  const votes=(...all:number[])=>{
+    const t=table([v])
+    all.forEach((n,i)=>{if(n)assert.equal(t.act(i+1,n),undefined)})
+    return t.r.mostVoted(v)
+  }
+  assert.equal(votes(2,1,2,2),2)
+  assert.equal(votes(2,1,2,1),undefined)
+  assert.equal(votes(),undefined)
+  assert.ok(table([v]).act(1,1),'never yourself')
+})
+
+test('core steps accept good answers and refuse bad ones',()=>{
+  const cases:[{valid(a:unknown,p:any):boolean},unknown,unknown[],unknown[]][]=[
+    [say,{question:'?'},['Tuna','é'.repeat(20)],['',' ','two  spaces',' edge','x'.repeat(21),'1.2.3.4',5,null,{},'a\nb']],
+    [pick,{question:'?',options:['A','B'],mine:1},['A'],['B','C','',0,null]],
+    [accuse,{question:'?',entries:[{seat:2,label:'x'}]},[2],[1,'2',null,2.5]],
+    [sketch,{question:'?'},[line],['[]','[[9,1,1]]','',7,null,'[[1,1000,1]]']]
+  ]
+  for(const [step,prompt,good,bad] of cases){
+    for(const a of good){
+      assert.ok(step.valid(a,prompt),JSON.stringify(a))
+      assert.deepEqual(JSON.parse(JSON.stringify(a)),a)
+    }
+    for(const a of bad)assert.equal(step.valid(a,prompt),false,JSON.stringify(a))
+  }
+})
+
+test('core steps stay free of games, the TV engine and the app',()=>{
+  const fs=require('node:fs'), path=require('node:path'), dir=path.join(__dirname,'../core/steps')
+  for(const file of fs.readdirSync(dir)){
+    const text=fs.readFileSync(path.join(dir,file),'utf8')
+    for(const [,from] of text.matchAll(/from '([^']+)'/g))
+      assert.ok(from.startsWith('.') && !/games\/|\/src\//.test(from),file+' imports '+from)
+  }
+})
