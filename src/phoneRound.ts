@@ -47,9 +47,8 @@ export function clearRound() {
 export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,value:unknown)=>boolean) {
   const step = view.round
   if (!step) return
-  // PeerJS may decode absent optional fields as null. Index zero is a real ballot.
   const place = step.step ? ':'+step.step.index : ''
-  const action = step.phase+':'+step.id+place+(typeof step.ballotIndex==='number'?':'+step.ballotIndex:'')
+  const action = step.phase+':'+step.id+place
   const key = [game.id,view.code,view.mine,action,step.sent,step.wait,step.score?.final].join('/')
   function clock(){
     const timer=get('phoneTimer'), left=step?.seconds
@@ -124,19 +123,6 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
       step.abstained?(voting?'Voting closed':'Time’s up!'):voting?'Voted!':'Sent!'
   } else if (step.phase === 'vote') {
     heading.textContent = step.prompt
-    if(step.options){
-      step.options.forEach((text,i)=>{
-        if(i===step.ownIndex)return
-        const vote=document.createElement('button')
-        vote.type='button'
-        vote.dataset.vote=String(i+1)
-        vote.textContent=String.fromCharCode(65+i)+' · '+text
-        vote.onclick=()=>submit(i+1)
-        body.append(vote)
-      })
-      heading.focus({preventScroll:true})
-      return
-    }
     const order=step.choices ?? view.seats.map(p=>p.number)
     for (const [index,id] of order.entries()) {
       const seat=view.seats.find(p=>p.number===id)
@@ -160,8 +146,10 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
     heading.textContent = 'Your turn'
     heading.classList.add('unseen')
     const controls=step.step && game.play?.steps[step.step.name]
-    if (controls) cleanup = controls.phone(body,step.step!.prompt,submit,value=>{if(key===active)send('draft:'+step.id+place,value)})
-    else if (game.round) cleanup = game.round.compose(body,step.prompt,submit,step.variant,value=>{if(key===active)send('draft:'+step.id,value)},step.role,step.saved)
+    if (controls) cleanup = controls.phone(body,step.step!.prompt,submit,value=>{if(key===active)send('draft:'+step.id+place,value)},
+      // The network may turn an absent draft into null.
+      step.step!.saved ?? undefined)
+    else if (game.round) cleanup = game.round.compose(body,step.prompt,submit,step.variant,value=>{if(key===active)send('draft:'+step.id,value)},step.role)
     else roundError('Update this controller by reloading the page.')
   }
   heading.focus({preventScroll:true})

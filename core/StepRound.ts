@@ -52,7 +52,7 @@ export class StepRound extends Round {
   answers<A>(placed:Placed<any,A>):ReadonlyMap<number,A> {
     return (this.given.get(placed) ?? new Map()) as Map<number,A>
   }
-  /** Whether the TV made this answer up, because the time ran out on somebody who had nothing. */
+  /** Whether the TV made up this answer or a part of it, because the time ran out. */
   standIn(placed:Placed,seat:number) { return !!this.standIns.get(placed)?.has(seat) }
   /** The seat with the most votes, or undefined for a tie or no votes at all. */
   mostVoted(placed:Placed<any,number>) {
@@ -92,7 +92,7 @@ export class StepRound extends Round {
     this.phase='result'
     this.prompts.clear()
     // The TV has something to stage before the phones hear about it.
-    this.held=!!this.rules.hidden
+    this.held=!!this.rules.hidden || !!this.rules.suspense
   }
 
   get voting() { return this.phase==='step' && !!this.current.step.vote }
@@ -122,27 +122,31 @@ export class StepRound extends Round {
     if(this.progress.has(seat)) return 'Already received.'
     if(this.seconds===0 || this.missed.has(seat)) return 'Time is up.'
     if(!draft) return this.accept(seat,value)
-    if((JSON.stringify(value)?.length ?? Infinity)>sizeLimit || !this.current.step.valid(value,this.prompts.get(seat)))
+    const {step}=this.current, prompt=this.prompts.get(seat)
+    if((JSON.stringify(value)?.length ?? Infinity)>sizeLimit || !step.valid(value,prompt) && !step.partial?.(value,prompt))
       return 'Please check your answer.'
     this.drafts.set(seat,value)
   }
   /** Send what somebody had so far. */
   private keep(seat:number) {
-    if(!this.drafts.has(seat) || this.accept(seat,this.drafts.get(seat))) return false
+    if(!this.drafts.has(seat)) return false
+    const draft=this.drafts.get(seat)
+    if(this.accept(seat,draft)) return !!this.current.step.partial?.(draft,this.prompts.get(seat)) && this.fill(seat,draft)
     this.kept.add(seat)
+    return true
+  }
+  /** Let the step make up an answer, or the rest of one. */
+  private fill(seat:number,draft?:unknown) {
+    const {timeout}=this.current.step
+    if(!timeout || this.accept(seat,timeout(this.prompts.get(seat),draft))) return false
+    this.timedOut.add(seat)
+    this.standIns.set(this.current,new Set(this.timedOut))
     return true
   }
   expire() {
     if(this.seconds!==0) return false
     this.timer=undefined
-    const {timeout}=this.current.step
-    for(const {number:seat} of this.pending){
-      if(this.keep(seat)) continue
-      if(timeout && !this.accept(seat,timeout(this.prompts.get(seat)))) {
-        this.timedOut.add(seat)
-        this.standIns.set(this.current,new Set(this.timedOut))
-      } else this.missed.add(seat)
-    }
+    for(const {number:seat} of this.pending) if(!this.keep(seat) && !this.fill(seat)) this.missed.add(seat)
     return true
   }
   advance() {
@@ -193,7 +197,9 @@ export class StepRound extends Round {
       {result:this.result(),score:this.score(seat)}:{wait:true}}
     if(this.held || !this.prompts.has(seat)) return {...base,sent:false,wait:true,...!this.held && {seconds,paused}}
     const sent=this.progress.has(seat), missed=this.missed.has(seat)
+    const resume=!sent && !missed && this.current.step.resume && this.drafts.has(seat)
     return {...base,sent:sent || missed,abstained:missed,auto:this.timedOut.has(seat),kept:this.kept.has(seat),seconds,paused,
-      step:{name:this.stepName,index:this.index,prompt:sent || missed?undefined:this.prompts.get(seat)}}
+      step:{name:this.stepName,index:this.index,prompt:sent || missed?undefined:this.prompts.get(seat),
+        ...resume && {saved:this.drafts.get(seat)}}}
   }
 }

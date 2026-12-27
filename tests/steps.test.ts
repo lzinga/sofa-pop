@@ -3,9 +3,10 @@ import test from 'node:test'
 import { Absence } from '../core/Absence'
 import { StepRound } from '../core/StepRound'
 import type { Seat } from '../core/net/room'
+import { ballotStep } from '../core/steps/ballot'
 import { choiceStep } from '../core/steps/choice'
 import { drawStep } from '../core/steps/draw'
-import { defineRound, type Placed, type StepRules } from '../core/steps/step'
+import { defineRound, defineStep, type Placed, type StepRules } from '../core/steps/step'
 import { textStep } from '../core/steps/text'
 import { voteStep } from '../core/steps/vote'
 
@@ -230,4 +231,46 @@ test('a player who leaves without a single answer keeps their old total',()=>{
   t.r.excuse([t.seats[3]])
   t.r.advance()
   assert.deepEqual([...t.r.points().keys()],[1,2,3])
+})
+
+test('an unfinished draft comes back after a reload, and the step fills its gaps when time runs out',()=>{
+  type Pair=[string,string]
+  const pair=defineStep<null,Pair>({seconds:10,resume:true,phone(){},card(){},
+    valid:(a):a is Pair=>Array.isArray(a) && a.length===2 && a.every(Boolean),
+    partial:(a):a is Pair=>Array.isArray(a) && a.length===2,
+    timeout:(_,draft=['',''])=>[draft[0] || 'x',draft[1] || 'y']})
+  const placed=pair.ask(null)
+  const deal=()=>{
+    const seats:Seat[]=[1,2,3,4].map(number=>({i:number-1,number,name:'P',online:true,local:false}))
+    const r=new StepRound(defineRound({steps:{pair},deal:()=>({title:'',brief:[],play:[placed],score:()=>0,result:()=>'',suspense:'Wait…'})}),seats,1)
+    let now=0
+    r.clock=()=>now
+    r.startTimer()
+    return {r,late(){now=1e6;assert.ok(r.expire())},send:(kind:string,seat:number,value:unknown)=>r.act(seat,kind+':1:0',value)}
+  }
+  const {r,late,send}=deal()
+  assert.ok(send('step',1,['a','']))
+  assert.ok(send('draft',1,'junk'))
+  assert.equal(send('draft',1,['a','']),undefined)
+  assert.deepEqual(r.view(1).step!.saved,['a',''])
+  assert.ok(!JSON.stringify(r.view(2)).includes('saved'))
+  assert.equal(send('draft',2,['c','d']),undefined)
+  assert.equal(send('step',4,['e','f']),undefined)
+  late()
+  assert.deepEqual([...r.answers(placed)].sort(),[[1,['a','y']],[2,['c','d']],[3,['x','y']],[4,['e','f']]])
+  assert.deepEqual([1,2,3,4].map(seat=>r.standIn(placed,seat)),[true,false,true,false])
+  assert.ok(!('saved' in r.view(1).step!))
+  // The TV keeps the points to itself for a moment.
+  assert.ok(r.advance() && r.phase==='result' && r.held && r.view(1).wait)
+
+  const other=deal()
+  other.send('draft',1,['a',''])
+  assert.ok(other.r.excuse([other.r.players[0]]))
+  assert.deepEqual(other.r.answers(placed).get(1),['a','y'],'also for somebody the host went on without')
+})
+
+test('a ballot tells equal answers apart and refuses your own',()=>{
+  const ballot=ballotStep({seconds:5}), prompt={question:'Q',options:['Same','Same','Other'],mine:1}
+  assert.deepEqual([0,1,2,3,-1,'0',null].map(vote=>ballot.valid(vote,prompt)),[true,false,true,false,false,false,false])
+  for(let n=0;n<6;n++) assert.ok(ballot.valid(ballot.sample!(prompt,n,[]),prompt))
 })

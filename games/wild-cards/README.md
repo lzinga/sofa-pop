@@ -12,15 +12,15 @@ Run `npm start` from the pack root and open [the practice room](http://localhost
 2. **The Flip** starts with fresh questions. After each vote Flip swaps in a surprise question and keeps both answers in place. Vote again. The authors and both tallies appear together.
 3. **The Big One** gives everyone the same prompt and 35 seconds to write. The whole room has 25 seconds to vote for someone else. The TV shows round scores and the final podium.
 
-Each Open Mic matchup divides 100 points by vote share. In The Flip, each of the two questions divides 50. The finale divides 200. Round totals are rounded to the nearest integer. Missed votes contribute nothing. With zero votes the pool is worth zero.
+Each Open Mic matchup divides 100 points by vote share. In The Flip, each of the two questions divides 50. The finale divides 200. Round totals are rounded to the nearest integer. Missed votes contribute nothing. With zero votes the pool is worth zero. If somebody leaves without sending anything, Flip writes their cards and the round goes on.
 
 The host can add 15 seconds repeatedly. The latest private draft received by the TV survives a phone reload. At timeout, Flip saves typed answers and fills empty slots with a rescue answer. Nothing is saved after the room closes.
 
 ## Development
 
 - Edit `prompts.ts` to add a question, a surprise second question and a hint. Both questions should accept the same kind of answer. Use `{name}` for a player in the first question.
-- `round.ts` pairs adjacent writers in a shuffled ring, deals prompts, builds anonymous ballots and scores them. The TV checks each action against the round and ballot index. The controller sends a one-based option position.
-- `round.css` and `phone.css` style the two displays. `roster.ts` and `audio/cues.ts` supply cast and effects. The Sound Studio lists **Aces Up!** (title) and **Double Take** (table). The second track thins out during writing, builds as answers arrive and brings back the trumpet for results. Both use the pack’s existing samples.
+- `round.tsx` pairs adjacent writers in a shuffled ring, deals prompts, places one step per vote and scores them. `cards.tsx` is the writing step with two cards. Votes use `core/steps/ballot.ts`, which sends the position of an option, so phones never learn the authors.
+- `round.scss` and `phone.scss` style the two displays with the colors in `theme.scss`. `roster.ts` and `audio/cues.ts` supply cast and effects. The Sound Studio lists **Aces Up!** (title) and **Double Take** (table). The second track thins out during writing, builds as answers arrive and brings back the trumpet for results. Both use the pack’s existing samples.
 
 ## TV sound
 

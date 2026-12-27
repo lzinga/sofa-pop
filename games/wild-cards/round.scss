@@ -1,0 +1,90 @@
+// The Wild Cards revue: a spotlight and turning rays.
+color: #fff7da;
+background:
+  radial-gradient(#240d4122 1.5px, transparent 2px) 0 0/9px 9px,
+  repeating-conic-gradient(from 2deg at 50% 47%, transparent 0deg 10deg, #39085b30 10deg 20deg),
+  radial-gradient(ellipse at 50% 43%, #d74493, #78228b 58%, #310e50);
+
+strong { font-size: 3vh; background: $plum; border: .32vh solid #ffbe24; border-radius: 6vh; padding: .65vh 2vw }
+h1 { max-width: 81vw; text-shadow: 0 .55vh $plum }
+article { border: .5vh solid $plum }
+
+// Writing, with room for bigger words up to five players
+&:not(.dense)[data-phase=step]:is([data-step=write], [data-step=encore]) {
+  main { gap: 2.4vh }
+  article > div { font-size: 3.7vh }
+  #progress { font: 3.5vh Lilita }
+}
+
+// The answers people vote on
+.cards {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 3vh;
+  min-width: 0;
+  min-height: 46vh;
+  padding: 2vh calc(1.4vw - 1vh) 3vh;
+
+  section {
+    --edge: #{$pink};
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 1vh;
+    padding: 4vh 1.6vw 2vh;
+    overflow-wrap: anywhere;
+    color: $plum;
+    background: #fff8de;
+    border: 1.25vh solid var(--edge);
+    border-radius: 3.5vh;
+    outline: .58vh solid $plum;
+    box-shadow: 0 1.25vh $plum;
+
+    &:nth-child(even) { --edge: #20dbc9 }
+    &.won { background: #ffe16c; outline-color: #fff6b9 }
+  }
+  // The letter on the edge
+  i {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translate(-50%, -60%) rotate(-6deg);
+    width: 7.8vh;
+    font: 5.4vh/7vh Lilita;
+    background: var(--edge);
+    border: .5vh solid $plum;
+    border-radius: 50%;
+  }
+  span { font: 6.8vh/1.02 Lilita; &.long { font-size: 5vh } }
+  b { font: 3.7vh Lilita; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  small { font: 3.3vh Lilita }
+
+  &.big {
+    min-height: 0;
+
+    span { font: 3.5vh/1.06 Lilita }
+  }
+}
+&.dense .cards.big span { font-size: 2.9vh; &.long { font-size: 2.35vh } }
+
+// Both punchlines beside the scores, trimmed because everybody has read them
+@include phase(result) {
+  article > div > div {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.1;
+  }
+}
+
+@include motion {
+  &[data-phase=step] .cards section {
+    animation: wildDeal .38s cubic-bezier(.17, .67, .43, 1.25) both;
+
+    &:nth-child(even) { animation-delay: .13s }
+  }
+}
+@keyframes wildDeal { from { transform: translateY(15vh) rotate(-9deg) scale(.7); opacity: 0 } }

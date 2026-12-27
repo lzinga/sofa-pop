@@ -1,0 +1,32 @@
+@include page {
+  background:
+    radial-gradient(#42093733 1px, transparent 2px) 0 0/8px 8px,
+    linear-gradient(155deg, #ff3879, #571587);
+}
+#moreTime { color: var(--ink) }
+
+// Writing
+#roundBody label { display: block; font: clamp(21px, 6vw, 29px)/1.05 Lilita; margin: 14px auto }
+textarea {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  font: 20px Nunito;
+  color: var(--ink);
+  background: #fffdf3;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  resize: vertical;
+}
+details { margin: 12px 0; cursor: pointer; p { margin: 6px 0 } }
+[data-send] { width: 100%; background: $gold; font-size: 23px }
+
+// Voting. The colors match the cards on the TV.
+#roundBody h2 { font-size: clamp(29px, 8vw, 42px) }
+[data-pick] {
+  font-size: 21px;
+  background: #fffaf0;
+  border-left: 12px solid $pink;
+
+  &:is([data-pick=B], [data-pick=D], [data-pick=F], [data-pick=H], [data-pick=J]) { border-left-color: #00bdaa }
+}

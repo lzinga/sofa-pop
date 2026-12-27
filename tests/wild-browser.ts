@@ -99,7 +99,7 @@ async function run(){
     await tv.locator('#partyRound article.telling').first().waitFor()
     await next.filter({hasText:'Let’s play!'}).click()
     for(const [round,count] of [4,8,1].entries()){
-      await tv.locator('#partyRound[data-phase=write] #countdown').waitFor()
+      await tv.locator('#partyRound:is([data-step=write],[data-step=encore]) #countdown').waitFor()
       await display.waitForFunction('window.hasSound()')
       await snap('write-'+round)
       for(const [i,p] of phones.entries()){
@@ -118,24 +118,28 @@ async function run(){
         await p.locator('#round[data-sent=true]').waitFor()
       }
       for(let i=0;i<count;i++){
-        await tv.locator('#partyRound[data-phase=vote]:has(main[data-index="'+i+'"]) #countdown').waitFor()
+        await tv.locator('#partyRound:is([data-step=vote],[data-step=finale]) > strong').filter({hasText:'Vote '+(i+1)+' of '+count}).waitFor()
+        await tv.locator('#partyRound[data-phase=step] #countdown').waitFor()
         const expected=round===2?4:2
         const deadline=Date.now()+8000
-        while((await Promise.all(phones.map(p=>p.locator('[data-vote]:enabled').count()))).filter(Boolean).length!==expected){
+        while((await Promise.all(phones.map(p=>p.locator('[data-pick]:enabled').count()))).filter(Boolean).length!==expected){
           assert.ok(Date.now()<deadline,'Eligible voters did not receive their ballots')
           await page.waitForTimeout(80)
         }
         if(i<2)await snap('vote-'+round+'-'+i)
         let voted=0
         for(const p of phones){
-          const buttons=p.locator('[data-vote]:enabled')
+          const buttons=p.locator('[data-pick]:enabled')
           if(!await buttons.count())continue
           assert.equal(await buttons.count(),round===2?3:2)
           await buttons.first().click()
           voted++
         }
         assert.equal(voted,expected)
-        if(round===0 || round===1 && i%2===1)await tv.locator('#partyRound[data-phase=tally]').waitFor()
+        if(round===0 || round===1 && i%2===1){
+          await tv.locator('#partyRound[data-phase=reveal] .cards b').first().waitFor()
+          if(i<2)await snap('reveal-'+round)
+        }
       }
       await tv.locator('#partyRound[data-phase=result]').waitFor()
       await snap('result-'+round)

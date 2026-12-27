@@ -66,7 +66,7 @@ function* match():Generator<Moment> {
       press('next')
     }
     if(round.held){
-      yield {part,name:'Unmasking'}
+      yield {part,name:round.rules.hidden?'Unmasking':'Suspense'}
       press('next')
     }
     yield {part,name:'Result'}

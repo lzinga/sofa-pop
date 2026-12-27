@@ -94,7 +94,7 @@ Vibration works on Android. Browsers on iPhones do not offer it, so the switch i
 5. **Copycats sheets** to SCSS, split into parts, compared by screenshot.
 6. **Extras.** `core/extras.ts`, `src/extras/vibration.ts` and the switches on the phone.
    Test: moments reach phones once, a game and a player can turn one off, a broken extra harms nothing, and the site builds with an extra or a game deleted.
-7. **Remaining games.** Wild Cards, Noise Complaint and Front Page Faces move to steps, JSX and SCSS together, one at a time. The owner plays each before the next starts. The old round system goes once the last has moved.
+7. **Remaining games.** Wild Cards (done), Noise Complaint and Front Page Faces move to steps, JSX and SCSS together, one at a time. The owner plays each before the next starts. The old round system goes once the last has moved.
 8. **Replace Phaser**, last. See below.
 
 ## Replacing Phaser
@@ -117,7 +117,7 @@ Order, each step playable by itself:
 4. `live` games get a plain element and the same phone input. A game that wants Phaser or PixiJS adds it in its own folder and only its players load it.
 5. Remove Phaser, `core/PartyScene.ts`, `core/Button.ts`, `core/graphics.ts`, `core/PackLoader.ts` and the license copy. Move `tests/buttons.ts`, `tests/browser.ts` and the other suites from canvas labels to real buttons.
 
-A trial of the shelf exists: `core/remote.ts` and `src/shelf/`, with [a page beside today's shelf](http://localhost:3218/screens-shelf.html). The real TV does not use it yet, and it is not part of the public site. If the owner prefers it, step 1 is done and its button and page styles move to `core/menu/`. If not, delete `src/shelf/`, `core/remote.ts`, `tests/shelf-page.ts`, the two `screens-shelf` pages and their lines in `tools/screens.ts`.
+A trial of the shelf exists: `core/remote.ts` and `src/shelf/`, with [a page beside today's shelf](http://localhost:3218/screens-shelf.html). The real TV does not use it yet, and it is not part of the public site. The owner chose to keep it, so step 1 is done. Its button and page styles move to `core/menu/` when step 2 starts.
 
 Done when the browser suites pass without Phaser, the TV download is under 250 KB compressed, and the owner has used it with a real remote.
 

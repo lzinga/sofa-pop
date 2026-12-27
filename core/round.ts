@@ -7,20 +7,7 @@ export interface TvCard {
   show?():Promise<void>
 }
 
-/** An optional sequence of anonymous votes. Only the TV knows the authors. */
-export interface Ballot {
-  question:string
-  options:{seat:number;text:string}[]
-  seconds:number
-  announcement?:string
-  excludeAuthors?:boolean
-  votes:Map<number,number>
-  showResult?:boolean
-  render(root:HTMLElement,round:import('./RoundState').RoundState,reveal:boolean):void
-}
-
 export interface RoundRules {
-  ballots?(round:import('./RoundState').RoundState):Ballot[]
   seconds?:number
   title:string
   variant?:string
@@ -69,8 +56,6 @@ export interface RoundDefinition {
   cleanup?():void
   timeout?(prompt:string,variant?:string,draft?:string):string
   timeoutMessage?:string
-  /** Return only this seat’s unfinished entry on a phone remount. */
-  restoreDraft?:boolean
   validDraft?(value:string):boolean
   /** Replaces player identities on both TV and phone until voting ends. */
   anonymousLabel?:string
@@ -78,7 +63,7 @@ export interface RoundDefinition {
   maxEncorePlayers?:number
   // Render once per phone, provide submission, optional cleanup on transition.
   // Show the question and the input only. How-to text belongs in brief and coach.
-  compose(root:HTMLElement, prompt:string, submit:(entry:string)=>void, variant?:string, draft?:(entry:string)=>void, role?:string, saved?:string): void | (()=>void)
+  compose(root:HTMLElement, prompt:string, submit:(entry:string)=>void, variant?:string, draft?:(entry:string)=>void, role?:string): void | (()=>void)
   valid(entry:string, prompt:string, variant?:string):boolean
   /** Cards play sounds of their own, so nobody talks while they perform. */
   loud?:boolean

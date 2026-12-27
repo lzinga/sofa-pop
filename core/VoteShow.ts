@@ -44,19 +44,7 @@ export function voteShow(tv:Stage,rules:RoundDefinition):Show<RoundState> {
     if(aloud?.write) tv.sound.voice?.read(tv.game.id,aloud.write,{delay:.3})
     if(!aloud?.write || tv.number===1) tv.say('phones-open',{delay:.3,fresh:8})
   }
-  function showBallot(r:RoundState,reveal:boolean){
-    const ballot=r.ballot!
-    tv.heading(r,reveal?'Results':'Vote '+(r.ballotIndex+1)+' of '+r.ballots.length,ballot.question)
-    const grid=element('main',tv.root)
-    grid.dataset.index=String(r.ballotIndex)
-    ballot.render(grid,r,reveal)
-    element('p',tv.root).id='progress'
-    tv.effect(reveal?'page':'reveal')
-    tv.buttons(reveal?'Continue':'Start voting')
-    tv.beat(reveal?3:1)
-  }
   function reveal(r:RoundState){
-    if(r.ballot)return showBallot(r,false)
     const players=r.players.length, wait=(r.rules.deal ?? pace.deal)*(players>5?.66:1)
     tv.heading(r,'Vote',r.rules.tease ?? r.rules.question)
     if(!r.rules.odd) element('div',tv.root,r.rules.title)
@@ -97,7 +85,7 @@ export function voteShow(tv:Stage,rules:RoundDefinition):Show<RoundState> {
     tour++
     cards.forEach(card=>card.stop())
     if(r.rules.aloud?.vote) tv.sound.voice?.read(tv.game.id,r.rules.aloud.vote,{delay:.3})
-    tv.say(r.ballot?.announcement ?? 'votes-open',{delay:.3,fresh:8})
+    tv.say('votes-open',{delay:.3,fresh:8})
     tv.fresh()
     tv.root.style.setProperty('--deal','0s')
     tv.root.querySelectorAll<HTMLButtonElement>('main button').forEach(b=>{b.disabled=false})
@@ -135,8 +123,7 @@ export function voteShow(tv:Stage,rules:RoundDefinition):Show<RoundState> {
     title.textContent=r.result()
     title.id='result'
     const points=r.points()
-    const rank=(seat:number)=>r.ballots.length?points.get(seat)!:r.count(seat)
-    const high=Math.max(...r.players.map(p=>rank(p.number)))
+    const high=Math.max(...r.players.map(p=>r.count(p.number)))
     for(const {number:seat} of r.players){
       const card=tv.root.querySelector('[data-seat="'+seat+'"]')!
       const [tally,score]=card.querySelectorAll(':scope > small')
@@ -144,7 +131,7 @@ export function voteShow(tv:Stage,rules:RoundDefinition):Show<RoundState> {
       tally.textContent=(r.timedOut.has(seat)?'Auto • ':'')+(odd?(r.rules.oddLabel ?? 'Odd player')+' • ':'')+votes+(votes===1?' vote':' votes')
       const row=r.standings?.find(s=>s.seat===seat)
       if(row) score.textContent='+'+points.get(seat)+'  •  '+row.total+' total'
-      if(high && (r.rules.odd?odd:rank(seat)===high))card.className='winner'
+      if(high && (r.rules.odd?odd:votes===high))card.className='winner'
     }
   }
   function verdict(r:RoundState){
@@ -169,13 +156,6 @@ export function voteShow(tv:Stage,rules:RoundDefinition):Show<RoundState> {
     length:()=>tv.game.rounds ?? 1,
     deal:(players,id,turn,seated)=>new RoundState(rules,players,id,turn,seated),
     go(r){
-      if(!r.held && r.ready && r.ballot?.showResult){
-        r.held=true
-        tv.phase='tally'
-        held=true
-        showBallot(r,true)
-        return true
-      }
       if(r.held && r.phase==='vote' && r.duel){
         r.draw()
         r.advance()
@@ -183,7 +163,7 @@ export function voteShow(tv:Stage,rules:RoundDefinition):Show<RoundState> {
         tv.record(r)
         return true
       }
-      if(r.held && tv.phase!=='tally'){
+      if(r.held){
         tv.sound.voice?.stop()
         // A host in a hurry skips the rest of a staged reveal too.
         if(tv.left && tv.phase==='result') tv.root.dataset.skipped=''
@@ -197,7 +177,7 @@ export function voteShow(tv:Stage,rules:RoundDefinition):Show<RoundState> {
       return true
     },
     update(r){
-      if(tv.phase!==r.phase && tv.phase!=='tally'){
+      if(tv.phase!==r.phase){
         tv.phase=r.phase
         held=r.held
         ;({write,vote:reveal,result})[r.phase](r)
@@ -215,7 +195,6 @@ export function voteShow(tv:Stage,rules:RoundDefinition):Show<RoundState> {
       }
     },
     message(r,ready,late,count=''){
-      if(tv.phase==='tally') return 'Every vote counts toward the round score.'
       if(tv.phase==='result') return r.held && !r.rules.odd?'\u00a0':
         r.rules.odd && !r.rules.outcome?'The odd player escapes a tie.':r.rules.reveal
       if(r.held && r.duel && !turn) return 'Only two in this one, so both share the win!'
@@ -235,9 +214,9 @@ export function voteShow(tv:Stage,rules:RoundDefinition):Show<RoundState> {
       if(tv.phase==='write') tv.say('all-in',{within:pace.allIn})
       // The other games open the envelope on the next screen.
       else if(r.rules.odd && r.hasVotes) tv.say('votes-in',{within:pace.voted})
-      return r.ballot?1:tv.phase==='write'?pace.allIn:pace.voted
+      return tv.phase==='write'?pace.allIn:pace.voted
     },
-    key:r=>r.ballotIndex,
+    key:()=>'',
     clear(){
       turn=0
       tour++

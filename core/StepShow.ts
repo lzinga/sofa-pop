@@ -5,10 +5,11 @@ import type { Show, Stage } from './Show'
 import type { StepGame } from './steps/step'
 
 const pace={ allIn:2, look:2, reveal:8, result:9, every:1.5, settle:3, suspense:3, verdict:6 }
+type Outcome=(open:boolean)=>void
 
 /** The TV for games that list their own steps. Each step may draw the stage itself with show and reveal. */
 export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
-  let shown='', held=false, answered='Next'
+  let shown='', held=false, answered='Next', outcome:Outcome=()=>{}
 
   const later=(clean:void | (()=>void))=>{ if(clean) tv.cleanups.push(clean) }
   const aside=(r:StepRound,late?:string)=>r.current.aside?.(late) ?? (late?'Still busy: '+late:'')
@@ -37,7 +38,7 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
   }
   function step(r:StepRound){
     const {title,label,coach,show,cards}=r.current, next=r.rules.play[r.index+1]
-    let look=pace.look
+    let look=r.current.pace?.show ?? pace.look
     tv.heading(r,label ?? 'Step '+(r.index+1),title ?? r.rules.title)
     tv.root.dataset.step=r.stepName
     if(coach && !show) element('p',tv.root,coach).id='coach'
@@ -61,7 +62,7 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     }
   }
   function open(r:StepRound){
-    const {cards,aloud}=r.current
+    const {cards,aloud,announce}=r.current
     tv.label=answered
     tv.root.style.setProperty('--deal','0s')
     if(cards?.question){
@@ -73,24 +74,25 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     tv.beat(0)
     tv.timer(r)
     if(aloud) tv.sound.voice?.read(tv.game.id,aloud,{delay:.3})
-    if(r.voting) tv.say('votes-open',{delay:.3,fresh:8})
+    if(r.voting) tv.say(announce ?? 'votes-open',{delay:.3,fresh:8})
     else if(r.opening && (!aloud || tv.number===1)) tv.say('phones-open',{delay:.3,fresh:8})
   }
   function reveal(r:StepRound){
-    tv.heading(r,'The answer',r.current.title ?? r.rules.title)
+    tv.heading(r,r.current.step.vote?'Results':'The answer',r.current.title ?? r.rules.title)
     const main=element('main',tv.root)
     main.className='stage'
     later(r.current.reveal!(main,r))
     element('p',tv.root).id='progress'
     tv.effect('page')
     tv.buttons('Next')
-    tv.beat(pace.reveal)
+    tv.beat(r.current.pace?.reveal ?? pace.reveal)
   }
   function result(r:StepRound){
-    const {gallery,hidden,tally,play}=r.rules, points=r.points(), high=Math.max(...points.values())
+    const {gallery,hidden,suspense,tally,play}=r.rules, points=r.points(), high=Math.max(...points.values())
     const caught=hidden?.caught(r), next=r.final?'Final scores':'Next round'
     const winner=(seat:number)=>hidden?caught!==undefined && seat===hidden.seat:high>0 && points.get(seat)===high
-    tv.heading(r,'Results',r.result()).id='result'
+    const title=tv.heading(r,'Results',r.result())
+    title.id='result'
     const main=element('main',tv.root)
     // Cards that were dealt keep their places. Whoever has none comes last.
     const people=r.seated.filter(p=>points.has(p.number)).map(p=>p.number)
@@ -101,22 +103,41 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     order.forEach((seat,i)=>{
       const card=person(r,main,seat,i)
       if(gallery) r.card(element('div',card),gallery,seat)
-      if(tally) element('small',card,tally(seat,r))
-      const row=r.standings?.find(s=>s.seat===seat)
-      element('small',card,'+'+points.get(seat)+(row?'  •  '+row.total+' total':'')).className='score'
-      if(winner(seat)) card.className='winner'
+      if(tally) element('small',card)
+      element('small',card).className='score'
     })
+    outcome=open=>{
+      title.textContent=open?r.result():suspense!
+      for(const card of main.querySelectorAll<HTMLElement>('article')){
+        const seat=Number(card.dataset.seat), row=r.standings?.find(s=>s.seat===seat)
+        // Empty lines keep their space, so nothing jumps when the points appear.
+        const lines=open?[...tally?[tally(seat,r)]:[],'+'+points.get(seat)+(row?'  •  '+row.total+' total':'')]:[]
+        card.querySelectorAll(':scope > small').forEach((small,i)=>{small.textContent=lines[i] ?? '\u00a0'})
+        if(open && winner(seat)) card.className='winner'
+      }
+    }
+    const secret=!!suspense && r.held
+    outcome(!secret)
     element('p',tv.root).id='progress'
     tv.buttons(r.held?'Show it!':next)
     if(hidden){
       // The styles and sounds of the game do the unmasking.
       if(caught!==undefined) tv.effect(caught?'caught':'escaped')
       tv.beat(pace.suspense)
+    } else if(secret){
+      tv.quiet(true)
+      tv.cleanups.push(()=>tv.quiet(false))
+      tv.say('votes-in',{delay:.1,within:pace.suspense})
+      tv.beat(pace.suspense)
     } else {
-      tv.effect(high<=0?'page':main.querySelectorAll('.winner').length>1?'tie':'win')
+      fanfare()
       comment(r)
       tv.beat(pace.result)
     }
+  }
+  function fanfare(){
+    const winners=tv.root.querySelectorAll('main .winner').length
+    tv.effect(!winners?'page':winners>1?'tie':'win')
   }
   function comment(r:StepRound){
     const ending=r.rules.ending?.(r)
@@ -124,6 +145,11 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
   }
   /** The phones may have the result too. */
   function verdict(r:StepRound){
+    if(!r.rules.hidden){
+      outcome(true)
+      tv.quiet(false)
+      fanfare()
+    }
     tv.label=r.final?'Final scores':'Next round'
     tv.beat(pace.verdict)
     comment(r)
@@ -170,7 +196,7 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
       }
     },
     message(r,ready,late,count){
-      if(r.phase==='result') return r.rules.footnote ?? '\u00a0'
+      if(r.phase==='result') return !(r.held && r.rules.suspense) && r.rules.footnote || '\u00a0'
       if(r.revealing) return '\u00a0'
       if(r.held) return r.voting?'Look up here first. Voting opens in a moment!':'Look up here first!'
       const short=r.progress.size<r.crowd.length || r.timedOut.size>0
@@ -185,9 +211,10 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
       progress:r.progress.size/Math.max(1,r.crowd.length),variant:r.rules.variant,
       caught:r.phase==='result'?r.rules.hidden?.caught(r):undefined}),
     complete(r){
-      if(!r.voting) tv.say('all-in',{within:pace.allIn})
-      else if(r.progress.size) tv.say('votes-in',{within:pace.allIn})
-      return pace.allIn
+      const done=r.current.pace?.done ?? pace.allIn
+      if(!r.voting) tv.say('all-in',{within:done})
+      else if(r.progress.size) tv.say('votes-in',{within:done})
+      return done
     },
     key:r=>[r.index,r.revealing].join(),
     clear(){},

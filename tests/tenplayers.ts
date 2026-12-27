@@ -98,22 +98,24 @@ function audit() {
     const box = card.getBoundingClientRect()
     for (const el of card.querySelectorAll('button,img,canvas,small,meter,b,p'))
       if (el.offsetHeight && outside(el.getBoundingClientRect(),box,2)) add('outside its card',el)
+    // A line clamp is a choice to trim, with an ellipsis. Everything else has to fit.
+    const trims = el => getComputedStyle(el).webkitLineClamp !== 'none'
     for (const [rect,el] of words(card)) {
+      if (trims(el)) continue
       // Names are meant to trim. Their cut is checked below.
       if (el.tagName !== 'B' && outside(rect,box,2)) add('text outside its card',el)
       if (parseFloat(getComputedStyle(el).fontSize) < 13) add('tiny text',el)
     }
     for (const el of card.querySelectorAll('*')) {
       const hides = /hidden|clip|auto|scroll/.test(getComputedStyle(el).overflow)
-      if (hides && el.offsetHeight && (el.scrollWidth > el.clientWidth+1 || el.scrollHeight > el.clientHeight+5) &&
+      if (hides && !trims(el) && el.offsetHeight && (el.scrollWidth > el.clientWidth+1 || el.scrollHeight > el.clientHeight+5) &&
         !el.textContent.includes('Wilhelmina')) add('cut off',el)
     }
   }
   return [...new Set(issues)]
 }
 
-// Wild Cards has paired ballots, which tests/wild-browser.ts plays.
-window.ids = games.filter(g => g.play || g.round && g.id !== 'wild-cards').map(g => g.id)
+window.ids = games.filter(g => g.play || g.round).map(g => g.id)
 window.play = async (id, size, matches) => {
   const game = games.find(g => g.id === id)
   const players = Math.min(game.maxPlayers,Math.max(size,game.minPlayers))

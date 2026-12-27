@@ -13,9 +13,9 @@ export function tidy(value:unknown,limit:number):string|null {
 export function textStep({seconds,limit,placeholder='Your answer',button='Send',timeout}:
   {seconds:number; limit:number; placeholder?:string; button?:string; timeout?:()=>string}) {
   return defineStep<Question,string>({
-    seconds,timeout,
+    seconds,timeout,resume:true,
     valid:(answer):answer is string=>!!answer && tidy(answer,limit)===answer,
-    phone(root,prompt,submit,draft) {
+    phone(root,prompt,submit,draft,saved) {
       const label=showQuestion(root,prompt)
       label.id='stepQuestion'
       const form=document.createElement('form'), field=document.createElement('input')
@@ -40,6 +40,10 @@ export function textStep({seconds,limit,placeholder='Your answer',button='Send',
         if(text) submit(text)
       }
       root.append(form)
+      if(saved){
+        field.value=saved
+        send.disabled=false
+      }
     },
     card(root,answer) { root.textContent='“'+answer+'”' }
   })

@@ -8,15 +8,22 @@ export interface StepSpec<Prompt,Answer> {
   seconds:number
   /** Runs on the TV for everything a phone sends. */
   valid(answer:unknown,prompt:Prompt):answer is Answer
-  /** A valid answer for the shared tests. Needed if they cannot guess one from the prompt or timeout. */
-  sample?(prompt:Prompt,n:number):Answer
-  /** The answer of somebody who ran out of time without a usable draft. Omit it to leave them without one. */
-  timeout?(prompt:Prompt):Answer
+  /** A valid answer for the shared tests. Needed if they cannot guess one from the prompt or timeout. texts are lines to use, the best first. */
+  sample?(prompt:Prompt,n:number,texts:string[]):Answer
+  /** An answer with gaps that is worth keeping as a draft, such as one of two cards. It cannot be sent. */
+  partial?(draft:unknown,prompt:Prompt):draft is Answer
+  /**
+   * The answer of somebody who ran out of time. draft is what they had, if partial allows it, so fill its gaps.
+   * Omit it to leave them without an answer.
+   */
+  timeout?(prompt:Prompt,draft?:Answer):Answer
+  /** Give the phone its draft back after a reload. Leave it out for large answers, because each draft makes a round trip. */
+  resume?:boolean
   /**
    * The phone. Show the question and the input only. Call submit once, and draft whenever there is
-   * something worth keeping if the time runs out.
+   * something worth keeping if the time runs out. saved is an earlier draft of a step with resume.
    */
-  phone(root:HTMLElement,prompt:Prompt,submit:(answer:Answer)=>void,draft:(answer:Answer)=>void):void | (()=>void)
+  phone(root:HTMLElement,prompt:Prompt,submit:(answer:Answer)=>void,draft:(answer:Answer)=>void,saved?:Answer):void | (()=>void)
   /** A vote. The TV, the phones and the announcer use the words and sounds of a vote. */
   vote?:boolean
   /** One player's answer on the TV. */
@@ -38,6 +45,10 @@ export interface AskOptions<Answer> {
   aside?(late?:string):string
   /** A recorded question the announcer reads as the phones open. */
   aloud?:string
+  /** The line the announcer says as a vote opens: a moment in announcer.json. Defaults to votes-open. */
+  announce?:string
+  /** Seconds the TV takes for show, after the last answer and for reveal. For steps that come many times in a row. */
+  pace?:{ show?:number; done?:number; reveal?:number }
   /** Deals the answers to an earlier step on the TV as cards, one after another. The phones wait until they are out. */
   cards?:{
     from:Placed
@@ -86,6 +97,8 @@ export interface StepRules {
     /** Found out, got away, or undefined if nobody voted. */
     caught(round:StepRound):boolean | undefined
   }
+  /** The heading while the TV holds back the points for a moment. Not with hidden, which stages its own. */
+  suspense?:string
   score(seat:number,round:StepRound):number
   /** One line at the end of the round, for the TV and the phones. */
   result(round:StepRound):string

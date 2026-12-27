@@ -24,12 +24,14 @@ export interface Screen<Prompt,Answer> {
   submit(answer:Answer):void
   /** Keeps something unfinished in case the time runs out. */
   draft(answer:Answer):void
+  /** What was kept before the page reloaded, for a step with resume. */
+  saved?:Answer
 }
 /** The phone, for the phone of a step. Hooks such as useState work in it. */
 export function screen<Prompt,Answer>(Face:(io:Screen<Prompt,Answer>)=>ComponentChildren):StepSpec<Prompt,Answer>['phone'] {
   // A component of its own, so its hooks have somewhere to live.
   const Panel=(io:Screen<Prompt,Answer>)=><>{Face(io)}</>
-  return (root,prompt,submit,draft)=>draw(<Panel prompt={prompt} submit={submit} draft={draft}/>,root)
+  return (root,prompt,submit,draft,saved)=>draw(<Panel prompt={prompt} submit={submit} draft={draft} saved={saved}/>,root)
 }
 
 /** The question, with a private note above it if there is one. */

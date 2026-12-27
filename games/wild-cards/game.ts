@@ -3,7 +3,7 @@ import manifest from './game.json'
 import { round } from './round'
 
 export const game:LobbyGame = {
-  ...manifest,round,
+  ...manifest,play:round,
   lobby:{
     host:tv=>({
       action(seat,action){
