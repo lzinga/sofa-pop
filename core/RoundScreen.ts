@@ -12,6 +12,7 @@ import type { HostButton, HostDesk, Seat } from './net'
 import { graphemes } from './net/room'
 import { Absence } from './Absence'
 import type { LobbyGame } from './game'
+import { onTV } from './extras'
 import type { PartyScene } from './PartyScene'
 
 export interface RoundSound {
@@ -52,7 +53,10 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
   let clock:number|undefined, left=0, label='', paused=false, waited=0, stepped=-Infinity
   let early=false, previousSecond:number|undefined, deadline:number|undefined
   let grace=0, again=false, lost=0
-  const effect=(event:RoundEffect,actor?:number)=>sound.effect?.(event,actor)
+  function effect(event:RoundEffect,actor?:number){
+    sound.effect?.(event,actor)
+    if(root) cleanups.push(onTV(game,event,root,moving(),actor))
+  }
   /** The phones the TV needs right now. One that locks itself during a show, or after its answer, holds nobody up. */
   function holding(r:Round){
     const missing=absence.missing(r)

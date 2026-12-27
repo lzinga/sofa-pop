@@ -1,0 +1,70 @@
+// Everybody is busy answering.
+@include phase(step) {
+  &:not(.dense) {
+    main:not(.dealt) {
+      gap: 2.4vh;
+
+      article > div { font-size: 3.7vh }
+    }
+    &:not([data-step=vote]) #progress { font: 3.5vh Lilita }
+  }
+  &.dense main:not(.dealt) .portrait { width: 6vh }
+}
+
+// The question on the TV is what most cats were asked. The clues and the argument get the room.
+@include step(vote) {
+  h1 {
+    width: 92vw;
+    white-space: pre-line;
+    text-wrap: balance;
+    line-height: 1.12;
+
+    &::first-line { font-size: 3.4vh; color: #ffe08a }
+  }
+  #progress { font: 3.5vh/1.15 Lilita; color: $butter; text-wrap: balance }
+
+  @include motion {
+    // Tickets turn over in place, so nothing slides outside the grid.
+    article { animation: catDeal .4s ease-out calc(var(--i) * .14s) backwards }
+  }
+}
+// The real question lands as the discussion starts.
+@include motion {
+  h1.asked { animation: catAsked .45s ease-out }
+}
+@keyframes catDeal { from { opacity: 0; transform: scaleX(.04) } }
+@keyframes catAsked {
+  0% { opacity: 0; transform: translateY(-6vh) scale(1.15) }
+  60% { opacity: 1; transform: translateY(.6vh) }
+  100% { transform: none }
+}
+
+// A typed answer
+.said { font: 4.2vh/1.1 Lilita }
+&.dense .said { font-size: 3.1vh }
+&:not(.dense) .said { font-size: 4.7vh }
+
+// Two snacks
+&:not(.dense)[data-variant=snack] article > div > div { font: 3.7vh/1.25 Lilita }
+
+// The Meow Meter
+.meow {
+  display: grid;
+  justify-items: center;
+  gap: .8vh;
+  font: 8vh/1 Lilita;
+
+  i {
+    width: 92%;
+    height: 2.6vh;
+    border: .4vh solid $ink;
+    border-radius: 2vh;
+    background: linear-gradient(90deg, $coral, $red) 0/var(--fill) 100% no-repeat #fff;
+  }
+}
+&.dense .meow {
+  font-size: 4.6vh;
+  gap: .5vh;
+
+  i { height: 1.9vh }
+}

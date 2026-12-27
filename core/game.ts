@@ -21,6 +21,8 @@ export interface LobbyGame extends GameCard, Settings {
   rounds?: number      // rounds in a match before the final scores
   steps: { icon:string; title:string; text:string }[]
   scoring?: string
+  /** Leaves an extra from src/extras/ out with false, or passes it settings. */
+  extras?: Record<string,false | Record<string,unknown>>
   cast: Character[]
   lobby: LobbyModule
   // Choose one of these. play lists its own steps, round writes and votes, live is for direct control.

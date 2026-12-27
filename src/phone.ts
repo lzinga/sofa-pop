@@ -3,9 +3,14 @@ import { controller, playerName, validCode, type ConnectionState, type LobbyView
 import { portrait } from '../core/portrait'
 import { connection as config } from './connection'
 import { games } from './catalog'
+import type { LobbyGame } from '../core/game'
 import { hideHost, hostReply, showHost } from './hostBar'
 import { mountController } from '../core/live'
 import { clearRound, roundError, showRound } from './phoneRound'
+import { onPhone, switches, useExtras } from '../core/extras'
+import { extras } from './extras'
+
+useExtras(extras)
 
 const get = (id: string) => document.getElementById(id)!
 const name = get('name') as HTMLInputElement
@@ -183,6 +188,8 @@ function receive(msg: Message) {
   // Somebody else was faster. Accept the next tap now instead of waiting for the refusal.
   if (wanted !== undefined && !me() && msg.seats.some(s => s.i === wanted)) idle()
   if (msg.accepted || hadSeat !== !!me()) {
+    const game = games.find(g => g.id === msg.game)
+    if (wanted !== undefined && !hadSeat && me() && game) onPhone(game,'join')
     idle()
     get('issue').textContent = removed ? 'The TV released your seat.' : ''
     removed = false
@@ -221,6 +228,20 @@ function render() {
     if (link?.send({type:'host',press,id})) return true
     link?.retry()
     return false
+  })
+}
+/** One button for each extra this phone can turn on or off. */
+function drawSwitches(game: LobbyGame) {
+  const list = get('switches'), found = switches(game)
+  while (list.childElementCount > found.length) list.lastElementChild!.remove()
+  found.forEach((s,i) => {
+    const button = (list.children.item(i) ?? list.appendChild(document.createElement('button'))) as HTMLButtonElement
+    button.className = 'plain'
+    button.type = 'button'
+    button.dataset.extra = s.id
+    button.setAttribute('aria-pressed',String(s.on))
+    if (button.textContent !== s.label+(s.on ? ' on' : ' off')) button.textContent = s.label+(s.on ? ' on' : ' off')
+    button.onclick = () => { s.toggle(); drawSwitches(game) }
   })
 }
 function draw() {
@@ -305,6 +326,7 @@ function draw() {
   if (get('displayName').textContent !== seat.name) greeting()
   get('face').replaceChildren(portrait(game,seat.i))
   get('badge').textContent = 'Seat '+seat.number+' • '+game.cast[seat.i].name
+  drawSwitches(game)
   const reactions = get('reactions')
   const actions = game.lobby.buttons(seat.number,view.privateView)
   while (reactions.childElementCount > actions.length) reactions.lastElementChild!.remove()

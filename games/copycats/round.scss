@@ -1,0 +1,75 @@
+// Second Dinner café: the room and the cards. Leave the center clear for clues.
+isolation: isolate;
+background:
+  radial-gradient(circle at 50% 4%, #13ac9e, transparent 54%),
+  radial-gradient(#002f443d 1px, transparent 2px) 0 0/9px 9px,
+  linear-gradient(160deg, #067978, #003b52);
+
+// The awning
+&::before, &::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 5vh;
+  background: repeating-linear-gradient(90deg, $cream 0 5vw, $coral 5vw 10vw);
+  mask: radial-gradient(ellipse at 50% 0, #000 70%, transparent 72%) 0 0/5vw 7vh;
+  pointer-events: none;
+}
+// The tiles
+&::after {
+  inset: auto 0 0;
+  mask: none;
+  box-shadow: 0 -4px $ink;
+  background: repeating-conic-gradient(#fff1da 0 25%, #ff8880 0 50%, #fff1da 0 75%, #ff8880 0) 0 0/5vh 5vh;
+}
+
+strong { background: $ink; border-radius: 2vh; padding: .3vh 2vh; letter-spacing: .04em }
+h1 { text-shadow: 0 .45vh #301633 }
+
+article {
+  border: .45vh solid $ink;
+  box-shadow: 0 .8vh $ink;
+
+  &.sent, &.winner { border-color: #fff1b9 }
+}
+.portrait { transform-origin: 50% 90%; filter: drop-shadow(0 .4vh #34162f33) }
+
+&:not(.dense) article header { flex-direction: column }
+&[data-variant=drawing]:is([data-step=vote], [data-phase=result]) {
+  article header { flex-direction: row }
+  .portrait { width: 6vh }
+}
+&:not(.dense):is([data-step=vote], [data-phase=result]):not([data-variant=drawing]) .portrait { width: 19vh }
+
+// More than five players
+&.dense {
+  padding: 5vh 4vw;
+
+  h1 { font-size: 4vh }
+  article [data-sketch] { max-width: 22.5vh !important; max-height: 15vh !important }
+
+  // Both questions need two lines under the results.
+  @include phase(result) {
+    article [data-sketch] { max-width: 19.5vh !important; max-height: 13vh !important }
+  }
+  @include phase(brief) { h1 { font-size: 7vh } }
+}
+@include phase(guide) { padding-block: 6vh }
+
+@include motion {
+  article {
+    .portrait { animation: catPop .44s ease-out }
+    &:is(.winner, .sent) .portrait { animation: catPurr 1.8s ease-in-out infinite }
+    &:nth-child(even) .portrait { animation-delay: -.25s }
+  }
+}
+@keyframes catPop {
+  0% { transform: translateY(1vh) scale(.94) }
+  55% { transform: translateY(-1vh) rotate(-6deg) }
+  100% { transform: none }
+}
+@keyframes catPurr {
+  0%, 100% { transform: rotate(-3deg) }
+  50% { transform: translateY(-.6vh) rotate(3deg) }
+}

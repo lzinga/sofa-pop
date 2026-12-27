@@ -6,6 +6,8 @@ import { sample } from '../../core/sample'
 import type { Session } from '../../core/Session'
 import type { StepRound } from '../../core/StepRound'
 import { games } from '../catalog'
+import { useExtras } from '../../core/extras'
+import { extras } from '../extras'
 
 /** One screen of a match. */
 export interface Moment { part:string; name:string }
@@ -17,6 +19,7 @@ export interface StageFrame extends Window {
   send(seat:number,action:string,value:unknown):string | undefined
 }
 
+useExtras(extras)
 const names=['Grandma','Uncle Bob','Maximilian','Sam','Great-Aunt Wilhelmina W.','Alexandra','Dad','Mum','Zoë','Christopher']
 const query=new URLSearchParams(location.search)
 const game=games.find(g=>g.id===query.get('game'))!, size=Number(query.get('players'))

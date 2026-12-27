@@ -119,6 +119,7 @@ Use **Settings** to set TV volume, mute and motion preferences. **Sound studio**
 | `core/steps/` | Reusable steps any game can ask players to do: type, pick, draw, vote |
 | `core/view.tsx` | Helpers for writing screens in JSX |
 | `src/kit.scss` | Colors and helpers for the styles of every game |
+| `src/extras/` | Things that join in with every game, one file each. Vibration on Android phones is one |
 | `src/screens/` | The Screens page for making games |
 | `tools/` | Sprite packing, web build and optional LAN signaling, relay and discovery |
 | `dist/` | Generated static website. Edit source files and rebuild instead of changing this directory. |
@@ -130,7 +131,7 @@ Use **Settings** to set TV volume, mute and motion preferences. **Sound studio**
 - For a shelf preview, add `games/<id>/game.json` and `art/cover.png` in that folder. Copy the fields from an existing preview, match the lowercase folder ID and use status `coming-soon`. Discovery sorts by folder ID.
 - For status `lobby`, export a lightweight `game` implementing `LobbyGame` from `game.ts` and a `tv` object with the game, assets and scenes from `scenes.ts`. Supply `assets.json`, `art/menu/layout.json`, the menu frames and matching character PNGs and WAVs. Optionally export a `music` list from `audio/music.ts`. Keep Phaser and Tone imports out of the phone definition.
 - Run `npm run new-game -- space-chefs "Space Chefs"` to start a new game. It already plays: everybody writes, then votes. Then change its rules, prompts and art. Open [Screens](http://localhost:3218/screens.html) to see any screen of it while you edit. See [the handoff](AGENTS.md) for the steps a game can use.
-- Run `npm run register` to regenerate `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts` and `src/recordings.ts`. Changes made directly in those generated files will be overwritten. The start, check and build commands run registration automatically.
+- Run `npm run register` to regenerate `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts`, `src/recordings.ts` and `src/extras.ts`. Changes made directly in those generated files will be overwritten. The start, check and build commands run registration automatically.
 
 The build packs the menu and cast sheets and checks the title and lobby file lists. Use distinct texture keys for different assets. At runtime `PackLoader` releases outgoing screen textures while retaining shared ones. If an asset fails to load, choose **Retry** or **Go back** where available.
 

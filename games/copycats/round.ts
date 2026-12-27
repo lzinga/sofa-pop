@@ -78,7 +78,7 @@ export const round=defineRound({
       label:'Vote',
       // Somebody who comes back without an answer may still point a paw.
       who:r=>r.seated.map(p=>p.number),
-      // Two lines each, so nothing jumps. round.css shrinks the first one.
+      // Two lines each, so nothing jumps. round/clues.scss shrinks the first one.
       title:'Here come the clues…\nWhat on earth was the question?',
       cards:{from:clue,every:deal,question:'Most cats were asked:\n'+common},
       // Never before the vote. Until then the question is still a secret.

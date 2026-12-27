@@ -1,5 +1,6 @@
 import type { LobbyGame } from '../core/game'
 import type { LobbyView } from '../core/net'
+import { onPhone } from '../core/extras'
 
 const get = (id:string) => document.getElementById(id)!
 const panel = get('round')
@@ -11,6 +12,9 @@ const heading = get('roundHeading')
 let active = ''
 let cleanup: void | (() => void)
 let pending: number | undefined
+let playing: LobbyGame | undefined
+/** The warning for this answer has been given. */
+let hurried = false
 
 export function roundError(message:string) {
   clearTimeout(pending)
@@ -19,6 +23,7 @@ export function roundError(message:string) {
   receipt.hidden = true
   receipt.textContent = ''
   get('roundIssue').textContent = message
+  if (message && playing) onPhone(playing,'refused')
 }
 
 export function clearRound() {
@@ -52,6 +57,11 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
     timer.hidden=left==null
     if(left==null)return
     timer.classList.toggle('urgent',left<=10)
+    if(left>10) hurried=false
+    else if(left>0 && !hurried && !step?.paused && 'input' in panel.dataset){
+      hurried=true
+      onPhone(game,'hurry')
+    }
     timer.querySelector('span')!.textContent=(step?.paused?'Paused · ':'')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
   }
   if (active === key) {
@@ -59,7 +69,11 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
     panel.hidden = false
     return
   }
+  // Only an answer this phone just sent. A reload shows the same screen again.
+  const answered = pending !== undefined && !!step.sent
   clearRound()
+  playing = game
+  hurried = false
   active = key
   clock()
   panel.hidden = false
@@ -71,6 +85,9 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
   // While someone answers, the page holds only the question and the input.
   if (!step.wait && !step.sent && step.phase !== 'result') panel.dataset.input = ''
   get('roundGame').textContent = game.title
+  if ('input' in panel.dataset) onPhone(game,'question')
+  else if (answered) onPhone(game,'sent')
+  else if (!step.wait && step.phase === 'result' && step.score) onPhone(game,step.score.final && step.score.place === 1 ? 'win' : 'result')
   window.scrollTo(0,0)
 
   function submit(value:unknown) {

@@ -1,6 +1,6 @@
-# JSX screens and SCSS styles
+# JSX screens, SCSS styles, extras and life without Phaser
 
-**Status:** in progress. Tasks 1 to 4 are done.
+**Status:** in progress. Tasks 1 to 6 are done.
 
 **Goal:** a game's screens read like HTML, and its styles never mention the game's name.
 
@@ -70,6 +70,17 @@ games/copycats/
 
 Pick a game, a table size, a moment of the match and a phone. It plays a real match up to that moment with made-up answers from `core/sample.ts`, shows the TV and one phone side by side, and lets that phone answer. It is served by `npm start` only, never exported to the public site or shown to other devices. Saving styles replaces them in place. Saving code rebuilds and reloads the page at the same moment. Mistakes appear on the page. Rooms that are playing are never reloaded.
 
+### Extras: `src/extras/`
+
+One file is one thing that joins in with every game, such as vibration. Adding the file adds it and deleting the file removes it, because `tools/register.ts` finds them like it finds games.
+
+- `phone(moment, context)` hears `join`, `question`, `hurry`, `sent`, `refused`, `result` and `win`. `tv(moment, context)` hears the same moments as the sounds of a round.
+- `game.json` can leave one out (`"extras":{"vibration":false}`) or change it (`"extras":{"vibration":{"win":[300]}}`).
+- A `label` gives players a switch on their phone in the lobby. The choice stays on that phone.
+- No moment hints at a secret role. An extra that fails is reported in the console and the game goes on.
+
+Vibration works on Android. Browsers on iPhones do not offer it, so the switch is not shown there.
+
 ## Tasks
 
 1. **SCSS build.** Add `sass` (dev), `tools/styles.ts` and `src/kit.scss`. Move the Sketchy Business sheets.
@@ -81,7 +92,32 @@ Pick a game, a table size, a moment of the match and a phone. It plays a real ma
 4. **Screens page.** As above.
    Test: every step of every step-based game opens at its smallest and largest table without an error, an SCSS save shows without a reload, and the export has no Screens page.
 5. **Copycats sheets** to SCSS, split into parts, compared by screenshot.
-6. **Remaining games.** Wild Cards, Noise Complaint and Front Page Faces move to steps, JSX and SCSS together, one at a time. The owner plays each before the next starts.
+6. **Extras.** `core/extras.ts`, `src/extras/vibration.ts` and the switches on the phone.
+   Test: moments reach phones once, a game and a player can turn one off, a broken extra harms nothing, and the site builds with an extra or a game deleted.
+7. **Remaining games.** Wild Cards, Noise Complaint and Front Page Faces move to steps, JSX and SCSS together, one at a time. The owner plays each before the next starts. The old round system goes once the last has moved.
+8. **Replace Phaser**, last. See below.
+
+## Replacing Phaser
+
+Phaser is 432 of the 633 KB the TV downloads, compressed. It draws the menus, title screens and lobby. Rounds do not use it. The menus become JSX and SCSS like everything else, and look and work as they do now.
+
+What has to match, checked against screenshots and recordings of today's TV at 1280x720 and 1920x1080:
+
+- **Pages:** home with the living room animation, shelf, settings, each title screen, lobby with QR code and seats, name keyboard, loading, and the fade, zoom and wipe between them.
+- **Controls:** mouse, touch, keyboard, TV remote and gamepad. One thing has focus, a panel keeps focus inside, Back closes it, and pressing and sliding off cancels.
+- **Sounds:** button sounds, join sounds and music start at the same moments.
+- **Art:** the same character sheets, with live updates from the sprite folder. The Copycats café lamps and steam become SVG and CSS.
+- **Settings:** volume, sound, announcer and motion keep the saved values.
+
+Order, each step playable by itself:
+
+1. `core/remote.ts`: focus, keyboard, remote and gamepad for plain elements, with tests that replay today's key sequences. It also takes over from the separate key handling in rounds.
+2. Shared pieces in `core/menu/`: `<Button>`, `<Panel>`, `<Portrait>` and page changes.
+3. Settings and shelf, then home, title screens, lobby and keyboard. A page that has not moved keeps running in Phaser until the last one is done.
+4. `live` games get a plain element and the same phone input. A game that wants Phaser or PixiJS adds it in its own folder and only its players load it.
+5. Remove Phaser, `core/PartyScene.ts`, `core/Button.ts`, `core/graphics.ts`, `core/PackLoader.ts` and the license copy. Move `tests/buttons.ts`, `tests/browser.ts` and the other suites from canvas labels to real buttons.
+
+Done when the browser suites pass without Phaser, the TV download is under 250 KB compressed, and the owner has used it with a real remote.
 
 Each task ends with `npm run build`, `npm run test:rules` and the browser suites of the games it touched.
 

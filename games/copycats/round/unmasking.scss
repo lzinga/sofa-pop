@@ -1,0 +1,110 @@
+// Every suspect wears a question mark, then only one card turns gold.
+// --unmask matches the hit in audio/ui/caught.mp3 and escaped.mp3. Without motion the result shows at once.
+@include phase(result) {
+  --unmask: 2s;
+  &[data-skipped] { --unmask: 0s }
+
+  #progress { font: 3.3vh/1.25 Lilita; color: $butter; text-wrap: balance; white-space: pre-line }
+  :is(article, h1) { position: relative }
+
+  article.winner {
+    box-shadow: 0 .8vh $ink, 0 0 .9vh .5vh #ffd84d;
+
+    // The stamp
+    &::after {
+      content: "Busted!";
+      position: absolute;
+      top: 1.2vh;
+      left: .4vh;
+      rotate: -14deg;
+      padding: .2vh 1.2vh;
+      font: 3.2vh Lilita;
+      color: $cream;
+      background: $red;
+      border: .35vh solid $ink;
+      border-radius: 1vh;
+    }
+  }
+  &[data-verdict=escaped] article.winner::after { content: "Got away!"; background: #008074 }
+  &[data-variant=drawing] article.winner::after { top: .6vh; font-size: 2.1vh; padding: .1vh .7vh }
+  // Ten small cards need their name row, and the headline already carries the verdict.
+  &.dense article.winner::after { content: none }
+
+  @include motion {
+    article {
+      animation: catSweat .8s ease-in-out calc(var(--i) * .1s) 2;
+
+      &.winner {
+        animation:
+          catSweat .8s ease-in-out calc(var(--i) * .1s) 2,
+          catPlain .15s var(--unmask) backwards,
+          catUnmask .6s ease-out var(--unmask);
+        z-index: 1;
+
+        &::after { animation: catStamp .3s ease-in calc(var(--unmask) + .35s) backwards }
+      }
+      small { animation: catHide .3s var(--unmask) backwards }
+      .portrait { position: relative; animation: none }
+      &.winner .portrait { animation: catPurr 1.8s ease-in-out calc(var(--unmask) + .6s) infinite }
+    }
+    #progress { animation: catHide .4s calc(var(--unmask) + .7s) backwards }
+
+    // The question mark
+    .portrait::after {
+      content: "?";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      visibility: hidden;
+      opacity: 0;
+      font: 10vh Lilita;
+      color: $gold;
+      background: $ink;
+      box-shadow: inset 0 0 0 .5vh $gold;
+      animation: maskFade .3s var(--unmask) backwards;
+    }
+    article.winner .portrait::after { animation: maskFling .6s ease-in var(--unmask) backwards }
+    &:is(.dense, [data-variant=drawing]) .portrait::after { font-size: 4vh; box-shadow: inset 0 0 0 .3vh $gold }
+
+    h1 {
+      animation: catVerdict .35s ease-out var(--unmask) backwards;
+
+      &::after {
+        content: "And the copycat is…";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        white-space: nowrap;
+        color: $gold;
+        opacity: 0;
+        animation: maskFade .1s var(--unmask) backwards;
+      }
+    }
+  }
+
+  // A host who skips the wait gets the answer at once, without cats still sweating.
+  &.motion[data-skipped] article {
+    &:not(.winner) { animation: none !important }
+    &.winner { animation: catUnmask .6s ease-out !important }
+  }
+}
+
+@keyframes catSweat { 0%, 100% { filter: none } 50% { filter: brightness(.62) } }
+@keyframes catUnmask {
+  0% { transform: none }
+  25% { transform: scale(1.05) rotate(-2deg) }
+  60% { transform: scale(.98) rotate(1.5deg) }
+  100% { transform: none }
+}
+@keyframes catPlain { from { background: $cream; border-color: $ink; box-shadow: 0 .8vh $ink } }
+@keyframes catHide { from { opacity: 0 } }
+@keyframes catStamp { from { opacity: 0; transform: scale(2.6) } }
+@keyframes catVerdict { 0% { color: #0000; text-shadow: none } 1% { transform: scale(1.25) } 100% { transform: none } }
+@keyframes maskFade { 0% { opacity: 1; visibility: visible } 100% { opacity: 0; visibility: hidden } }
+@keyframes maskFling {
+  0% { opacity: 1; visibility: visible; transform: none }
+  100% { opacity: 0; visibility: hidden; transform: translate(9vh, -13vh) rotate(200deg) }
+}

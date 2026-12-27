@@ -13,6 +13,8 @@ const tracks = ["import { shelfMusic } from './audio/music'"]
 const cards:string[] = [], active:string[] = [], modules:string[] = [], songs:string[] = []
 const voices = ["import shared from './audio/announcer.json'"]
 const packs = ["  src: shared"]
+const extras = fs.readdirSync(path.join(root,'src/extras')).filter(file=>/\.tsx?$/.test(file)).map(file=>file.replace(/\.tsx?$/,'')).sort()
+for (const id of extras) if (!/^[a-z][A-Za-z0-9]*$/.test(id)) throw Error('Use only letters and digits in src/extras/'+id)
 const reserved = new Set(['home','shelf','loading','constructor'])
 for (const [i,id] of ids.entries()) {
   const gameDir = path.join(dir,id)
@@ -27,6 +29,8 @@ for (const [i,id] of ids.entries()) {
       !Array.isArray(meta.minutes) || meta.minutes.length!==2 ||
       !meta.minutes.every((n:unknown)=>typeof n==='number' && n>0) || meta.minutes[0]>meta.minutes[1])
     throw Error('Invalid shelf metadata for '+id)
+  for (const extra of Object.keys(meta.extras ?? {})) if (!extras.includes(extra))
+    throw Error('games/'+id+'/game.json has settings for '+extra+', which is not in src/extras. Remove them.')
   const required = ['art/cover.png']
   if (meta.status!=='coming-soon') {
     reserved.add(id+'-lobby')
@@ -63,6 +67,8 @@ function write(file:string,lines:string[]) {
 }
 write('catalog',[...catalog,'','export const games: LobbyGame[] = ['+active.join(', ')+']',
   'export const shelf: GameCard[] = ['+cards.join(', ')+']'])
+write('extras',["import type { Extra } from '../core/extras'",...extras.map(id=>"import { extra as "+id+" } from './extras/"+id+"'"),'',
+  'export const extras: Record<string,Extra> = {'+extras.join(', ')+'}'])
 write('tracks',[...tracks,'','export const tracks = ['+['shelfMusic',...songs].join(', ')+']'])
 write('scenes',[...tv,'','export const titles = ['+modules.join(', ')+']'])
 write('recordings',[...voices,'','export const voicePacks = {',packs.join(',\n'),'}'])

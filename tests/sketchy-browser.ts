@@ -6,6 +6,7 @@ import type { Page } from 'playwright'
 import { makeHost } from '../tools/serve'
 import { launch } from './launch'
 import { cardAt } from './shelf'
+import { patterns } from '../src/extras/vibration'
 
 /** One round of Sketchy Business on a TV and real phone pages. SOFA_PLAYERS sets the table size, 4 by default. */
 async function run() {
@@ -54,6 +55,8 @@ async function run() {
     await Promise.all(Array.from({length:size},async(_,i)=>{
       const p=phones[i]=await browser.newPage({viewport:{width:360,height:680},isMobile:true,hasTouch:true})
       p.on('pageerror',e=>errors.push(e.message))
+      // As text, because the compiler adds a helper to functions that the page does not have.
+      await p.addInitScript("window.felt=[];Object.defineProperty(navigator,'vibrate',{value(p){felt.push(String(p));return true}})")
       await p.goto(origin+'phone.html#'+code)
       await p.fill('#name',['Dad','Nana Josephine','Sam','Kiddo','Uncle Bartholomew','Zoe','Max','Aunt Philippa'][i])
     }))
@@ -63,6 +66,16 @@ async function run() {
       await p.locator('#profile').waitFor()
     }
     await snap(tv,'lobby')
+    const tidy=async(p:Page)=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone overflow')
+    // Vibration: once per moment, and only if the player wants it.
+    const felt=(p:Page,...moments:(keyof typeof patterns)[])=>
+      p.waitForFunction(want=>(window as any).felt.join()===want,moments.map(m=>patterns[m]).join())
+    const toggle=phones[2].locator('[data-extra=vibration]')
+    await felt(phones[2],'join')
+    await snap(phones[2],'phone-lobby')
+    await toggle.tap()
+    assert.equal(await toggle.innerText(),'Vibration off')
+    await tidy(phones[2])
     const root=tv.locator('#partyRound')
     const phase=(name:string)=>tv.locator('#partyRound[data-phase='+name+']').waitFor()
     const next=async()=>{
@@ -76,7 +89,6 @@ async function run() {
       await snap(tv,name)
       mark(name)
     }
-    const tidy=async(p:Page)=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone overflow')
     await phones[0].locator('#hostNext:enabled').tap()
     await phase('guide')
     await snap(tv,'guide')
@@ -107,6 +119,9 @@ async function run() {
     assert.equal(new Set(real).size,size,'everybody has a phrase of their own')
     for(const text of real) assert.ok(!(await root.innerText()).includes(text))
     await fits('draw')
+    await felt(phones[0],'join','question','sent')
+    await felt(phones.at(-1)!,'join','question')
+    await felt(phones[2],'join')
     await tv.evaluate(()=>{(window as any).skip=80000})
     await phones.at(-1)!.getByText('Time’s up!').waitFor()
 
@@ -136,6 +151,7 @@ async function run() {
         await others[0].fill('#roundBody input',real[artist].toUpperCase())
         await others[0].locator('#roundBody form button').tap()
         await others[0].getByText('That’s the real title! Make up a different one.').waitFor()
+        if(others[0]===phones[0]) await felt(phones[0],'join','question','sent','question','refused')
         await snap(others[0],'phone-fake')
       }
       if(!turns) await fits('fake')

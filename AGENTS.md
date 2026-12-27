@@ -56,11 +56,30 @@ Write screens as JSX with the helpers in `core/view.tsx`. Files with JSX end in 
 - An optional `theme.scss` holds colors and mixins that the TV and phone sheets of one game share.
 - Split a long sheet into files in `round/` or `phone/`. They need no list. The main sheet comes first, then the parts by name.
 - Animation names are shared by all games, so start them with the game. The build refuses duplicates.
-- Copycats, Front Page Faces, Noise Complaint and Wild Cards still use `.css`, where every rule needs `[data-game=...]`.
+- Copycats shows a long sheet split into parts. Front Page Faces, Noise Complaint and Wild Cards still use `.css`, where every rule needs `[data-game=...]`.
 
 ### Steps
 
 `core/steps/` has text, choice, drawing and vote. Put a new step there if it names no game, imports nothing from `games/` or `src/`, and passes `tests/steps.test.ts`. Otherwise keep it in the game's folder. `tests/play.test.ts` plays every such game at its smallest and largest size, including silence and a lost phone. If it cannot guess an answer for a new step, give the step a `sample`. `core/sample.ts` does the guessing.
+
+## Adding and removing things
+
+| To add or remove | Do this |
+| --- | --- |
+| A game | `npm run new-game`, or delete its folder in `games/` and the tests that name it |
+| An extra for every game, such as vibration | Add or delete one file in `src/extras/` |
+| A step | Add a file to `core/steps/`, or keep it in the folder of the game |
+| Colors and style helpers | `theme.scss` for one game, `src/kit.scss` for all |
+
+`npm run register` finds games and extras. Start, check and build run it for you. The build does not check the tests, so also run `npm run check`.
+
+An extra exports `extra:Extra` from [core/extras.ts](core/extras.ts). `src/extras/vibration.ts` is a complete example.
+
+- `phone(moment,context)` hears `join`, `question`, `hurry`, `sent`, `refused`, `result` and `win`.
+- `tv(moment,context)` hears the moments that have a sound, such as `reveal`, `win` and `final`. Add elements to `root` with `position:absolute`, respect `motion`, and return a function that clears up.
+- Phones load extras too, so keep Phaser and Tone out. Never let a moment hint at a secret role.
+- A game leaves one out with `"extras":{"vibration":false}` in `game.json`, or changes it with `"extras":{"vibration":{"win":[300],"sent":false}}`.
+- `label` gives players a switch on their phone in the lobby. `available` hides it where it cannot work. Phones made by Apple cannot vibrate from a web page.
 
 ## How a round runs
 
@@ -77,13 +96,13 @@ Rules (once per lobby visit), brief, write, reveal, vote, result, and final scor
 - Put each game's labels, entry and draft validation, scoring exceptions, and presentation in its folder. The default scoring gives one point per vote plus a winner bonus. RoundRules.score can replace it. Rounds without votes always give zero. Set anonymousLabel to hide author names on both screens through voting. Customize game styles in its phone and round sheets.
 - Keep the engine reusable. Shared TV flow lives in `core/LobbyScene.ts`, `core/Guide.ts`, `core/BaseRound.ts` and `core/RoundScreen.ts`. `core/StepRound.ts` runs steps and `core/RoundState.ts` runs the older rounds from `core/round.ts`. The phone shell lives in `src/phone.ts` and `src/phoneRound.ts`.
 - Keep game rules, prompts, character art and sounds inside each game folder. Read `game.json`, `game.ts`, `scenes.ts` and `round.ts` together. Front Page Faces, Noise Complaint and Sketchy Business share `src/quickGame.ts`. Use stable character IDs. Change individual sprites and let the build pack the sheets.
-- Run `npm run register` after game registration changes. It writes `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts` and `src/recordings.ts`. Keep Phaser and Tone out of phone imports.
+- Run `npm run register` after game registration changes. It writes `src/catalog.ts`, `src/scenes.ts`, `src/tracks.ts`, `src/recordings.ts` and `src/extras.ts`. Keep Phaser and Tone out of phone imports.
 - All games' styles share one sheet per screen. SCSS is scoped by the build. In older `.css` files, scope game rules with `[data-game=...]`.
 - Add a line to `CREDITS.txt` for every recording. Use only CC0, public domain or CC BY sources.
 - Keep private actions scoped to each seat. Validate on the TV, preserve accepted answers through reconnects and never show numeric network addresses in the UI or QR links. Use synthetic fixtures for tests. Keep personal media, local paths, logs and secrets out of Git.
 
 ## Verification and deployment
 
-Run `npm run build` and `npm run test:rules`. Install Chromium with `npx playwright install chromium` or set `SOFA_CHROMIUM` to a local executable. Run `npm run test:practice` for one round, `npm run test:family` for the original three games, `npm run test:wild` for Wild Cards (set `SOFA_PEER=1` to include a networked reload), `npm run test:sketchy` for a round of Sketchy Business (set `SOFA_PLAYERS=8` for a full table), `npm run test:ten` for TV layouts up to ten players, including every game made from steps, `npm run test:screens` for the Screens page and every screen it can open, `npm run test:relay` for phones without a direct connection, `npm run test:missing` for lost phones, `npm run test:drafts` for unsent work and `npm run test:editor` for the photo editor. `SOFA_GPU=1` makes them much faster on a computer with a graphics chip. `SOFA_GAME=<id>` runs one game in the family, ten-player, missing-player and Screens suites. `SOFA_PREVIEW=<folder>` saves screenshots. Use `npm run test:browser` for ten PeerJS seats and `npm run test:hosted` for simulated static hosting. Browser simulation does not establish physical Wi-Fi discovery, phone camera behavior or public signaling availability.
+Run `npm run check`, `npm run build` and `npm run test:rules`. Install Chromium with `npx playwright install chromium` or set `SOFA_CHROMIUM` to a local executable. Run `npm run test:practice` for one round, `npm run test:family` for the original three games, `npm run test:wild` for Wild Cards (set `SOFA_PEER=1` to include a networked reload), `npm run test:sketchy` for a round of Sketchy Business (set `SOFA_PLAYERS=8` for a full table), `npm run test:ten` for TV layouts up to ten players, including every game made from steps, `npm run test:screens` for the Screens page and every screen it can open, `npm run test:relay` for phones without a direct connection, `npm run test:missing` for lost phones, `npm run test:drafts` for unsent work and `npm run test:editor` for the photo editor. `SOFA_GPU=1` makes them much faster on a computer with a graphics chip. `SOFA_GAME=<id>` runs one game in the family, ten-player, missing-player and Screens suites. `SOFA_PREVIEW=<folder>` saves screenshots. Use `npm run test:browser` for ten PeerJS seats and `npm run test:hosted` for simulated static hosting. Browser simulation does not establish physical Wi-Fi discovery, phone camera behavior or public signaling availability.
 
 For static hosting, publish only the contents of `dist/` on HTTPS. Keep its license files. See the [README](README.md) for all test commands and controls.

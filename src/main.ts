@@ -9,6 +9,10 @@ import { shelf } from './catalog'
 import { titles } from './scenes'
 import room from './art/room/layout.json'
 import { castSheet } from '../core/game'
+import { useExtras } from '../core/extras'
+import { extras } from './extras'
+
+useExtras(extras)
 
 const routes:Record<string,Destination> = {
   home: { label:'Sofa Pop!',files:[

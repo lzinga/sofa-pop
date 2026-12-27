@@ -53,8 +53,10 @@ The roster in **game.json** is shared by the TV, phones, studio and sprite packe
 | Questions | `prompts.ts` |
 | What the TV says before, during and after each activity | `words` and `deal` in `round.ts` |
 | Rules screen | `steps` and `scoring` in `game.json` |
-| TV look and the unmasking | `round.css` |
-| Phone inputs | `phone.css`, `steps` in `round.ts`, `pantry.tsx` |
+| Colors, for the TV and phones | `theme.scss` |
+| TV look | `round.scss`, `round/clues.scss`, `round/clock.scss` |
+| The unmasking | `round/unmasking.scss` |
+| Phone inputs | `phone.scss`, `steps` in `round.ts`, `pantry.tsx` |
 
 Use square PNGs matching the other actors, currently **336 × 336** with transparent backgrounds. A complete new character needs one roster entry, one PNG and one WAV with the same lowercase ID. Leave the roster order stable during a session. Custom sounds set in the studio are local to that browser. Use **Restore original** there to hear a replaced recording.
 
@@ -82,7 +84,7 @@ The TV validates submissions against the current activity. Typing, drawing and v
 
 ## The unmasking
 
-`audio/ui/caught.mp3` and `escaped.mp3` contain two seconds of tiptoeing before the hit. That moment is `unmask` in `audio/round.ts` and `--unmask` in `round.css`. Change them together, and keep them below the three seconds of `suspense` in `core/StepShow.ts` after which phones get the result. The café band ducks during the wait. If the host skips the wait, the answer shows at once. With **Less motion** or the system reduced-motion setting, the TV also shows the answer at once and plays a short hiss or meow instead.
+`audio/ui/caught.mp3` and `escaped.mp3` contain two seconds of tiptoeing before the hit. That moment is `unmask` in `audio/round.ts` and `--unmask` in `round/unmasking.scss`. Change them together, and keep them below the three seconds of `suspense` in `core/StepShow.ts` after which phones get the result. The café band ducks during the wait. If the host skips the wait, the answer shows at once. With **Less motion** or the system reduced-motion setting, the TV also shows the answer at once and plays a short hiss or meow instead.
 
 ## Atlas
 

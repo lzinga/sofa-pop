@@ -4,7 +4,7 @@ import { game } from '../game'
 
 const ui = gamePath(game.id)+'/audio/ui/'
 
-/** Seconds of tiptoe before the unmasking. Matches --unmask in round.css and the hit in both long clips. */
+/** Seconds of tiptoe before the unmasking. Matches --unmask in round/unmasking.scss and the hit in both long clips. */
 export const unmask = 2
 
 // Everything sits in the café's D minor so it can land on top of the band.

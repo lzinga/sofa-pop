@@ -1,0 +1,24 @@
+// Second Dinner kitchen clock. The rim empties around the paw.
+#countdown {
+  border: .4vh solid $ink;
+  border-radius: 5vh;
+  padding: .25vh 1.4vh .25vh .3vh;
+  line-height: 1;
+  white-space: nowrap;
+
+  &:not([hidden]) { display: flex; align-items: center; gap: .8vh }
+  &::before {
+    content: "";
+    width: 5vh;
+    height: 5vh;
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse 22% 17% at 50% 60%, $ink 95%, transparent),
+      radial-gradient(circle at 29% 44%, $ink 7%, transparent 8%),
+      radial-gradient(circle at 47% 32%, $ink 8%, transparent 9%),
+      radial-gradient(circle at 67% 38%, $ink 7%, transparent 8%),
+      radial-gradient(circle, $cream 52%, transparent 54%),
+      conic-gradient($teal var(--time), #31162f33 0);
+  }
+  &.urgent::before { background-color: #ffda51; filter: brightness(1.15) }
+}

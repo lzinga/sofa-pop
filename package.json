@@ -6,7 +6,7 @@
     "new-game": "tsx tools/new-game.ts",
     "start": "tsx tools/register.ts && tsx tools/serve.ts",
     "check": "tsx tools/register.ts && tsc --noEmit",
-    "build": "npm run check && tsx tools/build.ts",
+    "build": "tsx tools/register.ts && tsc --noEmit -p tsconfig.build.json && tsx tools/build.ts",
     "export": "tsx tools/register.ts && tsx tools/build.ts --export",
     "test:buttons": "tsx tools/register.ts && tsx tests/buttons.ts",
     "test:browser": "tsx tools/register.ts && tsx tests/browser.ts",
