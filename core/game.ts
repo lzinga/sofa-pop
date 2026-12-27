@@ -19,7 +19,7 @@ export interface LobbyGame extends GameCard, Settings {
   spriteFolder?: string
   role: string
   rounds?: number      // rounds in a match before the final scores
-  steps: { icon:string; title:string; text:string }[]
+  steps: { icon?:string; title:string; text:string }[]
   scoring?: string
   /** Leaves an extra from src/extras/ out with false, or passes it settings. */
   extras?: Record<string,false | Record<string,unknown>>

@@ -11,6 +11,30 @@ export const beatTimes = (beats:number,pause = 0) =>
   Array.from({length:beats},(_,i) => i*beatMs+(i && i === beats-1 ? pause : 0))
 
 let context:AudioContext|undefined
+/** How loud a clip is over time, from 0 to 1 in slices of 40 ms. The TV draws every sound from this. */
+const slice = .04, shapes = new Map<string,number[]>()
+function measure(buffer:AudioBuffer) {
+  const data = buffer.getChannelData(0), size = Math.round(slice*buffer.sampleRate)
+  const levels = Array.from({length:Math.ceil(data.length/size)},(_,i) => {
+    let sum = 0
+    const part = data.subarray(i*size,(i+1)*size)
+    for (const v of part) sum += v*v
+    return Math.sqrt(sum/part.length)
+  })
+  const top = Math.max(...levels) || 1
+  return levels.map(level => level/top)
+}
+/** The loudness of a clip some seconds after it starts. Silent until it has loaded. */
+export const loudness = (id:string,seconds:number) => shapes.get(id)?.[Math.floor(seconds/slice)] ?? 0
+/** A clip as a number of bars, or nothing until it has loaded. */
+export function waveform(id:string,bars:number) {
+  const shape = shapes.get(id)
+  return shape && Array.from({length:bars},(_,i) => {
+    const from = Math.floor(i*shape.length/bars)
+    return Math.max(...shape.slice(from,Math.max(from+1,Math.floor((i+1)*shape.length/bars))))
+  })
+}
+export const duration = (id:string) => (shapes.get(id)?.length ?? 0)*slice
 const clips = new Map<string,Promise<AudioBuffer|undefined>>()
 let stopCurrent:(()=>void)|undefined
 let speaker:GainNode|undefined
@@ -37,7 +61,9 @@ function load(id:string) {
   if (!clip) {
     clip = fetch(url(id)).then(async response => {
       if (!response.ok) throw Error('Missing '+id)
-      return ctx.decodeAudioData(await response.arrayBuffer())
+      const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
+      shapes.set(id,measure(buffer))
+      return buffer
     }).catch(() => {
       // Skip it this time and try again on the next tap.
       clips.delete(id)
@@ -49,7 +75,7 @@ function load(id:string) {
 }
 
 /** Fetch and decode ahead of the TV reveal. */
-export function preload(palette:Sound[]) { for (const {id} of palette) void load(id) }
+export const preload = (palette:Sound[]) => Promise.all(palette.map(({id}) => load(id)))
 
 /**
  * Play one sound per beat, with an optional pause before the last one. Only one story plays per page, so starting another stops this one.

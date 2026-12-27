@@ -38,6 +38,7 @@ Run `npm run new-game -- space-chefs "Space Chefs"`. It makes a small game that 
 - `pace` sets the seconds of `show`, `done` and `reveal` for a step that comes many times in a row. `announce` names the spoken line as its vote opens. `suspense` in the round holds the points back for a moment. `games/wild-cards/round.tsx` uses all three.
 - `favourite(written, vote, question, options)` in `core/steps/favourite.ts` is the usual vote for the best answer: ballot, points, ties, tallies and the winner line. It returns `vote` for `play` and `rules` to spread. See `games/noise-complaint/round.ts`.
 - A `card` that returns an `Act` performs. The TV gives each card the stage before the vote, and `encore:true` brings the winner back. See `games/noise-complaint/story.tsx`.
+- `sent` on a step draws what lands on a player's card once their answer is in, instead of "Sent". See `games/noise-complaint/story.tsx`.
 - `pass` skips a step nobody needs once the TV has shown its part, and says why.
 - `hidden` names a seat with a secret role. The TV stages the unmasking first, with the `caught` and `escaped` sounds and styles of the game. If that player is gone before answering, the round is dealt again. See `games/copycats/round.ts`.
 - To change one part of a step, copy it: `{...textStep({seconds:20,limit:12}), valid: ...}`.

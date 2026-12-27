@@ -11,13 +11,13 @@ const vote=voteStep({seconds:25,letters:false})
 const dealScene=deck(scenes,4)
 // Each round of a match judges the prompt another way. It only changes the vote, never what counts as a story.
 export const twists=[
-  {brief:'🎛️ Fresh noises! Make the whole room laugh.', coach:'Tap a beat, then a sound',
+  {brief:'Fresh noises! Make the whole room laugh.', coach:'Tap a beat, then a sound',
     question:'Funniest take on', suspense:'And the loudest laugh goes to…'},
-  {brief:'🎁 New twist: give your story a surprise ending!', coach:'Give it a surprise ending',
+  {brief:'New twist: give your story a surprise ending!', coach:'Give it a surprise ending',
     question:'Best surprise ending for', suspense:'Nobody saw this coming…'},
-  {brief:'🎭 New twist: make it as dramatic as you can!', coach:'Make it as dramatic as you can',
+  {brief:'New twist: make it as dramatic as you can!', coach:'Make it as dramatic as you can',
     question:'Most dramatic take on', suspense:'Somebody hold my popcorn…'},
-  {brief:'🏆 Last one! No twist. Just nail that prompt!', coach:'Nail that prompt',
+  {brief:'Last one! No twist. Just nail that prompt!', coach:'Nail that prompt',
     question:'Who totally nailed', suspense:'The complaints are in, and they blame…'},
 ]
 
@@ -35,17 +35,17 @@ export const round=defineRound({
     const question=twist.question+' “'+scene+'”?'
     const best=favourite(told,vote,question,{
       // The prompt has the TV to itself until voting opens. Then the question repeats it.
-      title:'🎧 Ears open!',coach:scene,
+      title:'Ears open!',coach:scene,
       cards:{from:told,question,playing:'Now playing:'},
       detail:(seat,r)=>cast[r.seated.find(p=>p.number===seat)!.i].name
     })
     return {
       title:scene,
-      brief:turn>1?[twist.brief,'🎛️ Pick three different sounds from your new pads.','📺 Only the TV plays your story!']:[
-        '🎛️ Tap a beat, then a sound. Use three different sounds.',
-        '🎧 Everyone has eight different sounds to play with.',
-        '📺 Pick by name. Hear the sounds together on TV!'],
-      recap:['🎛️ Tap a beat, then a sound. Pick three different sounds.'],
+      brief:turn>1?[twist.brief,'Pick three different sounds from your new pads.','Only the TV plays your story!']:[
+        'Tap a beat, then a sound. Use three different sounds.',
+        'Everyone has eight different sounds to play with.',
+        'Pick by name. Hear the sounds together on TV!'],
+      recap:['Tap a beat, then a sound. Pick three different sounds.'],
       play:[told,best.vote],
       ...best.rules,
       suspense:twist.suspense,

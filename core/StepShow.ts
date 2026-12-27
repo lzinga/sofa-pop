@@ -245,7 +245,13 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
         const card=tv.root.querySelector<HTMLElement>('main:not(.stage,.dealt) [data-seat="'+p.number+'"]')
         if(!card) return
         const sent=r.progress.has(p.number)
-        card.querySelector(':scope > div')!.textContent=sent?'✓ Sent':!r.crowd.includes(p)?'\u00a0':p.online?'Thinking…':'Reconnecting…'
+        const box=card.querySelector<HTMLElement>(':scope > div')!, arrive=r.current.step.sent
+        if(sent && arrive){
+          if(!card.classList.contains('sent')){
+            box.textContent=''
+            arrive(box)
+          }
+        } else box.textContent=sent?'✓ Sent':!r.crowd.includes(p)?'\u00a0':p.online?'Thinking…':'Reconnecting…'
         card.classList.toggle('sent',sent)
       }
     },

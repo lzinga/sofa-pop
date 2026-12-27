@@ -383,7 +383,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     // Nobody needs the same instructions twice in a row.
     const short=recap && !again?r.rules.recap:undefined
     recap=false
-    const lines=short ?? r.rules.brief ?? game.steps.map(step=>step.icon+' '+step.title)
+    const lines=short ?? r.rules.brief ?? game.steps.map(step=>(step.icon?step.icon+' ':'')+step.title)
     heading(r,'Get ready',r.rules.title)
     const list=element('main',root!)
     list.id='brief'

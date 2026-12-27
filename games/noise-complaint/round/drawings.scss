@@ -1,0 +1,21 @@
+// The drawings in story.tsx: a speaker, and the waveform of a recording.
+@each $kind, $color in $kinds {
+  [data-kind=#{$kind}] { --kind: #{$color} }
+}
+.wave { display: block; fill: currentColor }
+.story .wave { color: color-mix(in srgb, var(--kind) 72%, $ink) }
+.speaker {
+  display: block;
+  fill: $wall;
+  stroke: $ink;
+  stroke-width: 3;
+
+  .cone {
+    fill: $cream;
+    transform-origin: 30px 32px;
+
+    circle:nth-child(2) { fill: var(--kind, var(--accent)) }
+    circle:last-child { fill: $ink }
+  }
+  > circle { fill: $ink; stroke: none }
+}

@@ -2,7 +2,7 @@ import { render } from 'preact'
 import { useState } from 'preact/hooks'
 import { defineStep } from '../../core/steps/step'
 import { screen } from '../../core/view'
-import { breath, playStory, preload, storyVolume } from './player'
+import { breath, duration, loudness, playStory, preload, storyVolume, waveform } from './player'
 import { shuffle, soundOf, type Sound } from './sounds'
 
 /** pads are the ids of this player's own sounds. The answer is three of them in order. */
@@ -19,7 +19,21 @@ function fill(pads:string[],story=['','','']) {
 // Host lines that change from player to player.
 const intros=['presents…','swears this is how it went…','heard it through the wall…','would like to blame the dog…','has no regrets…']
 
-const Face=({emoji,name}:Sound)=><><i aria-hidden="true">{emoji}</i><span>{name}</span></>
+/** The real shape of a recording, so no two sounds look alike. The bars light up in time with it. */
+function Wave({id,bars}:{id:string;bars:number}) {
+  const levels=waveform(id,bars) ?? beats.flatMap(()=>[.3,.6,.4]).slice(0,bars)
+  return <svg class="wave" viewBox={'0 0 '+levels.length*4+' 24'} style={{'--long':duration(id)+'s'}}>
+    {levels.map((level,i)=>{
+      const height=3+21*level
+      return <rect x={i*4+.5} y={12-height/2} width="3" height={height} rx="1.5" style={{'--at':i/levels.length}}/>
+    })}
+  </svg>
+}
+const Speaker=()=><svg class="speaker" viewBox="0 0 60 60">
+  <rect x="3" y="3" width="54" height="54" rx="10"/>
+  <g class="cone"><circle cx="30" cy="32" r="20"/><circle cx="30" cy="32" r="12"/><circle cx="30" cy="32" r="5"/></g>
+  <circle cx="11" cy="11" r="2.5"/><circle cx="49" cy="11" r="2.5"/>
+</svg>
 
 export const storyStep=(seconds:number)=>defineStep<Studio,string[]>({
   seconds,resume:true,
@@ -52,7 +66,7 @@ export const storyStep=(seconds:number)=>defineStep<Studio,string[]>({
       <p class="swapHint">Tap three pads. Reuse a pad to swap beats.</p>
       <div class="beats">
         {story.map((id,i)=>
-          <button type="button" data-slot={i+1} aria-pressed={i===active} onClick={()=>set({story,active:i})}
+          <button key={i+id} type="button" data-slot={i+1} aria-pressed={i===active} onClick={()=>set({story,active:i})}
             aria-label={'Beat '+(i+1)+': '+(id?nameOf(id):'Empty')+(i===active?'. Tap a sound to change it.':'')}>
             {id?nameOf(id):<><i>+</i><span>Beat {i+1}</span></>}
           </button>)}
@@ -62,7 +76,7 @@ export const storyStep=(seconds:number)=>defineStep<Studio,string[]>({
           <button type="button" data-pad={id} data-used={story.includes(id)?story.indexOf(id)+1:undefined}
             onClick={()=>tap(id)}>{nameOf(id)}</button>)}
       </div>
-      <button type="button" data-mix="" onClick={()=>change(fill(pads),0)}>🎲 Surprise me</button>
+      <button type="button" data-mix="" onClick={()=>change(fill(pads),0)}>Surprise me</button>
       <button type="button" data-submit="" disabled={!full} onClick={()=>submit(story)}>Send story</button>
       {/* The same story as plain menus for keyboards and screen readers. */}
       <details class="menus">
@@ -78,39 +92,67 @@ export const storyStep=(seconds:number)=>defineStep<Studio,string[]>({
     </>
   }),
 
+  // Three sealed speakers land on the card. What is in them stays a secret until the show.
+  sent(root) {
+    render(<div class="crates" role="img" aria-label="Sent">{beats.map(()=><Speaker/>)}</div>,root)
+  },
+
   card(root,answer,tv) {
     const story=answer.map(soundOf), ahead=!!tv?.ahead
     // on is the beat that plays now. The big stage shows a question mark for every beat after reached.
-    let on=-1, reached=-1, played=false, hush=ahead
+    let on=-1, reached=-1, played=false, hush=ahead, over=false, began=0, frame=0
     let stage:HTMLElement | undefined, stop:(()=>void) | undefined
-    if(tv) preload(story)
+    if(tv) void preload(story).then(draw)
     function draw() {
       render(<>
         <div class={hush?'story hush':'story'}>
-          {story.map((sound,i)=><span class={i===on?'on':''}><Face {...sound}/></span>)}
+          {story.map((sound,i)=><span class={i===on?'on':''} data-kind={sound.kind}>
+            <i aria-hidden="true"><Wave id={sound.id} bars={7}/></i><span>{sound.name}</span>
+          </span>)}
         </div>
         {tv && <button type="button" data-play="" onClick={()=>stop?stop():play()}>
-          {on>=0?'■ Stop':played?'↻ Play again':'▶ Play story'}
+          {on>=0?'Stop':played?'Play again':'Play story'}
         </button>}
       </>,root)
       // One story fills the TV and gives away one sound at a time.
-      if(stage) render(<div class="line">
-        {story.map((sound,i)=><span class={i===on?'on':i>reached?'soon':''}><Face {...sound}/></span>)}
-      </div>,stage)
+      if(stage) render(<>
+        {/* The neighbours wake up, two more with every sound. */}
+        <div class="windows" aria-hidden="true">
+          {Array.from({length:6},(_,i)=><i class={i<=reached*2+1?'lit':''}/>)}
+        </div>
+        <div class={over?'line bow':'line'}>
+          {story.map((sound,i)=>
+            <span key={i} class={i===on?'on':i>reached?'soon':''} data-kind={sound.kind}>
+              <i aria-hidden="true"><Speaker/><Wave id={sound.id} bars={24}/></i>
+              <span>{sound.name.split(' ').map((word,n)=><>{n?' ':''}<em style={{'--word':n}}>{word}</em></>)}</span>
+            </span>)}
+        </div>
+      </>,stage)
+    }
+    /** The whole stage moves with the loudness of the recording itself. */
+    function pulse() {
+      cancelAnimationFrame(frame)
+      const box=stage?.parentElement
+      if(!box) return
+      box.style.setProperty('--loud',String(on<0?0:loudness(story[on].id,(performance.now()-began)/1000)))
+      if(on>=0) frame=requestAnimationFrame(pulse)
     }
     function play(pause=0,done?:()=>void) {
       stop=playStory(story,tv!.volume(),{
         beat(i) {
           if(!i) tv!.playing(true)
           on=reached=i
+          began=performance.now()
           draw()
+          pulse()
         },
         end() {
           stop=undefined
           on=-1
-          played=true
+          played=over=true
           tv!.playing(false)
           draw()
+          pulse()
           done?.()
         }
       },pause)
@@ -120,6 +162,8 @@ export const storyStep=(seconds:number)=>defineStep<Studio,string[]>({
       intro:intros[tv.seat%intros.length],
       show:box=>new Promise(done=>{
         stage=box
+        over=false
+        reached=-1
         play(ahead?breath:0,done)
       }),
       stop() {

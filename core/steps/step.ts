@@ -48,6 +48,11 @@ export interface StepSpec<Prompt,Answer> {
   phone(root:HTMLElement,prompt:Prompt,submit:(answer:Answer)=>void,draft:(answer:Answer)=>void,saved?:Answer):void | (()=>void)
   /** A vote. The TV, the phones and the announcer use the words and sounds of a vote. */
   vote?:boolean
+  /**
+   * What the TV puts on a player's card the moment their answer is in, in place of "Sent". It animates in by the styles
+   * of the game. It never gets the answer, so it cannot give one away.
+   */
+  sent?(root:HTMLElement):void
   /** One player's answer on the TV. Return an Act if it performs. tv is only there for the cards of the round itself. */
   card(root:HTMLElement,answer:Answer,tv?:CardTv):void | Act
 }

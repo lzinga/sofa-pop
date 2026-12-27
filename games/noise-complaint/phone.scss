@@ -102,3 +102,13 @@
 }
 
 @include step(vote) { h2 { margin: 6px auto 2px; font-size: 20px } }
+
+// Every pick lands on its beat.
+@media (prefers-reduced-motion: no-preference) {
+  .beats button:not(:has(i)) { animation: noisePick .38s ease-out }
+  .pads button:active { transform: scale(.94) rotate(-1deg) }
+}
+@keyframes noisePick {
+  from { opacity: 0; transform: translateY(26px) scale(.5) rotate(-8deg) }
+  60% { opacity: 1; transform: scale(1.12) rotate(2deg) }
+}

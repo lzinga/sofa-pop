@@ -71,9 +71,11 @@ export function showGuide(scene:PartyScene,game:LobbyGame,start?:()=>void,cancel
     card.style.setProperty('--i',String(i))
     const art=element('header',card)
     art.append(portrait(game,i%game.cast.length))
-    const icon=element('span',art,step.icon)
-    icon.className='icon'
-    icon.setAttribute('aria-hidden','true')
+    if(step.icon) {
+      const icon=element('span',art,step.icon)
+      icon.className='icon'
+      icon.setAttribute('aria-hidden','true')
+    }
     element('b',card,(i+1)+'. '+step.title)
     element('div',card,step.text)
     // The card being read out steps forward.

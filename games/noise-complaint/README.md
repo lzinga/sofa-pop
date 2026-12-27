@@ -11,7 +11,7 @@ A game is four rounds. Instructions appear on the TV only. Phones show the promp
 | Step | TV | Phones |
 | --- | --- | --- |
 | Get ready | The prompt, very big, and what to do | "Look at the TV!" |
-| Create | The prompt, who has sent and a one-line reminder | Three empty beats, eight sound pads, **Surprise me** and **Send story** |
+| Create | The prompt and who is still thinking. Three sealed speakers land on a card the moment its story is in, without giving it away | Three empty beats, eight sound pads, **Surprise me** and **Send story** |
 | The show | The prompt stays on top while every story plays by itself, one sound at a time, about four seconds each. The last sound keeps everybody waiting 0.7 seconds longer | "Look at the TV!" |
 | Vote | A question about the prompt over all stories, each with **Play story** for a replay | One vote, never for yourself |
 | Results | A short drumroll, votes and points, then the winning story once more | Your points |
@@ -31,7 +31,7 @@ A game is four rounds. Instructions appear on the TV only. Phones show the promp
 
 - **Prompt:** add a line to `scenes`. Keep it under 50 characters, kid-safe and easy to answer in noises. The vote question puts it in quotes. No prompt returns until all have been used.
 - **Swap a clip:** replace its mp3. Keep it mono, trimmed, at most about 1.2 seconds, under 20 KB and as loud as the others. Use CC0, public domain or CC BY recordings and update the root `CREDITS.txt`.
-- **Add or remove a sound:** change the table row and the clip together. Names need at least two words, at most 24 characters and no word over eight letters, so they fit a small phone. Ids, names and icons are unique. The tests also expect at least 140 sounds, with at least 20 classic and 10 weird clips per kind. Rows in the lists marked `true` are the weird ones.
+- **Add or remove a sound:** change the table row and the clip together. Names need at least two words, at most 24 characters and no word over eight letters, so they fit a small phone. Ids and names are unique. The tests also expect at least 140 sounds, with at least 20 classic and 10 weird clips per kind. Rows in the lists marked `true` are the weird ones.
 - **Host lines:** the brief, reminder and story introductions are in [round.ts](round.ts) and [story.tsx](story.tsx). Each round's goal, vote question and drumroll sit together in `twists`. The rules shown before the first round are in [game.json](game.json).
 
 Each player gets a personal set of eight sounds each round. Three are weird and five are classic. Each set includes at least two animals, two people and two things. No two players share a sound within a round, even at a ten-player table. Each deck runs through all its clips before reshuffling. The beat follows the clock, so a very short clip never hurries a story.
@@ -40,6 +40,7 @@ Each player gets a personal set of eight sounds each round. Three are weird and 
 
 - Each phone gets the scene and the ids of its own eight sounds. A story is three of those ids. The TV refuses any other sound.
 - [round.ts](round.ts) has the rules. [story.tsx](story.tsx) is the step: the phone, the TV card and its performance. [round/](round) holds the TV styles by part. [player.ts](player.ts) loads clips and plays one story at a time. Only the TV loads and plays clips. Keep the phone composer silent, including random picks and swaps.
+- There are no emoji in this game, and a test keeps it so. [player.ts](player.ts) measures each recording, and [story.tsx](story.tsx) draws it as a waveform. During the show the same loudness drives the speaker, the bars and the player's character through `--loud`. The motion is in [round/show.scss](round/show.scss) and [round/sent.scss](round/sent.scss). Animals are orange and hop, people are pink and sway, things are blue and rattle.
 - **Use menus instead** is a keyboard and screen reader version of the beats. It is invisible until it gets the keyboard focus. Browser tests rely on it.
 - [audio/music.ts](audio/music.ts) nearly stops during writing and voting, and dips further while a story plays.
 - [audio/round.ts](audio/round.ts) and [audio/buttons.ts](audio/buttons.ts) reuse some clips on the TV.

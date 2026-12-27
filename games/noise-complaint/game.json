@@ -72,22 +72,18 @@
   "rounds": 4,
   "steps": [
     {
-      "icon": "🎧",
       "title": "Meet your sounds",
       "text": "Everyone gets the same prompt and their own eight sounds."
     },
     {
-      "icon": "🎛️",
       "title": "Build a noise story",
       "text": "Pick three different sounds by name. Hear them on TV!"
     },
     {
-      "icon": "📺",
       "title": "Enjoy the show",
       "text": "The TV plays every story, one by one. Phones down, ears open!"
     },
     {
-      "icon": "🗳️",
       "title": "Vote for your favourite",
       "text": "Voting opens after the last story. No voting for yourself!"
     }

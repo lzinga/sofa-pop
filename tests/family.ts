@@ -367,7 +367,7 @@ async function run() {
           const play=tv.locator('[data-play]')
           assert.equal(await play.count(),4)
           await play.first().click()
-          await play.first().filter({hasText:'■'}).waitFor()
+          await play.first().filter({hasText:'Stop'}).waitFor()
         }
         assert.ok(await tv.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),slug+' TV overflow')
         const clipped=await tv.locator('#partyRound main').evaluate(m=>m.scrollWidth<=m.clientWidth+1 && m.scrollHeight<=m.clientHeight+1?'':

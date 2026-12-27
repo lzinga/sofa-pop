@@ -23,8 +23,8 @@ function deal(size:number,turn=1) {
 
 const clips=path.join(__dirname,'../games/noise-complaint/audio/ui')
 
-test('every sound has a unique id, name and icon, and a small clip',()=>{
-  for(const key of ['id','name','emoji'] as const)assert.equal(new Set(sounds.map(s=>s[key])).size,sounds.length,key)
+test('every sound has a unique id and name, and a small clip',()=>{
+  for(const key of ['id','name'] as const)assert.equal(new Set(sounds.map(s=>s[key])).size,sounds.length,key)
   assert.ok(sounds.length>=140)
   for(const kind of ['animal','people','thing']){
     const clips=sounds.filter(s=>s.kind===kind)
@@ -40,6 +40,12 @@ test('every sound has a unique id, name and icon, and a small clip',()=>{
   }
   assert.ok(total<2*1024*1024,'library is '+total+' bytes')
   assert.deepEqual(fs.readdirSync(clips).filter(f=>!f.startsWith('noise-complaint-')).sort(),sounds.map(s=>s.id+'.mp3').sort())
+})
+
+test('the game has no emoji. Its pictures are drawn',()=>{
+  const folder=path.join(__dirname,'../games/noise-complaint')
+  for(const file of fs.readdirSync(folder,{recursive:true}) as string[])
+    if(/\.(tsx?|json|scss)$/.test(file)) assert.doesNotMatch(fs.readFileSync(path.join(folder,file),'utf8'),/\p{Extended_Pictographic}/u,file)
 })
 
 test('the music never schedules a bad note, and leaves room for the stories',()=>{

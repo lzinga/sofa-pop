@@ -1,0 +1,43 @@
+// While people write: the band warms up, and three speakers land on a card the moment its story is in.
+@include step(story) {
+  article > div { min-height: 7vh; align-content: center }
+  &.dense article > div { min-height: 4.4vh }
+
+  .crates {
+    display: grid;
+    grid-template-columns: repeat(3, 6.4vh);
+    justify-content: center;
+    gap: .8vh;
+  }
+  &.dense .crates { grid-template-columns: repeat(3, 4.2vh) }
+
+  @include motion {
+    article:not(.sent) .portrait { animation: noiseBob 1.6s calc(var(--i) * -.37s) ease-in-out infinite }
+    article.sent { animation: noiseThud .75s ease-out }
+    article.sent .portrait { animation: noiseCheer .8s .1s ease-out }
+    .crates .speaker { animation: noiseLand .4s cubic-bezier(.3, 0, .6, 1) backwards }
+    .crates .cone { animation: noiseCone .3s .7s ease-in-out 3 }
+    @for $n from 2 through 3 {
+      .crates .speaker:nth-child(#{$n}) { animation-delay: #{($n - 1) * .16}s }
+      .crates .speaker:nth-child(#{$n}) .cone { animation-delay: #{.7 + ($n - 1) * .1}s }
+    }
+  }
+}
+@keyframes noiseBob { 50% { transform: translateY(-.7vh) rotate(3deg) } }
+// The card takes a knock from each of the three speakers.
+@keyframes noiseThud {
+  0%, 30%, 52%, 74%, 100% { transform: none }
+  38% { transform: translateY(.7vh) rotate(-1deg) }
+  60% { transform: translateY(.7vh) rotate(1deg) }
+  82% { transform: translateY(1vh) scale(1.02, .97) }
+}
+@keyframes noiseCheer {
+  25% { transform: translateY(-2vh) scale(.92, 1.1) }
+  50% { transform: scale(1.12, .9) }
+  75% { transform: translateY(-1vh) }
+}
+@keyframes noiseLand {
+  from { opacity: 0; transform: translateY(-14vh) rotate(-25deg) scale(1.4) }
+  70% { opacity: 1; transform: scale(1.2, .75) }
+}
+@keyframes noiseCone { 50% { transform: scale(1.18) } }

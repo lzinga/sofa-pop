@@ -1,4 +1,5 @@
 // The show: one story fills the TV before voting opens, and the winner once more after it.
+// story.tsx sets --loud on the stage, from 0 to 1, from the recording that plays.
 &.showing h1 { font-size: 3.4vh; opacity: .8 }
 // An encore keeps the winner's name in lights.
 &.showing[data-phase=result] h1 { font-size: 5.6vh; opacity: 1 }
@@ -8,24 +9,35 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.6vw;
+  // Room for the windows
+  margin-inline: 2.4vw;
 
   > span {
+    position: relative;
     display: grid;
-    align-content: center;
+    grid-template-rows: auto 1fr;
+    align-items: center;
     justify-items: center;
-    gap: 1.4vh;
-    height: 37vh;
-    padding: 1.2vh .8vw;
-    font: 4.6vh/1.05 Lilita;
+    gap: 1.2vh;
+    height: 40vh;
+    padding: 2vh 1vw 1.4vh;
+    font: 4.8vh/1.05 Lilita;
     color: $ink;
     background: $cream;
     border: .7vh solid #fff0;
     border-radius: 3vh;
     box-shadow: 0 .65vh #170e20;
   }
-  i { font-style: normal; font-size: 15vh; line-height: 1.1 }
-  > .on { background: var(--accent); border-color: #fff }
+  > span > i { display: grid; justify-items: center; gap: 1.4vh; width: 100%; line-height: 0 }
+  .speaker { width: 17vh }
+  .wave { width: 88%; height: 6vh; opacity: .8 }
+  em { display: inline-block; font-style: normal }
+
+  > .on { z-index: 1; background: var(--kind); border-color: #fff }
+  > .on .cone circle:nth-child(2) { fill: #fff }
   > .soon {
+    align-content: center;
+    grid-template-rows: auto;
     color: $cream;
     background: #00000047;
     box-shadow: none;
@@ -35,16 +47,87 @@
   }
 }
 
+// The windows of the neighbours along both sides
+.windows {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  i {
+    position: absolute;
+    top: 20vh;
+    left: 1.1vw;
+    width: 5.4vh;
+    height: 7.4vh;
+    background: #0003;
+    border: .4vh solid #0004;
+    border-radius: .8vh;
+  }
+  i:nth-child(even) { left: auto; right: 1.1vw }
+  i:nth-child(n + 3) { top: 46vh }
+  i:nth-child(n + 5) { top: 72vh }
+  // Somebody is up, and not amused.
+  .lit {
+    background:
+      radial-gradient(circle at 50% 58%, $ink 0 1.35vh, transparent 1.45vh),
+      radial-gradient(ellipse 2.3vh 2.4vh at 50% 100%, $ink 96%, transparent),
+      #ffd86a;
+    border-color: #fff3c4;
+    box-shadow: 0 0 3vh #ffd86a88;
+  }
+}
+
 @include motion {
-  .stage header { animation: noiseIn .35s ease-out }
-  .line > .on { animation: noisePop .35s ease-out }
-  .line > .on i { animation: noiseHop .5s .1s ease-out }
+  .stage header .portrait {
+    transform-origin: 50% 95%;
+    transform: translateY(calc(var(--loud, 0) * -1.6vh)) scale(calc(1 - var(--loud, 0) * .1), calc(1 + var(--loud, 0) * .22));
+    animation: noiseEnter .5s cubic-bezier(.2, 1.4, .5, 1) backwards;
+  }
+  .stage header b, .stage header span { animation: noiseIn .35s .15s ease-out backwards }
+
+  .line > .soon { animation: noiseIn .3s ease-out }
+  .line > .on { animation: noiseSlam .42s ease-out }
+  .line > .on::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1vh solid var(--kind);
+    border-radius: 3vh;
+    animation: noiseRing .7s ease-out forwards;
+    pointer-events: none;
+  }
+  .line > .on > i { animation: noiseAnimal .5s ease-in-out 2 }
+  .line > [data-kind=people].on > i { animation-name: noisePeople }
+  .line > [data-kind=thing].on > i { animation: noiseThing .16s linear 6 }
+  .line > .on .cone { transform: scale(calc(.86 + var(--loud, 0) * .4)) }
+  .line > .on rect { animation: noiseBar .3s calc(var(--at) * var(--long)) ease-out both }
+  .line > .on em { animation: noiseWord .3s calc(.08s + var(--word) * .11s) ease-out backwards }
   // The held breath: once the third sound has had its beat, the last question mark wobbles for the 700 ms in player.ts.
   .line > .on + .soon:last-child { animation: noiseWobble .7s 1s ease-in-out }
+  // All three take a bow.
+  .bow > span { animation: noiseBow .55s ease-in-out }
+  .bow > span:nth-child(2) { animation-delay: .09s }
+  .bow > span:nth-child(3) { animation-delay: .18s }
+  .windows .lit { animation: noiseLamp .4s linear }
 }
 @keyframes noiseIn { from { opacity: 0; transform: translateY(-2vh) } }
-@keyframes noisePop { from { transform: scale(.8) rotate(-3deg) } 60% { transform: scale(1.07) rotate(1deg) } }
+@keyframes noiseEnter { from { transform: translateX(-60vw) rotate(-200deg) } }
+@keyframes noiseSlam {
+  from { opacity: 0; transform: scale(1.7) rotate(-9deg) }
+  45% { opacity: 1; transform: scale(.92) rotate(2deg) }
+  70% { transform: scale(1.05) rotate(-1deg) }
+}
+@keyframes noiseRing { to { opacity: 0; transform: scale(1.28, 1.36) } }
+// An animal hops, a person sways and a thing rattles.
+@keyframes noiseAnimal { 35% { transform: translateY(-1.8vh) scale(.95, 1.06) } 75% { transform: scale(1.06, .93) } }
+@keyframes noisePeople { 25% { transform: rotate(-7deg) } 75% { transform: rotate(7deg) } }
+@keyframes noiseThing { 25% { transform: translate(-.7vh, .3vh) rotate(-1.5deg) } 75% { transform: translate(.7vh, -.3vh) rotate(1.5deg) } }
+@keyframes noiseBar { from { opacity: .25 } 40% { opacity: 1; fill: #fff } }
+@keyframes noiseWord { from { opacity: 0; transform: translateY(2.4vh) scale(.4) rotate(8deg) } 65% { transform: scale(1.18) } }
 @keyframes noiseWobble {
   15%, 45%, 75% { transform: rotate(-3deg) scale(1.03) }
   30%, 60%, 90% { transform: rotate(3deg) scale(1.05) }
 }
+@keyframes noiseBow { 35% { transform: translateY(-2.4vh) } 70% { transform: scale(1.03, .95) } }
+@keyframes noiseLamp { 0%, 40% { opacity: .2 } 20%, 60% { opacity: 1 } }
