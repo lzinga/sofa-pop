@@ -1,0 +1,103 @@
+$blue: #2f6fd0;
+$night: #142a5c;
+$shadow: #0f1c40;
+$real: #6ee7a8;
+
+background:
+  radial-gradient(#ffffff14 .3vh, transparent .4vh) 0 0/3vh 3vh,
+  linear-gradient(145deg, $blue, $night);
+
+// The drawing in its frame
+.easel {
+  margin: 0;
+  flex: 0 1 auto;
+  transform: rotate(-1.2deg);
+
+  // Smaller when the titles stand beside it
+  &:not(:only-child) .page canvas {
+    width: 60vh !important;
+    max-width: 42vw !important;
+  }
+}
+
+.page {
+  background: white;
+  border: .8vh solid #281332;
+  border-radius: 2vh;
+  box-shadow: 0 1vh $shadow;
+  padding: .6vh;
+  overflow: hidden;
+
+  canvas {
+    width: 78vh !important;
+    max-width: 78vw !important;
+    max-height: none !important;
+  }
+}
+
+figcaption {
+  margin-top: 1.6vh;
+  font: 3.2vh Lilita;
+}
+
+// The list of titles to pick from
+.titles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.1vh;
+  flex: 0 1 46vw;
+  min-width: 0;
+  text-align: left;
+
+  li {
+    background: $cream;
+    color: $ink;
+    border-radius: 1.8vh;
+    padding: .9vh 1.4vw;
+    font: 3.4vh/1.1 Lilita;
+    overflow-wrap: anywhere;
+    box-shadow: 0 .5vh $shadow;
+  }
+
+  // The letter
+  b {
+    display: inline-block;
+    background: $ink;
+    color: #ffc928;
+    border-radius: 1vh;
+    padding: .1vh .9vh;
+    margin-right: .4vw;
+  }
+
+  // Who wrote it and who fell for it
+  small {
+    display: block;
+    font: 2.4vh/1.15 Nunito;
+    margin-top: .3vh;
+  }
+
+  .real {
+    background: $real;
+    outline: .6vh solid $cream;
+  }
+
+  // Six or more titles need to be smaller
+  &:has(li:nth-child(6)) {
+    gap: .8vh;
+
+    li { font-size: 2.8vh; padding-block: .6vh; }
+    small { font-size: 2vh; }
+  }
+}
+
+@include phase(result) {
+  article canvas {
+    max-height: 24vh !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
+
+  &.dense article canvas { max-height: 15vh !important; }
+}

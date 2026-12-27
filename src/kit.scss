@@ -1,0 +1,29 @@
+@use 'sass:list';
+
+// Every game's styles can use these without importing anything.
+$ink: #31162f;
+$cream: #fff0d3;
+
+@mixin _when($name, $values) {
+  $all: ();
+  @each $value in $values { $all: list.append($all, '&[data-#{$name}=#{$value}]', comma) }
+  #{$all} { @content }
+}
+
+/// Only during these parts of a round: guide, brief, step, reveal, result or final on the TV.
+@mixin phase($names...) { @include _when(phase, $names) { @content } }
+
+/// Only during these steps, by the names in round.ts.
+@mixin step($names...) { @include _when(step, $names) { @content } }
+
+/// Animations. People can turn them off.
+@mixin motion {
+  @media (prefers-reduced-motion: no-preference) {
+    &.motion { @content }
+  }
+}
+
+/// Phones only: the page around the panel while this game has a round.
+@mixin page {
+  @at-root body:has(#{&}:not([hidden])) { @content }
+}

@@ -36,6 +36,7 @@
     "esbuild": "^0.28.2",
     "playwright": "^1.66.1",
     "pngjs": "^7.0.0",
+    "sass": "^2.3.0",
     "typescript": "5.9.3"
   },
   "dependencies": {
@@ -47,6 +48,7 @@
     "peer": "^1.0.2",
     "peerjs": "^1.5.5",
     "phaser": "^4.0.0",
+    "preact": "^11.3.0",
     "qrcode-generator": "^2.0.4",
     "tone": "^14.8.49",
     "tsx": "^4.23.16",

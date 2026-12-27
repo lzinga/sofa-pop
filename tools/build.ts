@@ -6,6 +6,7 @@ import { shelf, games } from '../src/catalog'
 import { tracks } from '../src/tracks'
 import { castSheet, gamePath } from '../core/game'
 import { menuAtlas, castAtlas } from './atlas'
+import { styles } from './styles'
 import type { PackFile } from '../core/PackLoader'
 
 const root = path.resolve(__dirname, '..')
@@ -26,10 +27,7 @@ export function build(dest: string, live=false) {
   for (const file of ['CREDITS.txt','licenses/network.txt','licenses/tone.md'])
     copy(root,file)
   // Each game may add its own TV and phone styles after the shared sheets.
-  for (const sheet of ['round.css','phone.css']) {
-    const files = ['src',...games.map(game => gamePath(game.id))].map(dir => path.join(root,dir,sheet))
-    emit(sheet,Buffer.from(files.filter(file => fs.existsSync(file)).map(file => fs.readFileSync(file,'utf8')).join('\n')))
-  }
+  for (const sheet of ['round','phone'] as const) emit(sheet+'.css',Buffer.from(styles(root,sheet,games.map(game => game.id))))
   menuAtlas(root,'src/art/room',emit)
   copy(root,'src/art/room/backdrop.webp')
   for (const card of shelf) copy(root,gamePath(card.id)+'/art/cover.png')

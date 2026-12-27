@@ -1,6 +1,6 @@
 # JSX screens and SCSS styles
 
-**Status:** proposed. Nothing here is built yet.
+**Status:** in progress. Task 1 is done.
 
 **Goal:** a game's screens read like HTML, and its styles never mention the game's name.
 
@@ -33,11 +33,11 @@ card(draw: (answer: Answer) => ComponentChildren)     // for StepSpec.card
 screen(Draw: (io: {prompt, submit, draft}) => ComponentChildren)  // for StepSpec.phone
 ```
 
-Phone wrappers return a cleanup that unmounts the screen. Shared pieces: `<Ask>` (note and question), `<Answer round of seat>` (any step's own card), `<Player round seat>` (portrait and name) and `<Choices>` (lettered buttons). Phone files must not import TV pieces, so `<Answer>` and `<Player>` live in `core/tv.tsx`.
+Phone wrappers return a cleanup that unmounts the screen. Shared pieces: `<Ask>` (note and question) and `<Answer round of seat>` (any step's own card). Add others when a second game needs them.
 
 ### Styles: `tools/styles.ts`
 
-`styles(sheet, id, source)` compiles `round.scss` inside `#partyRound[data-game=<id>]` and `phone.scss` inside `#round[data-game=<id>]`.
+`styles(root, sheet, ids)` compiles each game's `round.scss` inside `#partyRound[data-game=<id>]` and `phone.scss` inside `#round[data-game=<id>]`.
 
 ```scss
 $pink: #ff377b;
@@ -50,8 +50,21 @@ background: $pink;                      // the game's whole screen
 ```
 
 - `src/kit.scss` supplies `$ink`, `$cream` and these mixins to every sheet without an import.
+- `theme.scss` holds colors and mixins that one game shares between its TV, its phones and every part of a split sheet. It is optional.
+- A long sheet can be split. Every file in `round/` belongs to the TV and every file in `phone/` to the phones, with no list to keep up to date:
+
+```text
+games/copycats/
+  theme.scss             colors and mixins for all of the below
+  round.scss             the whole TV screen
+  round/cards.scss
+  round/unmasking.scss
+  phone.scss
+```
+
+  The main sheet comes first, then the parts by name. Each part is limited to the game by itself, and errors name the part.
 - `@keyframes` names stay global. The build refuses a name that two games share.
-- A folder with both `round.css` and `round.scss` fails the build.
+- A game with both `round.css` and `round.scss` (or `round/`) fails the build.
 
 ### Preview: `/preview.html`
 
@@ -61,13 +74,13 @@ Pick a game, step, table size and phone or TV. It deals a real round with made-u
 
 1. **SCSS build.** Add `sass` (dev), `tools/styles.ts` and `src/kit.scss`. Move the Sketchy Business sheets.
    Test `tests/styles.test.ts`: scope added, `page` escapes it, keyframes stay global, an unknown variable reports file and line, a shared keyframe name fails.
-2. **JSX.** Add `preact`, the `tsconfig.json` settings, `core/view.tsx`, `core/tv.tsx` and the license copy. Move the Sketchy Business stages and the Copycats pantry.
+2. **JSX.** Add `preact`, the `tsconfig.json` settings, `core/view.tsx` and the license copy. Move the Sketchy Business stages and the Copycats pantry.
    Test: step tests pass unchanged, a screen unmounts when the step ends, an unsent snack pick survives a reload. Compare phone and TV screenshots with today's.
 3. **New games.** `npm run new-game` writes `round.tsx`, `round.scss` and `phone.scss`. Update `AGENTS.md` and `README.md`.
    Test: a generated game builds and plays.
 4. **Preview page.** As above.
    Test: every step of every step-based game opens at its smallest and largest table without an error, an SCSS save shows without a reload, and the export has no preview page.
-5. **Copycats sheets** to SCSS, compared by screenshot.
+5. **Copycats sheets** to SCSS, split into parts, compared by screenshot.
 6. **Remaining games.** Wild Cards, Noise Complaint and Front Page Faces move to steps, JSX and SCSS together, one at a time. The owner plays each before the next starts.
 
 Each task ends with `npm run build`, `npm run test:rules` and the browser suites of the games it touched.
