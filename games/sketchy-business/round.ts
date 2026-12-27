@@ -62,7 +62,10 @@ export const round=defineRound({
   rounds:players=>players<5?3:players<7?2:1,
   fewest:3,
   deal({players,turn}) {
-    const phrase=new Map(players.map(seat=>[seat,deal()]))
+    // A reshuffle in the middle of dealing could repeat a phrase.
+    const hand=new Set<Phrase>()
+    while(hand.size<players.length) hand.add(deal())
+    const secrets=[...hand], phrase=new Map(players.map((seat,i)=>[seat,secrets[i]]))
     const drawn=sketch.ask(seat=>({question:'Draw: '+phrase.get(seat)!.real}),
       {title:'Draw your secret phrase!',coach:'No words, no letters, no peeking!'})
 
@@ -79,7 +82,8 @@ export const round=defineRound({
         // Somebody who left without a drawing has no turn.
         who:r=>r.answers(drawn).has(artist)?others:[],
         title:'What could this be?',coach:'Write a fake title on your phone. Make it sound real!',
-        check:text=>same(text)===same(secret.real)?'That’s the real title! Make up a different one.':undefined,
+        check:text=>!same(text)?'Use some letters in your title.':
+          same(text)===same(secret.real)?'That’s the real title! Make up a different one.':undefined,
         show:easel
       })
       const picks:Turn['picks']=pick.ask((seat,r)=>{

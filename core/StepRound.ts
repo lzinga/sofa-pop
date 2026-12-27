@@ -132,7 +132,11 @@ export class StepRound extends Round {
   }
   canLose(_people:Seat[],rest:number) { return rest>=this.fewest }
   excuse(people:Seat[]) {
-    for(const p of people) this.excused.add(p.number)
+    for(const {number:seat} of people) {
+      // What the TV already has of an unfinished answer still counts.
+      if(this.phase==='step' && !this.progress.has(seat) && this.drafts.has(seat) && !this.accept(seat,this.drafts.get(seat))) this.timedOut.add(seat)
+      this.excused.add(seat)
+    }
     return true
   }
   points() { return new Map(this.players.map(({number:n})=>[n,this.rules.score(n,this)])) }
@@ -140,7 +144,7 @@ export class StepRound extends Round {
   view(seat:number):RoundView {
     const base={id:this.id,variant:this.rules.variant,phase:this.phase,prompt:''}
     const seconds=this.seconds, paused=this.timer?.pausedAt!==undefined
-    if(this.phase==='result') return {...base,sent:false,...this.players.some(p=>p.number===seat)?
+    if(this.phase==='result') return {...base,sent:false,...this.seated.some(p=>p.number===seat)?
       {result:this.result(),score:this.score(seat)}:{wait:true}}
     if(this.held || !this.prompts.has(seat)) return {...base,sent:false,wait:true,...!this.held && {seconds,paused}}
     const sent=this.progress.has(seat), missed=this.missed.has(seat)

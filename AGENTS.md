@@ -1,6 +1,6 @@
 # Sofa Pop developer handoff
 
-This repository is a standalone Phaser and TypeScript party game. The TV owns each room. Phones receive private prompts and send actions. The shelf shows four games per page.
+This repository is a standalone Phaser and TypeScript party game. The TV owns each room. Phones receive private prompts and send actions. The shelf shows up to eight games per page. Card positions are in `src/shelfLayout.ts`.
 
 ## First run
 

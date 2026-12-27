@@ -1,4 +1,6 @@
 import { launch } from './launch'
+import { shelf } from '../src/catalog'
+import { cardAt } from './shelf'
 import {cast} from '../games/copycats/game.json'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -64,7 +66,7 @@ async function run() {
     async function enter() {
       await wait('Pick a game')
       await settle(650,12)
-      await press(310,490)
+      await press(...cardAt('Copycats'))
       await wait('Copycats. Play')
       await settle(750,12) // Let the scene transition finish even without preview export.
       // Sample each illustrated panel in its original coordinates. A stretched first
@@ -119,7 +121,7 @@ async function run() {
     const beforeRetry = new Map(covers)
     await press(652,538)
     await wait('Pick a game')
-    assert.equal(covers.size,4)
+    assert.equal(covers.size,shelf.length)
     for (const [file,total] of covers)
       assert.equal(total,beforeRetry.get(file)! + Number(file.includes('/noise-complaint/')))
     await tv.unroute('**/art/cover.png')

@@ -1,4 +1,5 @@
 import { launch } from './launch'
+import { cardAt } from './shelf'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -47,7 +48,7 @@ async function run(){
     await screen('Host a party')
     await tv.mouse.click(268,458)
     await screen('Pick a game')
-    await tv.mouse.click(248,392)
+    await tv.mouse.click(cardAt('Copycats')[0]*.8,40+cardAt('Copycats')[1]*.8)
     await screen('Copycats. Play')
     await tv.mouse.click(632,326)
     const code=(await screen('Copycats, ready')).split(', ')[2]

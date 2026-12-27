@@ -103,7 +103,7 @@ Use a current Node.js LTS installation. On Windows, double-click **Start-Phaser.
 | Compatible TV remote | Direction keys | OK or Select | Back |
 | Standard gamepad | D-pad or first pad's left stick | Button 0 (A) | Button 1 (B) |
 
-Mouse and touch activate on release. Drag off a control to cancel. Remote and gamepad support depends on the browser exposing those events. The shelf shows four games per page. Additional cards automatically reveal **Previous** and **Next**, which wrap around.
+Mouse and touch activate on release. Drag off a control to cancel. Remote and gamepad support depends on the browser exposing those events. The shelf shows up to eight games per page. The bar at the bottom describes the highlighted game. Additional games automatically reveal **Previous** and **Next**, which wrap around.
 
 Use **Settings** to set TV volume, mute and motion preferences. **Sound studio** opens a separate tab with its own listening volume. Pick a track or a character, adjust pitch, then preview and save. The join level applies to all characters. Custom clips stay in that browser, must decode successfully and can be up to 500 KB. Playback is limited to two seconds. Choose **Restore original** to remove an override. Muting or switching soundtracks cancels queued entrances.
 

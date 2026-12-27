@@ -5,6 +5,7 @@ import path from 'node:path'
 import type { Page } from 'playwright'
 import { makeHost } from '../tools/serve'
 import { launch } from './launch'
+import { cardAt } from './shelf'
 
 /** One round of Sketchy Business on a TV and real phone pages. SOFA_PLAYERS sets the table size, 4 by default. */
 async function run() {
@@ -41,11 +42,10 @@ async function run() {
     await tv.goto(base)
     await screen('Host a party')
     await press(335,572)
-    const cards=(await screen('Pick a game')).replace('Pick a game. ','').split('. Page')[0].split(', ')
-    const at=cards.indexOf('Sketchy Business')
-    assert.ok(at>=0,'on the first page of the shelf')
+    await screen('Pick a game')
+    await tv.waitForTimeout(900)
     await snap(tv,'shelf')
-    await press(218+388*at,480)
+    await press(...cardAt('Sketchy Business'))
     await screen('Sketchy Business. Play')
     await snap(tv,'title')
     await press(790,408)

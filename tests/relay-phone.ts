@@ -1,4 +1,5 @@
 import { launch } from './launch'
+import { cardAt } from './shelf'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -58,7 +59,7 @@ async function run() {
     await screen('Host a party')
     await press(335,572)
     await screen('Pick a game')
-    await press(606,480)
+    await press(...cardAt('Front Page Faces'))
     await screen('Front Page Faces. Play')
     await press(790,408)
     const code=(await screen('Front Page Faces, ready')).split(', ')[2], link=origin+'phone.html#'+code

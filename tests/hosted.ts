@@ -1,6 +1,7 @@
 import type { WebSocketRoute } from 'playwright'
 import { invite } from '../core/net/invite'
 import { launch } from './launch'
+import { cardAt } from './shelf'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
@@ -51,7 +52,7 @@ async function run() {
     await tv.mouse.click(268,458)
     await screen('Pick a game')
     await tv.waitForTimeout(650)
-    await tv.mouse.click(248,392)
+    await tv.mouse.click(...cardAt('Copycats').map(v=>v*.8) as [number,number])
     await screen('Copycats. Play')
 
     const phone = await ctx.newPage()

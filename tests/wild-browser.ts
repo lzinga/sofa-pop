@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 import path from 'node:path'
 import { makeHost } from '../tools/serve'
 import { launch } from './launch'
+import { cardAt } from './shelf'
 
 async function run(){
   const server=makeHost(false)
@@ -72,8 +73,7 @@ async function run(){
     await screen('Host a party')
     await press(335,572)
     await screen('Pick a game')
-    await screen('Copycats, Front Page Faces, Noise Complaint, Wild Cards')
-    await press(1382,480)
+    await press(...cardAt('Wild Cards'))
     await screen('Wild Cards. Play')
     const display=peer?page.mainFrame():await (await page.locator('#tv').elementHandle()).contentFrame()
     assert.ok(display)

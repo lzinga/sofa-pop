@@ -1,4 +1,5 @@
 import { launch } from './launch'
+import { cardAt } from './shelf'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -142,7 +143,7 @@ async function run() {
       if(process.env.SOFA_GAME && process.env.SOFA_GAME!==gameSlug) continue
       await screen('Pick a game')
       await tv.waitForTimeout(650)
-      await press(218+388*index,480)
+      await press(...cardAt(title))
       await screen(title+'. Play')
       await tv.waitForTimeout(500)
       await press(790,408)

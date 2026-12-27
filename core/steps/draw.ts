@@ -68,7 +68,7 @@ export function card(root:HTMLElement,entry:string) {
   root.append(canvas)
 }
 
-/** draft hears about every finished stroke. */
+/** draft hears about every finished stroke, and once a second during a long one. */
 export function compose(root:HTMLElement, submit:(entry:string)=>void, draft?:(entry:string)=>void) {
   const {canvas,paint} = paper()
   canvas.dataset.draw = ''
@@ -82,7 +82,7 @@ export function compose(root:HTMLElement, submit:(entry:string)=>void, draft?:(e
   canvas.style.cursor = 'crosshair'
   canvas.style.boxShadow = '0 0 0 3px #31162f'
   const lines:number[][] = []
-  let ink = 0, count = 0, active:number|undefined
+  let ink = 0, count = 0, saved = 0, active:number|undefined
   const palette = document.createElement('div')
   palette.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center'
   const status = document.createElement('div')
@@ -120,10 +120,14 @@ export function compose(root:HTMLElement, submit:(entry:string)=>void, draft?:(e
     const last = lines.pop()
     if (last) count -= (last.length-1)/2
     refresh()
-    if (count) draft?.(JSON.stringify(lines))
+    save()
   }
   clear.onclick = () => { lines.length = count = 0; refresh() }
   send.onclick = () => { if (count && active === undefined) submit(JSON.stringify(lines)) }
+  function save() {
+    saved = performance.now()
+    if (count) draft?.(JSON.stringify(lines))
+  }
   function point(e:PointerEvent) {
     if (e.pointerId !== active || count >= maxPoints) return
     const rect = canvas.getBoundingClientRect()
@@ -135,6 +139,7 @@ export function compose(root:HTMLElement, submit:(entry:string)=>void, draft?:(e
     line.push(x,y)
     count++
     refresh()
+    if (draft && performance.now()-saved > 1000) save()
   }
   canvas.onpointerdown = e => {
     if (active !== undefined || e.button !== 0 || full()) return
@@ -150,7 +155,7 @@ export function compose(root:HTMLElement, submit:(entry:string)=>void, draft?:(e
     if (lines[lines.length-1].length === 1) lines.pop()
     active = undefined
     refresh()
-    if (count) draft?.(JSON.stringify(lines))
+    save()
   }
   canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = finish
   updateInk()

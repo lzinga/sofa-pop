@@ -214,13 +214,13 @@ export abstract class PartyScene extends Phaser.Scene {
   }
 
   hit(x: number, y: number, w: number, h: number, press: Press, r = h/2, parent = this.panel,
-    tone: Feedback = 'select') {
+    tone: Feedback = 'select', focused?: (on: boolean) => void) {
     const ring = this.add.graphics().setVisible(false)
     ring.lineStyle(9, ink, 0.65).strokeRoundedRect(x-w/2-6,y-h/2-6,w+12,h+12,r+6)
     ring.lineStyle(6, 0xfffcab).strokeRoundedRect(x-w/2-6,y-h/2-6,w+12,h+12,r+6)
     const zone = this.add.zone(x,y,w,h).setInteractive({useHandCursor:true})
     parent.add([ring, zone])
-    return this.bind(zone,press,on => ring.setVisible(on),down => ring.setAlpha(down ? .5 : 1),tone)
+    return this.bind(zone,press,on => { ring.setVisible(on); focused?.(on) },down => ring.setAlpha(down ? .5 : 1),tone)
   }
 
   button(x: number, y: number, w: number, text: string, press: Press, fill = paper, h = 61,

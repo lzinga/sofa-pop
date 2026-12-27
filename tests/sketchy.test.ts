@@ -89,6 +89,27 @@ test('a blank page becomes a scribble, and a missing artist has no turn',()=>{
   assert.deepEqual([...artists].sort(),[1,2,3])
 })
 
+test('a fake needs letters or digits, so symbols never share a line',()=>{
+  const t=table(3)
+  t.next()
+  const [a]=t.r.crowd.map(p=>p.number)
+  for(const text of ['🎉🎉','?!','...']) assert.match(t.send(a,text)!,/letters/)
+  assert.equal(t.send(a,'Кот 🎉'),undefined)
+})
+
+test('nobody shares a secret phrase, even when the deck runs out',()=>{
+  for(let i=0;i<400;i++) assert.equal(new Set(table(7).real.values()).size,7)
+})
+
+test('going without an artist keeps what they drew',()=>{
+  const t=table(4,seat=>seat!==4)
+  assert.equal(t.r.act(4,'draft:1:0',page),undefined)
+  t.seats[3].online=false
+  t.r.excuse([t.seats[3]])
+  assert.ok(t.r.ready)
+  assert.equal(t.r.answers(t.r.current).get(4),page)
+})
+
 test('small tables play more rounds',()=>{
   assert.deepEqual([3,4,5,6,7,8].map(round.rounds!),[3,3,2,2,1,1])
 })

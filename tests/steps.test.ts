@@ -172,3 +172,15 @@ test('core steps stay free of games, the TV engine and the app',()=>{
       assert.ok(from.startsWith('.') && !/games\/|\/src\//.test(from),file+' imports '+from)
   }
 })
+
+test('somebody who missed the round still sees the result',()=>{
+  const seats:Seat[]=[1,2,3].map((number,i)=>({i,number,name:'P'+number,online:true,local:false}))
+  const only=say.ask({question:'Go'})
+  const r=new StepRound(defineRound({steps:{say},deal:()=>({title:'',brief:[],play:[only],score:()=>1,result:()=>'Done'})}),seats.slice(0,2),1,1,seats)
+  r.held=false
+  for(const seat of [1,2]) assert.equal(r.act(seat,'step:1:0','x'),undefined)
+  assert.ok(r.view(3).wait)
+  r.advance()
+  assert.equal(r.view(3).result,'Done')
+  assert.ok(!r.view(3).wait)
+})
