@@ -19,6 +19,7 @@ async function run(){
     page.on('pageerror',e=>errors.push(e.message))
     // Headless Chromium has no installed voices. Exercise the local-only queue with a test voice.
     const heard:string[]=[],samples=new Set<string>()
+    const flipped=()=>heard.some(t=>['Plot twist!','New question!','Flip it!'].includes(t))
     await page.exposeFunction('hearLocal',(line:string)=>heard.push(line))
     await page.addInitScript(`(()=>{
       const meters=[],connect=AudioNode.prototype.connect
@@ -119,6 +120,8 @@ async function run(){
           await page.waitForTimeout(80)
         }
         if(i<2)await snap('vote-'+round+'-'+i)
+        // These players vote faster than the announcer starts to speak.
+        for(let wait=0;round===1 && i===1 && wait<30 && !flipped();wait++)await page.waitForTimeout(100)
         let voted=0
         for(const p of phones){
           const buttons=p.locator('[data-pick]:enabled')
@@ -140,7 +143,7 @@ async function run(){
     await tv.locator('#partyRound[data-phase=final]').waitFor()
     for(const id of ['piano','trumpet','guitar-electric','contrabass'])assert.ok(samples.has(id),id)
     assert.ok(heard.some(t=>t.includes('Welcome to Wild Cards')))
-    assert.ok(heard.some(t=>['Plot twist!','New question!','Flip it!'].includes(t)))
+    assert.ok(flipped(),'The Flip is announced')
     assert.ok(heard.some(t=>t.includes('Big One')))
     assert.ok(heard.every(t=>!t.includes('clipboard')))
     console.log('TV audio detected, four instruments loaded, local speech calls:',heard.length)
