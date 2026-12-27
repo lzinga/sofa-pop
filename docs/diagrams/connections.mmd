@@ -1,0 +1,12 @@
+flowchart TB
+  pages["GitHub Pages<br/>delivers the web page"]
+  signal["PeerJS server<br/>introduces phones to the TV"]
+  subgraph room["The room"]
+    tv["TV browser tab<br/>runs the whole game"]
+    p1["Phone 1"]
+    p2["Phone 2"]
+    p1 <==>|"game messages"| tv
+    p2 <==>|"game messages"| tv
+  end
+  pages -.->|"page load"| room
+  signal -.->|"joining and<br/>reconnecting"| room

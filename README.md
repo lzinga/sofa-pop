@@ -99,40 +99,11 @@ Use a current Node.js LTS installation. On Windows, double-click **Start.cmd** a
 
 The browser tab on the TV runs the whole game. It holds the rules, prompts, answers and scores. Every phone talks to the TV and never to another phone. [PeerJS](https://peerjs.com) sets up those connections with WebRTC, which browsers have built in.
 
-```mermaid
-flowchart LR
-  pages["GitHub Pages<br/>delivers the web page"]
-  signal["PeerJS server<br/>introduces phones to the TV"]
-  subgraph room["The room"]
-    tv["TV browser tab<br/>runs the whole game"]
-    p1["Phone 1"]
-    p2["Phone 2"]
-    p1 <==>|"game messages"| tv
-    p2 <==>|"game messages"| tv
-  end
-  pages -.->|"page load"| room
-  signal -.->|"joining and reconnecting"| room
-```
+![Phones 1 and 2 exchange game messages directly with the TV browser tab, which runs the whole game. GitHub Pages only delivers the web page, and the PeerJS server only helps phones join and reconnect.](docs/diagrams/connections.png)
 
 Thick lines carry the game. Dotted lines only help phones get in. This is what happens when somebody joins on the public site:
 
-```mermaid
-sequenceDiagram
-  participant P as Phone
-  participant S as PeerJS server
-  participant T as TV
-  T->>S: Register the room under a routing ID
-  Note over P,T: The phone scans the QR code on the TV
-  P->>S: Connect me to this routing ID
-  S->>T: Pass on the phone's offer
-  T->>S: Answer
-  S->>P: Pass on the answer
-  P->>T: Direct encrypted connection opens
-  P->>T: Hello, with proof of the room code
-  T->>P: The lobby, then this seat's own questions
-  P->>T: Answers and votes
-  Note over S: Not involved in the game
-```
+![The TV registers the room with the PeerJS server. The phone scans the QR code and asks the server for the TV. The server passes on the offer and the answer. Then the phone and the TV talk directly: hello with proof of the room code, the lobby and questions, answers and votes.](docs/diagrams/joining.png)
 
 If a network blocks the direct connection, a relay passes the messages on:
 
@@ -152,7 +123,7 @@ What that means on game night:
 - A phone that drops out gets its seat back and sends its latest draft again.
 - Direct connections show the devices each other's network address. See [room privacy](#github-pages-and-room-privacy).
 
-The code is in `core/net/party.ts`, with the rooms in `core/net/room.ts` and the local relay in `core/net/relay.ts` and `tools/relay.ts`.
+The code is in `core/net/party.ts`, with the rooms in `core/net/room.ts` and the local relay in `core/net/relay.ts` and `tools/relay.ts`. The diagrams are drawn from the `.mmd` files in `docs/diagrams/`. After a change, paste one into [Mermaid Live](https://mermaid.live) and save the PNG over the old one.
 
 ## Controls and sound
 

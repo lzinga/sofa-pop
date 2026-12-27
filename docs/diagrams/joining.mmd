@@ -1,0 +1,15 @@
+sequenceDiagram
+  participant P as Phone
+  participant S as PeerJS server
+  participant T as TV
+  T->>S: Register a routing ID
+  Note over P,T: The phone scans the QR code on the TV
+  P->>S: Connect me to this routing ID
+  S->>T: Pass on the phone's offer
+  T->>S: Answer
+  S->>P: Pass on the answer
+  P->>T: Direct encrypted connection opens
+  P->>T: Hello, with proof of the room code
+  T->>P: The lobby, then this seat's own questions
+  P->>T: Answers and votes
+  Note over S: Not involved in the game
