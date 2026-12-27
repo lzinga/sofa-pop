@@ -1,5 +1,5 @@
 import { unseen } from '../../core/unseen'
-import { defineCredits } from '../../core/steps/step'
+import { defineCredits } from '../../core/credits'
 import { articles, jobs } from './articles'
 import type { FrontPage } from './entry'
 import { Photo } from './face'

@@ -86,7 +86,8 @@ function audit() {
   for (const show of root.querySelectorAll('.doorstep .frontPage,.gazette,.stage')) {
     const box = show.getBoundingClientRect()
     if (outside(box,screen,1)) add('show off screen',show)
-    for (const [rect,el] of words(show)) if (outside(rect,el.closest('.before') ? screen : box,2)) add('text outside the show',el)
+    // A name that ends in an ellipsis is as long as it wants behind it.
+    for (const [rect,el] of words(show)) if (getComputedStyle(el).textOverflow !== 'ellipsis' && outside(rect,el.closest('.before') ? screen : box,2)) add('text outside the show',el)
   }
   for (const card of root.querySelectorAll('article')) {
     const box = card.getBoundingClientRect()
