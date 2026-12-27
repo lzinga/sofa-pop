@@ -24,7 +24,7 @@ Five family party games for **3–10 players**. Share one TV or computer screen 
 
 Playing alone? Open the [practice room](https://lzinga.github.io/sofa-pop/practice.html) on a computer to try the TV and four virtual phones in one browser.
 
-[Game night controls](#game-night) · [Room privacy](#github-pages-and-room-privacy) · [Build and test](#build-test-and-host) · [Developer handoff](AGENTS.md)
+[Game night controls](#game-night) · [How phones connect](#how-phones-connect) · [Room privacy](#github-pages-and-room-privacy) · [Build and test](#build-test-and-host) · [Developer handoff](AGENTS.md)
 
 ## Run locally
 
@@ -94,6 +94,65 @@ Use a current Node.js LTS installation. On Windows, double-click **Start.cmd** a
 3. Pick a cat, optionally enter a name and try a reaction. Reload the same phone tab to get the same seat back. A new tab in the same browser takes over the seat when the old one is closed, or on a phone when it is in the background.
 4. On the TV choose **Join here → Use a custom name** to open the on-screen keyboard. Use the arrows and OK, click the keys, or type directly. Choose **Done**, then pick a character. To change a TV player’s name, select their seat and choose **Rename**. Clear the field to restore the character name. Phone players edit their own names.
 5. Use **Lock room** to pause new players or select a seat to free it. **End game** closes the room and returns to the shelf. The next lobby gets a fresh code. Waiting phones show the picker automatically when the room is unlocked and has space.
+
+## How phones connect
+
+The browser tab on the TV runs the whole game. It holds the rules, prompts, answers and scores. Every phone talks to the TV and never to another phone. [PeerJS](https://peerjs.com) sets up those connections with WebRTC, which browsers have built in.
+
+```mermaid
+flowchart LR
+  pages["GitHub Pages<br/>delivers the web page"]
+  signal["PeerJS server<br/>introduces phones to the TV"]
+  subgraph room["The room"]
+    tv["TV browser tab<br/>runs the whole game"]
+    p1["Phone 1"]
+    p2["Phone 2"]
+    p1 <==>|"game messages"| tv
+    p2 <==>|"game messages"| tv
+  end
+  pages -.->|"page load"| room
+  signal -.->|"joining and reconnecting"| room
+```
+
+Thick lines carry the game. Dotted lines only help phones get in. This is what happens when somebody joins on the public site:
+
+```mermaid
+sequenceDiagram
+  participant P as Phone
+  participant S as PeerJS server
+  participant T as TV
+  T->>S: Register the room under a routing ID
+  Note over P,T: The phone scans the QR code on the TV
+  P->>S: Connect me to this routing ID
+  S->>T: Pass on the phone's offer
+  T->>S: Answer
+  S->>P: Pass on the answer
+  P->>T: Direct encrypted connection opens
+  P->>T: Hello, with proof of the room code
+  T->>P: The lobby, then this seat's own questions
+  P->>T: Answers and votes
+  Note over S: Not involved in the game
+```
+
+If a network blocks the direct connection, a relay passes the messages on:
+
+| | Public site | Local server (`npm start`) |
+| --- | --- | --- |
+| Web page | GitHub Pages | Your computer |
+| Introductions | PeerJS's free server | Your computer |
+| Relay | PeerJS's free shared relays, without a guarantee | Your computer |
+| Room code | 16 characters | 6 characters |
+| Internet | Needed to join and reconnect | Not needed |
+
+What that means on game night:
+
+- If the TV tab closes or reloads, the room is gone.
+- If the PeerJS server goes down, connected phones usually keep playing. New phones cannot join and dropped phones cannot return until it is back.
+- "Can't connect to the TV" on a phone means that its network blocks the connection. Use the same Wi-Fi as the TV, without a VPN.
+- A phone that drops out gets its seat back and sends its latest draft again.
+- Direct connections show the devices each other's network address. See [room privacy](#github-pages-and-room-privacy).
+
+The code is in `core/net/party.ts`, with the rooms in `core/net/room.ts` and the local relay in `core/net/relay.ts` and `tools/relay.ts`.
 
 ## Controls and sound
 
