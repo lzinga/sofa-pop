@@ -21,7 +21,10 @@ function leave(s: PartyScene) {
   s.go('shelf')
 }
 
-const writingNow = () => document.getElementById('partyRound')?.dataset.phase === 'write'
+const writingNow = () => {
+  const screen = document.getElementById('partyRound')?.dataset
+  return screen?.phase === 'step' && screen.step !== 'vote'
+}
 
 // Cats who answer together take turns, so everyone gets heard. Returns the wait in milliseconds.
 let floor = 0

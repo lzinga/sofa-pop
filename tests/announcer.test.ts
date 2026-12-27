@@ -155,13 +155,13 @@ test('a line must fit before the next screen, and missing clips or silence never
 })
 
 test('the announcer describes the same ending as the TV',()=>{
-  const cats=games.find(g=>g.id==='copycats')!, face=games.find(g=>g.id==='front-page-faces')!
+  const face=games.find(g=>g.id==='front-page-faces')!
   const seen=new Set<string|undefined>()
-  for(const game of [cats,face]) for(let n=0;n<600;n++) {
-    const size=game.minPlayers+n%5
+  for(let n=0;n<600;n++) {
+    const size=face.minPlayers+n%5
     const seats:Seat[]=Array.from({length:size},(_,i)=>({i,number:i+1,name:'P'+i,online:true,local:false}))
-    const r=new RoundState(game.round!,seats,1), star=r.rules.odd ?? 1
-    for(const p of seats) r.entries.set(p.number,game===cats?'Tuna':'🤩')
+    const r=new RoundState(face.round!,seats,1), star=1
+    for(const p of seats) r.entries.set(p.number,'🤩')
     r.phase='vote'
     for(const p of seats){
       const others=seats.filter(o=>o!==p && (n%3 || o.number!==star)), any=others[Math.floor(Math.random()*others.length)].number
@@ -170,12 +170,10 @@ test('the announcer describes the same ending as the TV',()=>{
     r.phase='result'
     const text=r.result(), ending=r.ending
     seen.add(ending)
-    assert.equal(ending==='clean-sweep',/Every single (cat smelled|vote)/.test(text),text)
-    assert.equal(ending==='nobody-spotted',/fooled every/.test(text),text)
-    assert.equal(ending==='winner' || ending==='clean-sweep' && !r.rules.odd,/wins!/.test(text),text)
-    if(r.rules.odd) assert.equal(['caught','clean-sweep'].includes(ending!),/caught/.test(text))
+    assert.equal(ending==='clean-sweep',/Every single vote/.test(text),text)
+    assert.equal(ending==='winner' || ending==='clean-sweep',/wins!/.test(text),text)
   }
-  assert.equal(seen.size,6)
+  assert.deepEqual([...seen].sort(),['clean-sweep','tie','winner'])
 })
 
 test('every recorded clip is on disk, short, and reads a question the game really asks',()=>{
@@ -199,11 +197,4 @@ test('every recorded clip is on disk, short, and reads a question the game reall
     if(id.includes('-prompt-')) assert.ok(spoken.has(id),id)
   }
   assert.equal(slug('Your face when the hairdresser says “Oops”'),'your-face-when-the-hairdresser-says-oops')
-})
-
-test('Copycats only reads the common question, and only once the vote opens',()=>{
-  const {round}=games.find(g=>g.id==='copycats')!
-  const rules=round!.create([1,2,3,4],1), odd=rules.odd!, other=odd===1?2:1
-  assert.deepEqual(rules.aloud,{vote:rules.prompt(other)})
-  assert.notEqual(rules.aloud!.vote,rules.prompt(odd))
 })

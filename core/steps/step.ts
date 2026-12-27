@@ -17,16 +17,35 @@ export interface StepSpec<Prompt,Answer> {
    * something worth keeping if the time runs out.
    */
   phone(root:HTMLElement,prompt:Prompt,submit:(answer:Answer)=>void,draft:(answer:Answer)=>void):void | (()=>void)
+  /** A vote. The TV, the phones and the announcer use the words and sounds of a vote. */
+  vote?:boolean
   /** One player's answer on the TV. */
   card(root:HTMLElement,answer:Answer):void
 }
 export interface AskOptions<Answer> {
-  /** The seats that act. Everybody in the round by default. With nobody left the step is passed over. */
+  /**
+   * The seats that act. Everybody in the round by default. With nobody left the step is passed over.
+   * It may name round.seated too: somebody who was not dealt in can take part, but nobody waits for them.
+   */
   who?:readonly number[] | ((round:StepRound)=>readonly number[])
+  /** The name of the step in the line at the top. Defaults to its number. */
+  label?:string
   /** The heading on the TV. Defaults to the title of the round. */
   title?:string
   /** What to do, on the TV. Never on a phone. */
   coach?:string
+  /** The line beside the count while people answer. late names the slow ones, once there are any. */
+  aside?(late?:string):string
+  /** A recorded question the announcer reads as the phones open. */
+  aloud?:string
+  /** Deals the answers to an earlier step on the TV as cards, one after another. The phones wait until they are out. */
+  cards?:{
+    from:Placed
+    /** Seconds between two cards. Defaults to 1.5. */
+    every?:number
+    /** Replaces title once the phones open, for a question that was still a secret. */
+    question?:string
+  }
   /** A check that must stay on the TV, because it would give something away. Returns what to tell the player. */
   check?(answer:Answer,seat:number,round:StepRound):string | undefined
   /**
@@ -58,9 +77,24 @@ export interface StepRules {
   play:Placed[]
   /** The answers to show with the points at the end of the round. */
   gallery?:Placed
+  /**
+   * One seat with a secret role. The TV stages the unmasking with the styles of the game before the phones
+   * hear about it. If this player is gone before their first answer, the round is dealt again.
+   */
+  hidden?:{
+    seat:number
+    /** Found out, got away, or undefined if nobody voted. */
+    caught(round:StepRound):boolean | undefined
+  }
   score(seat:number,round:StepRound):number
   /** One line at the end of the round, for the TV and the phones. */
   result(round:StepRound):string
+  /** Small print under the result, on the TV only. */
+  footnote?:string
+  /** One line about a seat above its points. */
+  tally?(seat:number,round:StepRound):string
+  /** What the announcer comments on: a moment in announcer.json, for example 'tie'. */
+  ending?(round:StepRound):string | undefined
 }
 export interface StepGame {
   /** Every step the game uses. Phones find the controls by these names. */
@@ -69,6 +103,10 @@ export interface StepGame {
   rounds?(players:number):number
   /** The host may go on without missing players while this many are left. Defaults to 2. */
   fewest?:number
+  /** What a phone says when a stand-in answer was sent for it. */
+  timeoutMessage?:string
+  /** The first line of the brief when a round is dealt again because somebody left. */
+  redeal?:string
   /** turn counts from one and keeps counting through rematches in one room. */
   deal(table:{players:number[]; names:ReadonlyMap<number,string>; turn:number}):StepRules
 }

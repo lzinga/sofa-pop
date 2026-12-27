@@ -7,8 +7,8 @@ import { Room } from '../core/net'
 import type { Seat } from '../core/net/room'
 import { games } from '../src/catalog'
 
-const face=games.find(g=>g.id==='front-page-faces')!, cats=games.find(g=>g.id==='copycats')!, noise=games.find(g=>g.id==='noise-complaint')!
-const entry=(r:RoundState,seat:number)=>r.game===cats.round?(r.rules.variant==='drawing'?'[[1,10,10,15,12]]':'Tuna'):r.game===face.round?'🤩':
+const face=games.find(g=>g.id==='front-page-faces')!, noise=games.find(g=>g.id==='noise-complaint')!
+const entry=(r:RoundState,seat:number)=>r.game===face.round?'🤩':
   '012'
 
 /** A table with a pretend clock. It follows the TV: held first, then released. */
@@ -170,74 +170,6 @@ test('brief, reveal and the next round wait for everyone, or for the host',()=>{
   assert.ok(t.skip() && t.absence.canDeal(t.r))
   t.deal()
   assert.deepEqual(t.r.players.map(p=>p.number),[1,3])
-})
-
-test('Copycats deals again without telling who was odd',()=>{
-  for(const size of [4,10])for(const held of [false,true]){
-    const t=table(cats,size), odd=t.r.rules.odd!, plain=odd%size+1
-    const offers=[odd,plain].map(n=>{
-      const s=table(cats,size)
-      Object.assign(s.r.rules,{odd})
-      s.r.held=held
-      if(!held)s.write(n)
-      s.drop(n)
-      s.wait(30)
-      assert.deepEqual(s.out(),[n],'the button never depends on the role')
-      const before=s.r
-      assert.ok(s.skip())
-      // Before anybody has seen a question it is always a new deal, so that tells nothing either.
-      assert.equal(s.r!==before,held || n===odd)
-      return {s,before,n}
-    })
-    const {s:{r,...rest},before}=offers[0]
-    assert.equal(r.rules.variant,before.rules.variant)
-    assert.notEqual(r.rules.question,before.rules.question)
-    assert.ok(r.held && r.players.length===size-1 && r.players.some(p=>p.number===r.rules.odd))
-    assert.ok(!/copycat|odd|was caught/i.test(r.rules.brief!.join(' ')))
-    assert.ok(held || r.rules.brief![0].includes('New secret questions'))
-    r.held=false
-    assert.ok(r.act(plain,'write:1','Tuna'),'the old question is closed')
-    // Back during the new question: no prompt until the next one.
-    rest.back(odd)
-    assert.ok(r.view(odd).wait && !r.view(odd).prompt)
-  }
-})
-
-test('Copycats needs three cats, and carries on when the copycat only misses the vote',()=>{
-  const t=table(cats,4)
-  t.write(1,2)
-  t.drop(1,2)
-  t.wait(30)
-  assert.equal(t.absence.offer(t.r)?.enough,false)
-  assert.equal(t.skip(),false)
-  t.back(1)
-  t.r.act(1,'write:1','Tuna')
-  assert.deepEqual(t.out(),[2])
-
-  const v=table(cats,4), odd=v.r.rules.odd!, others=[1,2,3,4].filter(n=>n!==odd)
-  v.write()
-  v.r.advance()
-  others.forEach(n=>assert.equal(v.vote(n,odd),undefined))
-  v.drop(odd)
-  v.wait(30)
-  const round=v.r
-  assert.ok(v.skip() && v.r===round && v.r.advance())
-  assert.ok(v.r.caught)
-  assert.equal(v.r.points().get(odd),0)
-  // Three cats can play the next round. Two cannot.
-  v.deal()
-  v.write()
-  v.r.advance()
-  v.drop(others[0])
-  v.r.held=true
-  v.wait(30)
-  assert.ok(v.skip())
-  assert.equal(v.absence.present(v.seats).length,2)
-  while(v.r.pending.length){const {number}=v.r.pending[0];v.r.held=false;v.vote(number,v.r.players.find(p=>p.number!==number)!.number)}
-  assert.ok(v.r.advance())
-  assert.equal(v.absence.canDeal(v.r),false)
-  v.back(odd)
-  assert.equal(v.absence.canDeal(v.r),true)
 })
 
 test('two players share the win without a pointless vote',()=>{

@@ -1,6 +1,7 @@
 import { Round } from './BaseRound'
 import type { Seat } from './net/room'
 import type { Placed, StepGame, StepRules } from './steps/step'
+import { shuffle } from './deck'
 import type { RoundView } from './RoundState'
 
 const sizeLimit=65536
@@ -13,6 +14,8 @@ export class StepRound extends Round {
   /** The step is over and the TV shows how it went. */
   revealing=false
   readonly rules:StepRules
+  /** One shuffle of the players per deal, so the place of a card tells nothing. */
+  readonly order:number[]
   private readonly names:string[]
   private readonly first:number
   private readonly given=new Map<Placed,Map<number,unknown>>()
@@ -21,10 +24,15 @@ export class StepRound extends Round {
   private drafts=new Map<number,unknown>()
   /** Ran out of time without an answer. */
   private readonly missed=new Set<number>()
+  /** Ran out of time, and what they had so far was sent. */
+  private readonly kept=new Set<number>()
+  /** Seats with a stand-in answer, in each place. */
+  private readonly standIns=new Map<Placed,Set<number>>()
 
   constructor(readonly game:StepGame,players:Seat[],id:number,turn=id,seated=players) {
     super(players,id,turn,seated)
     this.rules=game.deal({players:players.map(p=>p.number),names:new Map(players.map(p=>[p.number,p.name])),turn})
+    this.order=shuffle(players.map(p=>p.number))
     const names=Object.entries(game.steps)
     this.names=this.rules.play.map((placed,i)=>{
       const name=names.find(([,step])=>step===placed.step)?.[0]
@@ -38,10 +46,14 @@ export class StepRound extends Round {
 
   /** Only while there is a step, not in the result. */
   get current():Placed { return this.rules.play[this.index] }
+  /** What the game calls the current step. */
+  get stepName() { return this.names[this.index] }
   /** What everybody answered in one place, by seat. Somebody without an answer is not in it. */
   answers<A>(placed:Placed<any,A>):ReadonlyMap<number,A> {
     return (this.given.get(placed) ?? new Map()) as Map<number,A>
   }
+  /** Whether the TV made this answer up, because the time ran out on somebody who had nothing. */
+  standIn(placed:Placed,seat:number) { return !!this.standIns.get(placed)?.has(seat) }
   /** The seat with the most votes, or undefined for a tie or no votes at all. */
   mostVoted(placed:Placed<any,number>) {
     const count=new Map<number,number>()
@@ -63,30 +75,33 @@ export class StepRound extends Round {
     this.revealing=false
     this.drafts.clear()
     this.missed.clear()
+    this.kept.clear()
     this.timedOut.clear()
     // Whoever is back is counted again.
     for(const p of this.players) if(p.online) this.excused.delete(p.number)
     while(++this.index<this.rules.play.length){
-      const {who,prompt}=this.current
+      const {who,prompt,show,cards}=this.current
       const seats=typeof who==='function'?who(this):who
-      const people=this.players.filter(p=>!seats || seats.includes(p.number))
+      const people=seats?this.seated.filter(p=>seats.includes(p.number)):this.players
       if(!people.length) continue
       this.prompts=new Map(people.map(p=>[p.number,prompt(p.number,this)]))
       this.given.set(this.current,new Map())
-      this.held=!!this.current.show
+      this.held=!!show || !!cards
       return
     }
     this.phase='result'
     this.prompts.clear()
-    this.held=false
+    // The TV has something to stage before the phones hear about it.
+    this.held=!!this.rules.hidden
   }
 
+  get voting() { return this.phase==='step' && !!this.current.step.vote }
   get opening() { return this.phase==='step' && this.index===this.first && !this.revealing }
   get fewest() { return this.game.fewest ?? 2 }
   get nudgeAfter() { return this.phase==='step'?Math.round(this.current.step.seconds*.7):Infinity }
   get progress() { return this.phase==='step'?this.given.get(this.current)!:new Map<number,unknown>() }
   get crowd() {
-    return this.phase==='result'?[]:this.players.filter(({number:n})=>
+    return this.phase==='result'?[]:this.seated.filter(({number:n})=>
       this.prompts.has(n) && (this.progress.has(n) || !this.excused.has(n)))
   }
   get pending() { return this.crowd.filter(({number:n})=>!this.progress.has(n) && !this.missed.has(n)) }
@@ -111,14 +126,22 @@ export class StepRound extends Round {
       return 'Please check your answer.'
     this.drafts.set(seat,value)
   }
+  /** Send what somebody had so far. */
+  private keep(seat:number) {
+    if(!this.drafts.has(seat) || this.accept(seat,this.drafts.get(seat))) return false
+    this.kept.add(seat)
+    return true
+  }
   expire() {
     if(this.seconds!==0) return false
     this.timer=undefined
     const {timeout}=this.current.step
     for(const {number:seat} of this.pending){
-      const drafted=this.drafts.has(seat) && !this.accept(seat,this.drafts.get(seat))
-      if(drafted || timeout && !this.accept(seat,timeout(this.prompts.get(seat)))) this.timedOut.add(seat)
-      else this.missed.add(seat)
+      if(this.keep(seat)) continue
+      if(timeout && !this.accept(seat,timeout(this.prompts.get(seat)))) {
+        this.timedOut.add(seat)
+        this.standIns.set(this.current,new Set(this.timedOut))
+      } else this.missed.add(seat)
     }
     return true
   }
@@ -130,25 +153,47 @@ export class StepRound extends Round {
     } else this.open()
     return true
   }
-  canLose(_people:Seat[],rest:number) { return rest>=this.fewest }
+  /** This must not depend on who has the hidden role, or the button would tell. */
+  canLose(_people:Seat[],rest:number) {
+    const last=this.phase==='step' && this.index===this.rules.play.length-1
+    // Nothing is left to play after the last answers, so fewer people can finish it.
+    return rest>=(last && !this.opening?Math.min(2,this.fewest):this.fewest)
+  }
   excuse(people:Seat[]) {
-    for(const {number:seat} of people) {
-      // What the TV already has of an unfinished answer still counts.
-      if(this.phase==='step' && !this.progress.has(seat) && this.drafts.has(seat) && !this.accept(seat,this.drafts.get(seat))) this.timedOut.add(seat)
-      this.excused.add(seat)
+    const {hidden}=this.rules
+    // What the TV already has of an unfinished answer still counts.
+    if(this.phase==='step' && !this.held) for(const {number:seat} of people) if(!this.progress.has(seat)) this.keep(seat)
+    if(hidden && this.opening) {
+      const left=this.players.map(p=>p.number).filter(seat=>this.progress.has(seat) || !this.excused.has(seat) && !people.some(p=>p.number===seat))
+      // Before the phones wake up it is always a new deal, so that tells nothing either.
+      if(this.held || left.length<this.fewest || !left.includes(hidden.seat)) return false
     }
+    for(const {number:seat} of people) this.excused.add(seat)
     return true
   }
-  points() { return new Map(this.players.map(({number:n})=>[n,this.rules.score(n,this)])) }
+  redeal(players:Seat[]) {
+    const next=new StepRound(this.game,players,this.id+1,this.turn,this.seated), {coach}=next.rules.play[0]
+    // Nobody has seen a question yet, so the TV has nothing to explain.
+    next.rules.brief=this.held?this.rules.brief:
+      [this.game.redeal ?? '🔄 Fresh start! A new one for everybody who’s here.',...coach?[coach]:[]]
+    next.held=true
+    return next
+  }
+  /** Everybody who took part. Somebody the host went on without, and who never answered, keeps their old total. */
+  points() {
+    const answered=(seat:number)=>[...this.given.values()].some(answers=>answers.has(seat))
+    return new Map(this.seated.filter(p=>answered(p.number) || this.players.includes(p) && !this.excused.has(p.number))
+      .map(({number:n})=>[n,this.rules.score(n,this)]))
+  }
   result() { return this.rules.result(this) }
   view(seat:number):RoundView {
     const base={id:this.id,variant:this.rules.variant,phase:this.phase,prompt:''}
     const seconds=this.seconds, paused=this.timer?.pausedAt!==undefined
-    if(this.phase==='result') return {...base,sent:false,...this.seated.some(p=>p.number===seat)?
+    if(this.phase==='result') return this.held?{...base,sent:false,wait:true}:{...base,sent:false,...this.seated.some(p=>p.number===seat)?
       {result:this.result(),score:this.score(seat)}:{wait:true}}
     if(this.held || !this.prompts.has(seat)) return {...base,sent:false,wait:true,...!this.held && {seconds,paused}}
     const sent=this.progress.has(seat), missed=this.missed.has(seat)
-    return {...base,sent:sent || missed,abstained:missed,auto:this.timedOut.has(seat),seconds,paused,
-      step:{name:this.names[this.index],index:this.index,prompt:sent || missed?undefined:this.prompts.get(seat)}}
+    return {...base,sent:sent || missed,abstained:missed,auto:this.timedOut.has(seat),kept:this.kept.has(seat),seconds,paused,
+      step:{name:this.stepName,index:this.index,prompt:sent || missed?undefined:this.prompts.get(seat)}}
   }
 }

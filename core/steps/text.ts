@@ -10,10 +10,10 @@ export function tidy(value:unknown,limit:number):string|null {
 }
 
 /** A short typed answer on one line. Whatever was typed counts when the time runs out. */
-export function textStep({seconds,limit,placeholder='Your answer',button='Send'}:
-  {seconds:number; limit:number; placeholder?:string; button?:string}) {
+export function textStep({seconds,limit,placeholder='Your answer',button='Send',timeout}:
+  {seconds:number; limit:number; placeholder?:string; button?:string; timeout?:()=>string}) {
   return defineStep<Question,string>({
-    seconds,
+    seconds,timeout,
     valid:(answer):answer is string=>!!answer && tidy(answer,limit)===answer,
     phone(root,prompt,submit,draft) {
       const label=showQuestion(root,prompt)

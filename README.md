@@ -60,7 +60,7 @@ Watch the paw ring empty in Copycats, read the print deadline in Front Page Face
 
 The TV starts the clock after the instructions. Copycats allows 30 seconds for text, 60 for sketches, 20 for snacks and 15 for the meter. Front Page Faces gives 90 seconds. Noise Complaint gives 45. Wild Cards allows 60 seconds for two answers or 35 for the finale, then 12 seconds per paired vote or 25 for the finale. The TV and host phone can add 15 seconds repeatedly. During the last ten seconds the clocks turn red and the TV ticks faster. With narration on, an available local English voice warns at ten seconds or at five if the narrator was busy.
 
-At zero, the TV fills missing Copycats answers and uses an emoji for an unfinished photo. Noise Complaint sends three beat positions to the TV as you edit. When time runs out, your chosen sounds stay in place and the TV fills any gaps with different sounds from your eight pads. Late votes abstain. With no votes, nobody earns points. Card order is shuffled once per round. Photo ballots use numbered editions until voting ends.
+At zero, the TV sends what a Copycats player has so far, fills in missing answers and uses an emoji for an unfinished photo. Noise Complaint sends three beat positions to the TV as you edit. When time runs out, your chosen sounds stay in place and the TV fills any gaps with different sounds from your eight pads. Late votes abstain. With no votes, nobody earns points. Card order is shuffled once per round. Photo ballots use numbered editions until voting ends.
 
 The TV keeps prompts, entries and the countdown in view. Open **•••** for the current action, extra time, pause, sound and returning to the lobby. Opening the menu leaves the clock running. Tap outside it to close it.
 

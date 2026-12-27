@@ -1,19 +1,23 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { RoundState } from '../core/RoundState'
+import { StepRound } from '../core/StepRound'
 import { games } from '../src/catalog'
 
-function deal(id='copycats', turn=1) {
-  const game=games.find(g=>g.id===id)!
-  const seats=Array.from({length:6},(_,i)=>({number:i+1,i,name:'Seat '+(i+1),local:false,online:true}))
-  const r=new RoundState(game.round!,seats,1,turn)
+const six=()=>Array.from({length:6},(_,i)=>({number:i+1,i,name:'Seat '+(i+1),local:false,online:true}))
+function deal(id:string, turn=1) {
+  const r=new RoundState(games.find(g=>g.id===id)!.round!,six(),1,turn)
   let now=0
   r.clock=()=>now
   return {r,wait(ms:number){now+=ms}}
 }
 
 test('TV clock starts only with the prompt, survives redraws, pauses and extends precisely',()=>{
-  const {r,wait}=deal()
+  // Every kind of round shares this clock.
+  const r=new StepRound(games.find(g=>g.id==='copycats')!.play!,six(),1), clue=r.rules.play[0]
+  let now=0
+  const wait=(ms:number)=>{now+=ms}
+  r.clock=()=>now
   r.held=true
   r.startTimer()
   wait(20000)
@@ -34,24 +38,24 @@ test('TV clock starts only with the prompt, survives redraws, pauses and extends
   assert.ok(r.pauseTimer(false))
   wait(43749)
   assert.equal(r.seconds,1)
-  assert.equal(r.act(1,'write:1','Tuna'),undefined)
+  assert.equal(r.act(1,'step:1:0','Tuna'),undefined)
   wait(1)
   assert.equal(r.seconds,0)
   assert.ok(!r.extend() && !r.pauseTimer(true))
-  assert.ok(r.act(2,'write:1','Late'))
+  assert.ok(r.act(2,'step:1:0','Late'))
   assert.ok(r.expire() && !r.expire())
   assert.ok(r.ready && r.timedOut.size===5)
-  assert.equal(r.entries.get(1),'Tuna')
+  assert.equal(r.answers(clue).get(1),'Tuna')
   assert.ok(!r.view(1).auto && r.view(2).auto && r.view(2).sent)
   assert.ok(r.advance())
   assert.equal(r.seconds,undefined)
   assert.ok(!r.view(2).auto && !r.view(2).sent)
-  assert.equal(r.timedOut.size,5)
+  assert.ok(!r.standIn(clue,1) && r.standIn(clue,2),'the result still knows')
 })
 
-test('every game and Copycats activity produces valid timeouts for each private prompt',()=>{
+test('every game produces valid timeouts for each private prompt',()=>{
   for(const [id,limits] of Object.entries({
-    copycats:[30,60,20,15], 'front-page-faces':[90], 'noise-complaint':[45]
+    'front-page-faces':[90], 'noise-complaint':[45]
   })){
     for(const [i,seconds] of limits.entries()){
       const {r,wait}=deal(id,i+1)
@@ -135,11 +139,11 @@ test('sound drafts are private and expiry fills only gaps in the latest arrangem
   assert.ok(r.game.valid(filled,r.rules.prompt(2)))
   assert.ok(r.advance())
   assert.ok(r.act(1,'draft:1',latest))
-  assert.ok(deal().r.act(1,'draft:1','1234'))
+  assert.ok(deal('front-page-faces').r.act(1,'draft:1','1234'))
 })
 
 test('a new game can keep a text draft and score it without engine changes',()=>{
-  const seats=deal().r.players.slice(0,3)
+  const seats=deal('noise-complaint').r.players.slice(0,3)
   const r=new RoundState({
     create:()=>({title:'Test',question:'Pick',prompt:()=>'',reveal:'Done',
       score:(seat,round)=>round.count(seat)*5}),

@@ -59,6 +59,8 @@ export function playthrough(game:LobbyGame) {
         }
         assert.ok([...r.points().values()].every(Number.isFinite))
         assert.ok(r.result())
+        if(r.held) for(const p of r.players) assert.ok(t.view(p.number).wait)
+        r.held=false
         // The TV still asks for all of these while it shows the result.
         assert.deepEqual([r.pending.length,r.crowd.length,r.progress.size,r.seconds,r.nudgeAfter,r.opening],[0,0,0,undefined,Infinity,false])
         match.record(r)
@@ -84,8 +86,8 @@ export function playthrough(game:LobbyGame) {
 
     test(name+': someone leaves for good',()=>{
       for(const early of [true,false]) {
-        const t=table(game,size), r=t.deal()
-        let now=1e6
+        const t=table(game,size)
+        let r=t.deal(), now=1e6
         const absence=new Absence(()=>now), gone=r.players.at(-1)!
         if(!early) while(r.opening) {
           r.held=false
@@ -104,7 +106,13 @@ export function playthrough(game:LobbyGame) {
               // Too few players left is a fair answer. The TV says so and the host decides.
               if(!offer.enough) { assert.ok(size-1<r.fewest); break }
               assert.deepEqual(offer.people,[gone])
-              assert.equal(absence.skip(r,offer.key),r)
+              const next=absence.skip(r,offer.key)!
+              if(next!==r) {
+                // Only a hidden role may be dealt again, and never with the missing player.
+                assert.ok(r.rules.hidden && early && next.held && !next.players.includes(gone))
+                t.room.round=r=next
+                continue
+              }
             }
             assert.ok(r.ready)
           }

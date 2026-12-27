@@ -59,6 +59,8 @@ async function run() {
         await p.locator('#cast button').nth(i).tap()
         await p.locator('#profile').waitFor()
       }
+      // Copycats runs on steps. The other games still have a write and a vote phase.
+      const writing=index===0?'[data-phase=step]:not([data-step=vote])':'[data-phase=write]', voting=index===0?'[data-step=vote]':'[data-phase=vote]'
       const [boss,,,kiddo]=phones, others=phones.slice(0,3)
       const host=()=>boss.locator('#hostNext:enabled').tap()
       const seat=kiddo.url()
@@ -67,7 +69,7 @@ async function run() {
       await host()
       await tv.locator('#partyRound[data-phase=brief]').waitFor()
       const send=async (p:Page)=>{
-        const round=p.locator('#round[data-phase=write]')
+        const round=p.locator('#round'+writing)
         await round.waitFor()
         if(await round.locator('canvas:visible').count() && index===0) {
           const box=(await round.locator('canvas').boundingBox())!
@@ -83,7 +85,7 @@ async function run() {
         await round.locator(index===0?'form button':index===1?'[data-print]':'[data-submit]').tap()
       }
       const vote=(voters:Page[],choices:number)=>Promise.all(voters.map(async p=>{
-        await p.locator('#round[data-phase=vote] [data-vote]').first().waitFor({timeout:60000})
+        await p.locator('#round'+voting+' [data-vote]').first().waitFor({timeout:60000})
         assert.equal(await p.locator('[data-vote]').count(),choices)
         await p.locator('[data-vote]').first().tap()
       }))
@@ -92,7 +94,7 @@ async function run() {
       // Round one with everybody, so there is a score to keep.
       await host()
       await Promise.all(phones.map(send))
-      await tv.locator('#partyRound[data-phase=vote]').waitFor()
+      await tv.locator('#partyRound'+voting).waitFor()
       await host()
       await vote(phones,3)
       await kiddo.locator('#roundScore').waitFor({timeout:20000})
@@ -105,7 +107,7 @@ async function run() {
       await tv.locator('#partyRound[data-phase=brief]').waitFor()
       await tv.evaluate('Math.random=window.dice')
       await host()
-      await kiddo.locator('#round[data-phase=write]').waitFor()
+      await kiddo.locator('#round'+writing).waitFor()
       await kiddo.goto('about:blank')
       await Promise.all(others.map(send))
       await tv.locator('strong.waiting').filter({hasText:'Waiting for #4 Kiddo   •   Wake your phone'}).waitFor()
@@ -140,7 +142,7 @@ async function run() {
         await host()
         await Promise.all(others.map(send))
       }
-      await tv.locator('#partyRound[data-phase=vote] article').first().waitFor({timeout:15000})
+      await tv.locator('#partyRound'+voting+' article').first().waitFor({timeout:15000})
       assert.equal(await tv.locator('#partyRound article').count(),3)
       await snap(tv,'three')
       await host()
@@ -154,7 +156,7 @@ async function run() {
       await host()
       await tv.locator('#partyRound[data-phase=brief]').waitFor()
       await host()
-      await kiddo.locator('#round[data-phase=write]').waitFor()
+      await kiddo.locator('#round'+writing).waitFor()
       assert.equal(await tv.locator('#partyRound article').count(),4,'Back in for the next question')
       await snap(tv,'back')
       console.log(title+' went on without a missing phone'+(again?', dealt again':'')+' and took it back.')

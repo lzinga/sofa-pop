@@ -80,7 +80,8 @@ test('at the deadline a draft counts, then a fallback, and otherwise there is no
   assert.ok(t.draft(3,'x'.repeat(21)),'too long to keep')
   t.late()
   assert.deepEqual([...t.r.answers(a)],[[1,'Sent'],[2,'Half a th']])
-  assert.ok(t.r.view(2).auto && t.r.view(2).sent)
+  assert.ok(t.r.view(2).kept && !t.r.view(2).auto && t.r.view(2).sent)
+  assert.ok(!t.r.standIn(a,2))
   assert.ok(t.r.view(3).abstained && !t.r.view(3).auto)
   assert.equal(t.act(3,'Late'),'Time is up.')
   const d=b.ask({question:'Draw'}), u=new StepRound(defineRound({steps:{b},deal:()=>({title:'',brief:[],play:[d],score:()=>0,result:()=>''})}),t.seats,1,1,t.seats)
@@ -90,6 +91,7 @@ test('at the deadline a draft counts, then a fallback, and otherwise there is no
   now=1e9
   assert.ok(u.expire())
   assert.equal(u.answers(d).size,4)
+  assert.ok(u.standIn(d,1) && u.view(1).auto)
 })
 
 test('a TV-only check refuses with its own words and never reaches the phone',()=>{
@@ -183,4 +185,49 @@ test('somebody who missed the round still sees the result',()=>{
   r.advance()
   assert.equal(r.view(3).result,'Done')
   assert.ok(!r.view(3).wait)
+})
+
+test('dealt cards hold the phones, and a vote is a vote everywhere',()=>{
+  const a=say.ask({question:'A'}), v=accuse.ask(seat=>({question:'Who?',entries:[1,2,3,4].filter(n=>n!==seat).map(n=>({seat:n,label:'P'+n}))}),{cards:{from:a}})
+  const t=table([a,v]), {r}=t
+  assert.ok(!r.voting)
+  for(const p of t.seats)t.act(p.number,'Hi')
+  r.advance()
+  assert.ok(r.held && r.voting && r.view(1).wait)
+  assert.deepEqual([...r.order].sort(),[1,2,3,4])
+  t.open()
+  for(const p of t.seats)t.act(p.number,p.number%4+1)
+  r.advance()
+  assert.ok(!r.held && !r.voting,'only a hidden role holds the result')
+})
+
+test('somebody who was not dealt in may join a step that says so, and only what they do counts',()=>{
+  const seats:Seat[]=[1,2,3,4,5].map(n=>({i:n-1,number:n,name:'P'+n,online:n<5,local:false}))
+  const a=say.ask({question:'A'}), b=say.ask({question:'B'},{who:r=>r.seated.map(p=>p.number)})
+  const game=defineRound({steps:{say},deal:()=>({title:'T',brief:['Go'],play:[a,b],score:()=>1,result:()=>'Done'})})
+  const play=(late:boolean)=>{
+    const r=new StepRound(game,seats.slice(0,3),1,1,seats), act=(n:number)=>r.act(n,'step:1:'+r.index,'Hi')
+    assert.ok(act(4),'not the first step')
+    for(const n of [1,2,3])act(n)
+    r.advance()
+    assert.deepEqual(r.pending.map(p=>p.number),[1,2,3],'nobody waits for the others')
+    if(late)assert.equal(act(4),undefined)
+    for(const n of [1,2])act(n)
+    // The last answers are in, so two people are enough to finish.
+    assert.ok(r.canLose([seats[2]],2))
+    r.excuse([seats[2]])
+    assert.ok(r.ready && r.advance())
+    return [...r.points().keys()]
+  }
+  assert.deepEqual(play(false),[1,2,3],'an earlier answer still counts')
+  assert.deepEqual(play(true),[1,2,3,4])
+})
+
+test('a player who leaves without a single answer keeps their old total',()=>{
+  const a=say.ask({question:'A'}), t=table([a])
+  for(const n of [1,2,3])t.act(n,'Hi')
+  t.seats[3].online=false
+  t.r.excuse([t.seats[3]])
+  t.r.advance()
+  assert.deepEqual([...t.r.points().keys()],[1,2,3])
 })

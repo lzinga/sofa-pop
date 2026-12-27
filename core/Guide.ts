@@ -82,7 +82,7 @@ export function showGuide(scene:PartyScene,game:LobbyGame,start?:()=>void,cancel
       card.classList.add('telling')
     }})
   })
-  const info=[game.round && game.rounds ? game.rounds+' rounds' : '',game.scoring].filter(Boolean)
+  const info=[(game.round || game.play && !game.play.rounds) && game.rounds ? game.rounds+' rounds' : '',game.scoring].filter(Boolean)
   if(info.length)element('p',root,info.join('   •   '))
   // The round screen names the player who has the button.
   if(start) element('p',root).id='lead'

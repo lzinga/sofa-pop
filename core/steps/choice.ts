@@ -1,13 +1,13 @@
 import { defineStep, showQuestion, type Question } from './step'
 
 /** Large buttons, one per line. Each keeps the letter it has on the TV, even if some are left out. */
-export function buttons(root:HTMLElement,labels:(string|undefined)[],press:(index:number)=>void) {
+export function buttons(root:HTMLElement,labels:(string|undefined)[],press:(index:number)=>void,letters=true) {
   labels.forEach((text,i)=>{
     if(text===undefined) return
     const button=document.createElement('button')
     button.type='button'
     button.dataset.pick=letter(i)
-    button.textContent=letter(i)+' · '+text
+    button.textContent=(letters?letter(i)+' · ':'')+text
     button.onclick=()=>press(i)
     root.append(button)
   })

@@ -18,8 +18,8 @@
 #partyRound[data-game=copycats] article{border:.45vh solid #31162f;box-shadow:0 .8vh #31162f}
 #partyRound[data-game=copycats]:not(.dense) article header{flex-direction:column}
 #partyRound[data-game=copycats] .portrait{transform-origin:50% 90%;filter:drop-shadow(0 .4vh #34162f33)}
-#partyRound[data-game=copycats][data-variant=drawing]:not([data-phase=write]) article header{flex-direction:row}
-#partyRound[data-game=copycats][data-variant=drawing]:not([data-phase=write]) .portrait{width:6vh}
+#partyRound[data-game=copycats][data-variant=drawing]:is([data-step=vote],[data-phase=result]) article header{flex-direction:row}
+#partyRound[data-game=copycats][data-variant=drawing]:is([data-step=vote],[data-phase=result]) .portrait{width:6vh}
 #partyRound[data-game=copycats] article.sent,#partyRound[data-game=copycats] article.winner{border-color:#fff1b9}
 #partyRound.dense[data-game=copycats] article [data-sketch]{max-width:22.5vh!important;max-height:15vh!important}
 /* Both questions need two lines under the results. */
@@ -34,10 +34,16 @@
   #partyRound.motion[data-game=copycats] article:nth-child(even) .portrait{animation-delay:-.25s}
 }
 
+/* Everybody is busy answering. */
+#partyRound:not(.dense)[data-game=copycats][data-phase=step] main:not(.dealt){gap:2.4vh}
+#partyRound:not(.dense)[data-game=copycats][data-phase=step] main:not(.dealt) article>div{font-size:3.7vh}
+#partyRound:not(.dense)[data-game=copycats][data-phase=step]:not([data-step=vote]) #progress{font:3.5vh Lilita}
+#partyRound.dense[data-game=copycats][data-phase=step] main:not(.dealt) .portrait{width:6vh}
+
 /* The TV question is what most cats were asked. The clues and the argument get the room. */
-#partyRound[data-game=copycats][data-phase=vote] h1{width:92vw;white-space:pre-line;text-wrap:balance;line-height:1.12}
-#partyRound[data-game=copycats][data-phase=vote] h1::first-line{font-size:3.4vh;color:#ffe08a}
-#partyRound[data-game=copycats][data-phase=vote] #progress{font:3.5vh/1.15 Lilita;color:#ffe9a8;text-wrap:balance}
+#partyRound[data-game=copycats][data-step=vote] h1{width:92vw;white-space:pre-line;text-wrap:balance;line-height:1.12}
+#partyRound[data-game=copycats][data-step=vote] h1::first-line{font-size:3.4vh;color:#ffe08a}
+#partyRound[data-game=copycats][data-step=vote] #progress{font:3.5vh/1.15 Lilita;color:#ffe9a8;text-wrap:balance}
 #partyRound[data-game=copycats] .said{font:4.2vh/1.1 Lilita}
 #partyRound.dense[data-game=copycats] .said{font-size:3.1vh}
 #partyRound:not(.dense)[data-game=copycats][data-variant=snack] article>div>div{font:3.7vh/1.25 Lilita}
@@ -76,7 +82,7 @@
   /* The real question lands as the discussion starts. */
   #partyRound.motion[data-game=copycats] h1.asked{animation:catAsked .45s ease-out}
   /* Tickets turn over in place, so nothing slides outside the grid. */
-  #partyRound.motion[data-game=copycats][data-phase=vote] article{animation:catDeal .4s ease-out calc(var(--i)*.14s) backwards}
+  #partyRound.motion[data-game=copycats][data-step=vote] article{animation:catDeal .4s ease-out calc(var(--i)*.14s) backwards}
   #partyRound.motion[data-game=copycats][data-phase=result] article{animation:catSweat .8s ease-in-out calc(var(--i)*.1s) 2}
   #partyRound.motion[data-game=copycats][data-phase=result] article.winner{
     animation:catSweat .8s ease-in-out calc(var(--i)*.1s) 2,catPlain .15s var(--unmask) backwards,catUnmask .6s ease-out var(--unmask);z-index:1
@@ -103,7 +109,7 @@
 #partyRound.motion[data-game=copycats][data-phase=result][data-skipped] article.winner{animation:catUnmask .6s ease-out!important}
 @keyframes catVerdict{0%{color:#0000;text-shadow:none}1%{transform:scale(1.25)}100%{transform:none}}
 
-#partyRound:not(.dense)[data-game=copycats]:is([data-phase=vote],[data-phase=result]):not([data-variant=drawing]) .portrait{width:19vh}
+#partyRound:not(.dense)[data-game=copycats]:is([data-step=vote],[data-phase=result]):not([data-variant=drawing]) .portrait{width:19vh}
 #partyRound:not(.dense)[data-game=copycats] .said{font-size:4.7vh}
 
 /* Second Dinner kitchen clock. The rim empties around the paw. */

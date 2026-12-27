@@ -51,7 +51,7 @@ async function run() {
     const spoken=/\/(?:shared|copycats|front-page-faces|noise-complaint)-[^/]+\.mp3$/
     // Reading a Copycats question before the vote would give it away.
     const early:string[]=[]
-    tv.on('request',r=>{ if(/copycats-prompt-/.test(r.url())) void tv.locator('#partyRound').getAttribute('data-phase').then(p=>{ if(p!=='vote' && p!=='result') early.push(r.url()+' '+p) },()=>{}) })
+    tv.on('request',r=>{ if(/copycats-prompt-/.test(r.url())) void tv.locator('#partyRound').evaluate(el=>el.dataset.step ?? el.dataset.phase).then(p=>{ if(p!=='vote' && p!=='result') early.push(r.url()+' '+p) },()=>{}) })
     const screen=async (name:string) => {
       const canvas=tv.locator('canvas[aria-label*="'+name+'"]')
       await canvas.waitFor()
@@ -138,6 +138,8 @@ async function run() {
     }
     const used = new Set<string>()
     for (const [index,title] of ['Copycats','Front Page Faces','Noise Complaint'].entries()) {
+      // Copycats runs on steps. The other games still have a write and a vote phase.
+      const writing=index===0?'[data-phase=step]:not([data-step=vote])':'[data-phase=write]', voting=index===0?'[data-step=vote]':'[data-phase=vote]'
       const gameSlug=title.toLowerCase().replaceAll(' ','-')
       // Run one game at a time, for example SOFA_GAME=copycats, to split the suite.
       if(process.env.SOFA_GAME && process.env.SOFA_GAME!==gameSlug) continue
@@ -202,7 +204,7 @@ async function run() {
       await tv.locator('strong.paused').filter({hasText:'Paused'}).waitFor()
       /** The TV has the floor: every phone says so and shows nothing else. */
       async function floor(phase:string,name?:string) {
-        await tv.locator('#partyRound[data-phase='+phase+']').waitFor()
+        await tv.locator(phase==='vote'?'#partyRound'+voting:'#partyRound[data-phase='+phase+']').waitFor()
         await Promise.all(family.map(async p=>{
           await p.locator('#round[data-phase=wait]').waitFor()
           assert.equal(await p.locator('#roundHeading').innerText(),'Look at the TV!')
@@ -222,16 +224,16 @@ async function run() {
         assert.ok(await tv.locator('#brief p').count())
         if(slug===gameSlug)await floor('brief',slug+'-brief')
         else {
-          await Promise.all(family.map(p=>p.locator('#round[data-phase=write]').waitFor()))
+          await Promise.all(family.map(p=>p.locator('#round'+writing).waitFor()))
           await main()
         }
         await tv.locator('#coach').waitFor()
-        await family[0].locator('#round[data-phase=write]').waitFor()
-        await boss.locator('#round[data-phase=write]').waitFor()
+        await family[0].locator('#round'+writing).waitFor()
+        await boss.locator('#round'+writing).waitFor()
         await bar(false)
         const stories:string[][]=[]
         const prompts=await Promise.all(family.map(async (p,i)=>{
-          const round=p.locator('#round[data-phase="write"]')
+          const round=p.locator('#round'+writing)
           await round.waitFor()
           if(slug==='drawing') {
             const canvas=round.locator('canvas')
@@ -303,7 +305,7 @@ async function run() {
           return round.locator('h2').last().innerText()
         }))
         if(index===0) {
-          const roles=await Promise.all(family.map(p=>p.locator('#roundBody [data-role]').innerText()))
+          const roles=await Promise.all(family.map(p=>p.locator('#roundBody [data-note]').innerText()))
           for(const [i,q] of prompts.entries())assert.equal(roles[i],prompts.filter(p=>p===q).length===1?'You’re the copycat':'You’re a regular cat')
           assert.equal(new Set(prompts).size,2)
           assert.equal(prompts.filter(q=>prompts.filter(x=>x===q).length===1).length,1)
@@ -318,6 +320,8 @@ async function run() {
         if(slug===gameSlug) await boss.reload()
         await boss.locator('#round[data-sent="true"]').waitFor()
         await bar(true)
+        // No clock once everybody has answered.
+        await boss.locator('#phoneTimer').waitFor({state:'hidden'})
         if(slug===gameSlug) await snap(boss,slug+'-host-sent')
         await main()
         if(index===2) assert.equal(await tv.locator('[data-play]:disabled').count(),4)
@@ -336,7 +340,7 @@ async function run() {
           assert.ok(asked.includes(common) && !asked.includes(odd),'Everybody sees the common question')
         }
         const votes=await Promise.all(family.map(async p=>{
-          const buttons=p.locator('#round[data-phase="vote"] [data-vote]:enabled')
+          const buttons=p.locator('#round'+voting+' [data-vote]:enabled')
           await buttons.first().waitFor()
           assert.equal(await buttons.count(),3)
           return buttons
@@ -419,7 +423,7 @@ async function run() {
           await main()
           await tv.getByText('Round 1 of 4').waitFor()
         }
-        await Promise.all(family.map(p=>p.locator(slug==='meter'?'#round[data-phase=wait]':'#round[data-phase=write]').waitFor()))
+        await Promise.all(family.map(p=>p.locator(slug==='meter'?'#round[data-phase=wait]':'#round'+writing).waitFor()))
       }
       if(index===2) await clockwork()
       if(remote) {

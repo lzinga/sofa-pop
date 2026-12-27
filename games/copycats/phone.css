@@ -6,12 +6,13 @@
 body:has(#round[data-game=copycats]:not([hidden])) main{border-top:10px dashed #e96758}
 
 /* Keep the role ticket the same size and colour for both teams. */
-#round[data-game=copycats] #roundBody>[data-role]{width:min(100%,220px);text-transform:none;white-space:nowrap}
+#round[data-game=copycats] #roundBody>[data-note]{width:min(100%,220px);text-transform:none;white-space:nowrap}
 #round[data-game=copycats] #roundBody h2{font-size:clamp(22px,7.2vw,32px);line-height:1.1;display:grid;align-items:center;min-height:3.3em;margin:6px auto 10px;text-wrap:balance}
+/* The ballot needs the room for up to nine names. */
+#round[data-game=copycats][data-step=vote] #roundBody h2{font-size:24px;min-height:0;margin:0 auto 14px}
 #round[data-game=copycats] #roundBody:has([data-draw]){-webkit-user-select:none;user-select:none}
 #round[data-game=copycats] #roundBody form input{font-size:22px;min-height:58px;text-align:center}
 #round[data-game=copycats] #roundBody form output{display:block;min-height:24px;font:18px Lilita;color:#6b4a5f}
-#round[data-game=copycats] #roundBody form output.over{color:#9b2539}
 #round[data-game=copycats] #roundBody :is(form button,[data-submit],[data-send-drawing]){display:block;width:100%;min-height:58px;margin:12px auto 5px!important;font-size:24px}
 #round[data-game=copycats] #roundBody>output{display:block;font:52px/1.1 Lilita}
 #round[data-game=copycats] #roundBody input[type=range]{height:64px;padding:0 10px;accent-color:#b02458;touch-action:pan-y}

@@ -152,9 +152,10 @@ window.play = async (id, size, matches) => {
   if (game.play) {
     // Steps may come in any order, so follow the round and answer whatever it asks.
     const length = game.play.rounds?.(players) ?? game.rounds ?? 1
-    for (let n=1; n<=length; n++) {
+    for (let n=1; n<=matches*length; n++) {
       const round = room.round
       await check(n+'-brief')
+      if (players > 4 && round.held) await missing(n+'-brief-away',[3,5])
       next()
       for (let guard=0; round.phase !== 'result'; guard++) {
         if (guard > 200) throw Error(id+' never ends')
@@ -164,8 +165,17 @@ window.play = async (id, size, matches) => {
           next()
           continue
         }
-        if (round.held) next()
+        if (round.held) {
+          await check(stage+'-held')
+          next()
+        }
         await check(stage)
+        // The longest line about late players.
+        Object.defineProperty(round,'nudgeAfter',{value:0,configurable:true})
+        view.update()
+        await check(stage+'-late')
+        delete round.nudgeAfter
+        view.update()
         // Two people drop out while everybody else has answered.
         const away = !round.index && players > 4 ? [3,5] : [], crowd = [...round.crowd]
         for (const {number} of crowd.sort((a,b) => away.includes(a.number)-away.includes(b.number))) {
@@ -176,18 +186,32 @@ window.play = async (id, size, matches) => {
           const {name,index,prompt} = round.view(number).step
           // The longest thing the phone lets people send.
           const texts = [72,64,56,48,40,32,24,16,8].map(size => number+' '+long.slice(0,size-2).trim())
-          const value = sample(game.play.steps[name],prompt,number,texts)
+          // Odd rounds pile on one player, even rounds scatter the votes. The last one spares a hidden role.
+          const spared = (n-1)%length === length-1 ? round.rules.hidden?.seat : undefined
+          const suspects = prompt.entries?.map(e => e.seat).filter(seat => seat !== spared)
+          const value = suspects ? suspects.includes(5) && n%2 ? 5 : suspects[n%2 ? 0 : number%suspects.length] :
+            sample(game.play.steps[name],prompt,number,texts)
           const issue = round.act(number,'step:'+round.id+':'+index,value)
           if (issue) throw Error(id+' '+stage+' refused: '+issue)
         }
+        if (players === 10) round.standIn = () => true
         view.update()
+        next()
+      }
+      if (round.held) {
+        await check(n+'-suspense')
         next()
       }
       await check(n+'-result')
       if (players > 4) await missing(n+'-result-away',[3,5])
       next()
+      if (n%length) continue
+      await check('final')
+      room.round.podium = true
+      view.update()
+      await check('final-rematch')
+      if (n < matches*length) next()
     }
-    await check('final')
     document.querySelector('#partyRound #return').click()
     if (document.querySelector('#partyRound')) throw Error(id+' did not return to the lobby')
     return

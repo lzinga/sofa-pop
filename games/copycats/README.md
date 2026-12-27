@@ -16,9 +16,9 @@ Run `npm start`, open the TV page and choose **Host a party → Copycats → Pla
 | Unmasking | Every suspect sweats behind a question mark for 2 seconds | Look at the TV! | After 3 seconds |
 | Result | The copycat, both questions, votes and points | Own points | After 6 seconds |
 
-After round one the next question opens on phones during the brief. The timer starts once the brief ends. The host can add 15 seconds per tap. At zero the TV supplies a random valid answer or a cartoon sketch, marked Auto after voting. Missing votes abstain. No votes means no points.
+After round one the next question opens on phones during the brief. The timer starts once the brief ends. The host can add 15 seconds per tap. At zero the TV takes whatever a phone has so far. Somebody with nothing gets a random valid answer or a cartoon sketch, marked Auto after voting. Missing votes abstain. No votes means no points.
 
-The host can press the main button to move on sooner, or **Pause** to stop the clock. The copycat sees the common question for the first time during voting and has to explain their answer. Give the table time to argue. To show the question before the answers instead, delete the `tease` line in `round.ts`.
+The host can press the main button to move on sooner, or **Pause** to stop the clock. The copycat sees the common question for the first time during voting and has to explain their answer. Give the table time to argue. To show the question before the answers instead, put it in the `title` of `clue` in `round.ts`.
 
 A match is four rounds: a text answer, a drawing, two pantry snacks and the Meow Meter. After the final scores, **New game** starts a rematch with fresh questions. Each round picks a random copycat, which can be the same player again.
 
@@ -51,10 +51,10 @@ The roster in **game.json** is shared by the TV, phones, studio and sprite packe
 | Button chimes in the title and lobby | `audio/buttons.ts` |
 | Round sounds, including the unmasking | `audio/round.ts` and `audio/ui/` |
 | Questions | `prompts.ts` |
-| What the TV says before, during and after each activity | `words` and `create` in `round.ts` |
+| What the TV says before, during and after each activity | `words` and `deal` in `round.ts` |
 | Rules screen | `steps` and `scoring` in `game.json` |
 | TV look and the unmasking | `round.css` |
-| Phone inputs | `phone.css`, `draw.ts`, `pantry.ts` |
+| Phone inputs | `phone.css`, `steps` in `round.ts`, `pantry.ts` |
 
 Use square PNGs matching the other actors, currently **336 × 336** with transparent backgrounds. A complete new character needs one roster entry, one PNG and one WAV with the same lowercase ID. Leave the roster order stable during a session. Custom sounds set in the studio are local to that browser. Use **Restore original** there to hear a replaced recording.
 
@@ -72,7 +72,7 @@ To add questions, append a pair to the right list. Either side may become the od
 
 Instructions belong on the TV, in `words` in `round.ts`. Phones show the role in a matching ticket above the question and its input. Never let a TV line hint at who is odd or quote the odd question before the result.
 
-The TV validates submissions against the current activity. Drawing input and rendering live in `draw.ts`. Snack and meter controls live in `pantry.ts`.
+The TV validates submissions against the current activity. Typing, drawing and voting are the shared steps in `core/steps/`. Snack and meter controls live in `pantry.ts`.
 
 ## Checking a change
 
@@ -82,7 +82,7 @@ The TV validates submissions against the current activity. Drawing input and ren
 
 ## The unmasking
 
-`audio/ui/caught.mp3` and `escaped.mp3` contain two seconds of tiptoeing before the hit. That moment is `unmask` in `audio/round.ts` and `--unmask` in `round.css`. Change them together, and keep them below the three seconds in `core/RoundScreen.ts` after which phones get the result. The café band ducks during the wait. If the host skips the wait, the answer shows at once. With **Less motion** or the system reduced-motion setting, the TV also shows the answer at once and plays a short hiss or meow instead.
+`audio/ui/caught.mp3` and `escaped.mp3` contain two seconds of tiptoeing before the hit. That moment is `unmask` in `audio/round.ts` and `--unmask` in `round.css`. Change them together, and keep them below the three seconds of `suspense` in `core/StepShow.ts` after which phones get the result. The café band ducks during the wait. If the host skips the wait, the answer shows at once. With **Less motion** or the system reduced-motion setting, the TV also shows the answer at once and plays a short hiss or meow instead.
 
 ## Atlas
 

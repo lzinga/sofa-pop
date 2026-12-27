@@ -177,7 +177,7 @@ async function run() {
     await release()
     await music()
     for (const [i,phone] of phones.entries()) {
-      const votes = phone.locator('#round[data-phase="vote"] [data-vote]')
+      const votes = phone.locator('#round[data-step="vote"] [data-vote]')
       await votes.first().waitFor()
       assert.deepEqual(await votes.evaluateAll(items=>items.map(el=>el.getAttribute('data-vote')).sort()),
         ['1','2','3','4'].filter(n=>Number(n)!==i+1))

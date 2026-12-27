@@ -20,7 +20,7 @@ Planned changes from the first family playtest are in [PLAYTEST.md](PLAYTEST.md)
 
 ## Choosing how a game runs
 
-Choose one gameplay entry on LobbyGame. **Use play for new games.** It lists reusable steps and leaves the rules to the game. round is the older write-and-vote flow, which the first four games use until they move to steps. live gives phones direct control of a Phaser TV scene. Live games omit round, rounds and scoring. See [the controller example](tests/fixtures/live.ts) and [the live API](core/live.ts). Keep Phaser imports type-only in modules loaded by phones. Use npm run test:live to check input, release and exit. Set SOFA_PEER=1 to exercise local PeerJS.
+Choose one gameplay entry on LobbyGame. **Use play for new games.** It lists reusable steps and leaves the rules to the game. round is the older write-and-vote flow, which Front Page Faces, Noise Complaint and Wild Cards use until they move to steps. live gives phones direct control of a Phaser TV scene. Live games omit round, rounds and scoring. See [the controller example](tests/fixtures/live.ts) and [the live API](core/live.ts). Keep Phaser imports type-only in modules loaded by phones. Use npm run test:live to check input, release and exit. Set SOFA_PEER=1 to exercise local PeerJS.
 
 ## Making a game from steps
 
@@ -32,6 +32,8 @@ Run `npm run new-game -- space-chefs "Space Chefs"`. It makes a small game that 
 - `deal` runs on the TV for each round. It places steps in `play` with `step.ask(prompt, options)` and returns `score` and `result`. Keep secrets in its variables. Only the prompt of a seat ever reaches that phone, so never put the answer in a prompt.
 - Read answers with `round.answers(placed)`. Somebody who ran out of time has none, and every rule must cope with that.
 - `who` limits a step to some seats. `show` and `reveal` draw the TV. `check` refuses an answer for a reason the phone must not know in advance.
+- `cards` deals the answers to an earlier step on the TV before the phones open, as Copycats does before its vote. `aside` is the line beside the count, and `aloud` a recorded question.
+- `hidden` names a seat with a secret role. The TV stages the unmasking first, with the `caught` and `escaped` sounds and styles of the game. If that player is gone before answering, the round is dealt again. See `games/copycats/round.ts`.
 - To change one part of a step, copy it: `{...textStep({seconds:20,limit:12}), valid: ...}`.
 
 `core/steps/` has text, choice, drawing and vote. Put a new step there if it names no game, imports nothing from `games/` or `src/`, and passes `tests/steps.test.ts`. Otherwise keep it in the game's folder. `tests/play.test.ts` plays every such game at its smallest and largest size, including silence and a lost phone. If it cannot guess an answer for a new step, give the step a `sample`.

@@ -193,7 +193,7 @@ test('ten-player rounds protect prompts and entries, reject repeat votes and res
     assert.ok(room.action('phone0','write:1',''))
     for(let i=0;i<10;i++){
       const token='phone'+i
-      const entry:string=title.id==='wild-cards'?JSON.stringify(['Item '+i,'Joke '+i]):title.id==='copycats'?'Item '+i:title.id==='front-page-faces'?'🤩':
+      const entry:string=title.id==='wild-cards'?JSON.stringify(['Item '+i,'Joke '+i]):title.id==='front-page-faces'?'🤩':
         '012'
       assert.equal(room.action(token,'write:1',entry),undefined)
       assert.ok(room.action(token,'write:1',entry))
@@ -222,7 +222,7 @@ test('ten-player rounds protect prompts and entries, reject repeat votes and res
         assert.ok(room.action('phone'+i,'vote:1',2))
       }
       assert.ok(state.advance())
-      assert.match(state.result(),state.rules.odd?/fooled/:/tie/)
+      assert.match(state.result(),/tie/)
     }
     room.round=new RoundState(rules,room.seats,2)
     assert.ok(room.action('phone1','write:1','Old'))
@@ -232,33 +232,13 @@ test('ten-player rounds protect prompts and entries, reject repeat votes and res
   }
 })
 
-test('Second Dinner rotates challenges and validates the specific ticket type on the TV',()=>{
-  const entries=['Can opener','[[1,10,10,15,12],[4,0,160]]','07','10']
-  const bad=[['','x'.repeat(25)],['[]','[[0,1]]','[[0,241,0]]','[[5,3,5]]','[[1,2,3]]'.repeat(4000)],['11','70','09','034'],['-1','11','2.2','01']]
-  const cast=game.cast.slice(0,10).map((actor,i)=>({i,number:i+1,name:actor.name,online:true,local:false}))
-  for(let n=1;n<=32;n++){
-    const round=new RoundState(game.round,cast,n)
-    const mode=(n-1)%4
-    assert.equal(round.rules.variant,['text','drawing','snack','meter'][mode])
-    const prompts=cast.map(p=>round.view(p.number).prompt)
-    assert.equal(prompts.filter(v=>v===round.view(round.rules.odd!).prompt).length,1)
-    assert.equal(new Set(prompts).size,2)
-    for(const entry of bad[mode])assert.ok(round.act(1,'write:'+n,entry))
-    for(const p of cast)assert.equal(round.act(p.number,'write:'+n,entries[mode]),undefined)
-    assert.ok(round.advance())
-    for(const p of cast)assert.equal(round.act(p.number,'vote:'+n,p.number===round.rules.odd?p.number%10+1:round.rules.odd),undefined)
-    assert.ok(round.advance())
-    assert.match(round.result(),/caught/)
-  }
-})
-
 test('while the TV has the floor, phones get no prompt, ballot or result and cannot act',()=>{
   const seats=game.cast.slice(0,4).map((actor,i)=>({i,number:i+1,name:actor.name,online:true,local:false}))
   for(const {id,round:rules} of games){
     if(!rules) continue
     const r=new RoundState(rules,seats,1)
     const match=new Match(1)
-    const entry=(seat:number)=>id==='wild-cards'?'["Goose","Toast"]':id==='copycats'?'Tuna':id==='front-page-faces'?'🤩':
+    const entry=(seat:number)=>id==='wild-cards'?'["Goose","Toast"]':id==='front-page-faces'?'🤩':
       '012'
     const silent=(phase:string)=>{
       r.held=true
@@ -333,15 +313,15 @@ test('every round game explains itself on the TV, briefly',()=>{
 test('match scores add up across rounds, share places and end on schedule',()=>{
   const seats=game.cast.slice(0,4).map((actor,i)=>({i,number:i+1,name:actor.name,online:true,local:false}))
   const face=games.find(g=>g.id==='front-page-faces')!
-  const play=(rules:NonNullable<typeof face.round>,id:number,entry:string,votes:(odd:number)=>number[])=>{
+  const play=(rules:NonNullable<typeof face.round>,id:number,entry:string,votes:number[])=>{
     const r=new RoundState(rules,seats,id)
     for(const p of seats)assert.equal(r.act(p.number,'write:'+id,entry),undefined)
     r.advance()
-    votes(r.rules.odd ?? 0).forEach((v,i)=>v && assert.equal(r.act(i+1,'vote:'+id,v),undefined))
+    votes.forEach((v,i)=>v && assert.equal(r.act(i+1,'vote:'+id,v),undefined))
     return r
   }
   const match=new Match(2)
-  const one=play(face.round!,1,'🤩',()=>[2,1,2,2])
+  const one=play(face.round!,1,'🤩',[2,1,2,2])
   match.record(one)
   assert.equal(match.played,0,'an unfinished vote never scores')
   one.advance()
@@ -350,17 +330,11 @@ test('match scores add up across rounds, share places and end on schedule',()=>{
   assert.equal(match.played,1)
   assert.deepEqual(one.view(2).score,{points:4,total:4,place:1,final:false})
   assert.deepEqual(one.view(3).score,{points:0,total:0,place:3,final:false})
-  const two=play(face.round!,2,'🤩',()=>[2,1,1,1])
+  const two=play(face.round!,2,'🤩',[2,1,1,1])
   two.advance()
   match.record(two)
   assert.ok(match.finished && two.final)
   assert.deepEqual(match.standings().map(s=>[s.seat,s.total,s.place]),[[1,5,1],[2,5,1],[3,0,3],[4,0,3]])
-  const caught=play(game.round,1,'Tuna',odd=>[1,2,3,4].map(n=>n===odd?n%4+1:odd))
-  caught.advance()
-  assert.deepEqual([...caught.points()].map(([n,p])=>n===caught.rules.odd?p===0:p===2),[true,true,true,true])
-  const escaped=play(game.round,1,'Tuna',()=>[2,1,4,3])
-  escaped.advance()
-  assert.equal(escaped.points().get(escaped.rules.odd!),3)
 })
 
 test('somebody new may join during the final scores, and only then',()=>{

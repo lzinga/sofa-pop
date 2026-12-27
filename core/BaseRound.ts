@@ -45,6 +45,8 @@ export abstract class Round {
   abstract readonly fewest:number
   /** Seconds before the TV mentions slow players. */
   abstract readonly nudgeAfter:number
+  /** People are voting, so the sounds are those of a vote. */
+  get voting(){ return this.phase==='vote' }
   /** Nobody has been asked anything yet, so the brief is still up. */
   abstract readonly opening:boolean
   /** Everybody this step counts: whoever still has to answer, and whoever has. */

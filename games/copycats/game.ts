@@ -30,4 +30,4 @@ const lobby: LobbyModule = {
   },
 }
 
-export const game = { ...manifest, lobby, round } satisfies LobbyGame
+export const game = { ...manifest, lobby, play: round } satisfies LobbyGame

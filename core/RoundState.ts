@@ -27,6 +27,8 @@ export type RoundView = {
   result?:string
   /** The controls to mount, where they are in the round and what this seat is asked. */
   step?:{ name:string; index:number; prompt:unknown }
+  /** The time ran out, and the unfinished answer was sent. */
+  kept?:boolean
   /** Total and place stay on the TV until the final scores have been revealed there. */
   score?:{ points:number; total?:number; place?:number; final:boolean }
 }

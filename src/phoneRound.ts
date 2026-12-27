@@ -29,6 +29,7 @@ export function clearRound() {
   roundError('')
   panel.hidden = true
   delete panel.dataset.phase
+  delete panel.dataset.step
   delete panel.dataset.sent
   delete panel.dataset.input
   heading.classList.remove('unseen')
@@ -47,8 +48,9 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
   const key = [game.id,view.code,view.mine,action,step.sent,step.wait,step.score?.final].join('/')
   function clock(){
     const timer=get('phoneTimer'), left=step?.seconds
-    timer.hidden=left===undefined
-    if(left===undefined)return
+    // The network may turn an absent clock into null.
+    timer.hidden=left==null
+    if(left==null)return
     timer.classList.toggle('urgent',left<=10)
     timer.querySelector('span')!.textContent=(step?.paused?'Paused · ':'')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
   }
@@ -64,6 +66,7 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
   panel.dataset.game = game.id
   // The TV has the floor, so this phase shows nothing else.
   panel.dataset.phase = step.wait ? 'wait' : step.phase
+  if (step.step) panel.dataset.step = step.step.name
   panel.dataset.sent = String(step.sent)
   // While someone answers, the page holds only the question and the input.
   if (!step.wait && !step.sent && step.phase !== 'result') panel.dataset.input = ''
@@ -98,7 +101,10 @@ export function showRound(game:LobbyGame, view:LobbyView, send:(action:string,va
           place+(['st','nd','rd'][place-1] ?? 'th')+' place'
     }
   } else if (step.sent) {
-    heading.textContent = step.auto?(game.round?.timeoutMessage ?? 'Time’s up! Auto entry.'):step.abstained?(step.phase==='vote'?'Voting closed':'Time’s up!'):step.phase === 'vote' ? 'Voted!' : 'Sent!'
+    const voting = step.phase === 'vote' || !!step.step && !!game.play?.steps[step.step.name]?.vote
+    heading.textContent = step.kept?'Time’s up! We sent what you had.':
+      step.auto?((game.play ?? game.round)?.timeoutMessage ?? 'Time’s up! Auto entry.'):
+      step.abstained?(voting?'Voting closed':'Time’s up!'):voting?'Voted!':'Sent!'
   } else if (step.phase === 'vote') {
     heading.textContent = step.prompt
     if(step.options){

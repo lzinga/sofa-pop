@@ -86,6 +86,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
     cleanups.splice(0).forEach(clean=>clean())
     root?.replaceChildren()
     root?.removeAttribute('data-skipped')
+    root?.removeAttribute('data-step')
   }
   function close(){
     if(!root) return
@@ -499,7 +500,7 @@ export function roundScreen(scene:PartyScene, session:Session, game:LobbyGame, s
       if(news){
         sent=r.progress.size
         const latest=[...r.progress.keys()].at(-1)
-        effect(last?'allIn':r.phase==='vote'?'voted':'sent',r.seated.find(p=>p.number===latest)?.i)
+        effect(last?'allIn':r.voting?'voted':'sent',r.seated.find(p=>p.number===latest)?.i)
       }
       full=ready
       // The step is also complete once the host goes on without the last player.

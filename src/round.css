@@ -67,7 +67,7 @@
 @keyframes confetti{from{transform:none}to{transform:translateY(60vh)}}
 @keyframes cardIn{0%{opacity:0;transform:translateY(5vh) rotate(-3deg) scale(.86)}65%{transform:translateY(-1vh) rotate(1deg) scale(1.03)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference){
-  #partyRound.motion:is([data-phase=guide],[data-phase=vote]) article{animation:cardIn .42s ease-out backwards;animation-delay:calc(var(--i,0)*var(--deal,.14s))}
+  #partyRound.motion:is([data-phase=guide],[data-phase=vote]) article,#partyRound.motion .dealt article{animation:cardIn .42s ease-out backwards;animation-delay:calc(var(--i,0)*var(--deal,.14s))}
   #partyRound.motion[data-phase=final] article{animation:cardIn .5s ease-out backwards;animation-delay:calc(var(--i,0)*.35s)}
   #partyRound.motion.dense[data-phase=final] article{animation-delay:calc(var(--i,0)*.18s)}
   #partyRound.motion[data-phase=final] #champion::before{animation:confetti 9s linear infinite}
@@ -85,7 +85,7 @@
 @media(prefers-reduced-motion:no-preference){
   #partyRound.motion #brief p{animation:briefIn .4s ease-out calc(.3s + var(--i,0)*.7s) backwards}
   /* One card at a time before the vote. Game styles choose the move, the TV sets the tempo. */
-  #partyRound.motion[data-phase=vote] main article{animation-delay:calc(var(--i,0)*var(--deal,.14s))!important}
+  #partyRound.motion[data-phase=vote] main article,#partyRound.motion main.dealt article{animation-delay:calc(var(--i,0)*var(--deal,.14s))!important}
   #partyRound.motion[data-phase=final] #champion{animation:crownIn .3s var(--crown,0s) backwards}
 }
 
@@ -121,7 +121,7 @@
 
 /* Games that list their own steps. A step that draws the stage itself gets one free area. */
 #partyRound main.stage{display:flex;align-items:center;justify-content:center;gap:3vw;flex:0 1 auto;overflow:visible}
-#partyRound:is([data-phase=step],[data-phase=result]) main:not(.stage) article header{flex-direction:column}
-#partyRound:not(.dense)[data-phase=step] main:not(.stage) .portrait{width:20vh}
-#partyRound:not(.dense)[data-phase=step] main:not(.stage) article{padding-block:3vh}
-#partyRound.dense:is([data-phase=step],[data-phase=result]) main:not(.stage) article header{flex-direction:row}
+#partyRound:is([data-phase=step],[data-phase=result]) main:not(.stage,.dealt) article header{flex-direction:column}
+#partyRound:not(.dense)[data-phase=step] main:not(.stage,.dealt) .portrait{width:20vh}
+#partyRound:not(.dense)[data-phase=step] main:not(.stage,.dealt) article{padding-block:3vh}
+#partyRound.dense:is([data-phase=step],[data-phase=result]) main:not(.stage,.dealt) article header{flex-direction:row}
