@@ -1,15 +1,52 @@
 @use '../kit' as *;
 
 #menu .panel.settings {
-  > div { display: flex; align-items: center; justify-content: center; gap: 1.6rem }
-  > div .pill { width: 21.2rem }
-  > div .voice { width: 23.6rem }
-  .volume {
-    margin: 4.8rem 0 5.1rem;
-
-    strong { width: 34.2rem; font: 3.7rem Lilita; white-space: pre }
-    .pill.pill { width: 9.2rem }
+  .mix {
+    display: flex;
+    gap: 5rem;
+    margin: auto 0;
+    padding-bottom: .7rem;
   }
-  .studio { margin-top: 4.5rem; width: 30rem }
-  footer .pill { width: 24.5rem }
+  .channels, .switches { display: grid; gap: 2.4rem }
+  .channels {
+    padding-right: 5rem;
+    border-right: .35rem dashed #cda885;
+    > div { display: flex; align-items: center; gap: 1.8rem }
+    .pill { width: 6.5rem; font-size: 4rem }
+  }
+  .meter {
+    display: grid;
+    width: 31rem;
+    margin-right: 1rem;
+    justify-content: space-between;
+    gap: .8rem;
+    i {
+      grid-column: 1 / 3;
+      height: 1.8rem;
+      border-radius: 1rem;
+      border: .4rem solid $ink;
+      background: linear-gradient(to right,#1db8a6 var(--level),#fff9ed var(--level));
+    }
+  }
+  .switches .pill { width: 30rem }
+  footer .pill { width: 28rem }
+}
+
+// Reserve room above the subtitles for the main controls, even between lines.
+body.host-captions #partyRound:is([data-phase=guide],[data-phase=final]) { padding-bottom: 12vh }
+.host-caption {
+  position: fixed;
+  z-index: 10000;
+  bottom: 1vh;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 83vw;
+  padding: .3em .9em;
+  border-radius: .45em;
+  background: #160f21f5;
+  color: white;
+  text-align: center;
+  font: min(2vw,3.5vh)/1.15 Nunito,sans-serif;
+  pointer-events: none;
 }

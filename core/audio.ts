@@ -60,8 +60,11 @@ export function joinLevel() {
 /** One transport per page. Tracks own their arrangements and sample lists. */
 export class Mixer {
   private output = new Tone.Gain(.7).connect(new Tone.Limiter(-3).toDestination())
-  // Music has its own level so a card can dip it without losing effects.
-  private music = new Tone.Gain(1).connect(this.output)
+  // User levels stay separate from temporary fades during a line or track change.
+  private bandLevel = new Tone.Gain(1).connect(this.output)
+  private fx = new Tone.Gain(1).connect(this.output)
+  private speechLevel = new Tone.Gain(1).connect(this.output)
+  private music = new Tone.Gain(1).connect(this.bandLevel)
   private delay = new Tone.FeedbackDelay(.31,.21).connect(this.music)
   private voices = new Map<string,Tone.Sampler|Tone.PolySynth>()
   private kick = new Tone.MembraneSynth({
@@ -119,10 +122,13 @@ export class Mixer {
     Tone.getContext().setInterval(() => this.schedule(),.025)
   }
 
-  mix(muted: boolean, level: number) {
+  mix(muted: boolean, level: number, {music=1,effects=1,voice=1} = {}) {
     this.audible = !muted && level > 0
     if (!this.audible) this.cancelJoins()
     this.output.gain.rampTo(this.audible ? Math.min(1,level) : 0,.04)
+    this.bandLevel.gain.rampTo(music,.08)
+    this.fx.gain.rampTo(effects,.08)
+    this.speechLevel.gain.rampTo(voice,.08)
   }
 
   private quiet = false
@@ -130,8 +136,9 @@ export class Mixer {
   duck(quiet: boolean) { this.quiet = quiet; this.dip() }
   /** The announcer only needs the band a little lower. */
   underline(speech: boolean) { this.speech = speech; this.dip() }
+  private get bandGain() { return this.quiet ? .1 : this.speech ? .35 : 1 }
   private dip() {
-    const level = this.quiet ? .1 : this.speech ? .35 : 1
+    const level = this.bandGain
     this.music.gain.rampTo(level,level < 1 ? this.speech && !this.quiet ? .18 : .08 : .5)
   }
 
@@ -217,6 +224,12 @@ export class Mixer {
     await Tone.loaded()
     if (request !== this.serial || this.current === track) return
     const transition = this.current && this.current.group !== track.group
+    if (transition) {
+      // Soften the tails of the previous band as the new intro starts.
+      const at=Tone.now()
+      this.music.gain.rampTo(.06,.05,at)
+      this.music.gain.rampTo(this.bandGain,.22,at+.055)
+    }
     this.current = track
     this.cycle = { air:0, turn:0 }
     this.step = 0
@@ -260,7 +273,7 @@ export class Mixer {
       const source = ctx.createBufferSource(), gain = ctx.createGain()
       source.buffer = buffer
       source.connect(gain)
-      Tone.connect(gain,this.output)
+      Tone.connect(gain,this.speechLevel)
       const over = new Promise<void>(done => {
         source.onended = () => { source.disconnect(); gain.disconnect(); done() }
       })
@@ -277,8 +290,8 @@ export class Mixer {
     await this.sample(url)
   }
 
-  // Use the music output for volume and mute, but schedule feedback immediately. Resolves to its length in seconds.
-  async cue(sound: Cue, hover: boolean): Promise<number> {
+  // Schedule feedback immediately on the effects channel. Resolves to its length in seconds.
+  async cue(sound: Cue, hover: boolean, pitch=1): Promise<number> {
     if (!sound) return 0
     const ctx = Tone.getContext().rawContext
     if (ctx.state !== 'running') {
@@ -289,16 +302,17 @@ export class Mixer {
       const buffer = await this.sample(sound.sample)
       const src = ctx.createBufferSource(), gain = ctx.createGain()
       src.buffer = buffer
+      src.playbackRate.value = pitch
       gain.gain.value = sound.level ?? .45
       src.connect(gain)
-      Tone.connect(gain,this.output)
+      Tone.connect(gain,this.fx)
       src.start()
-      return buffer.duration
+      return buffer.duration/pitch
     }
     const now = ctx.currentTime+.003
     const {notes,level=.12,decay=.24,step=.055,wave='sine'} = sound
     for (const [i,note] of notes.entries()) {
-      const start = now+i*step, hz = 440*2**((note-69)/12)
+      const start = now+i*step, hz = pitch*440*2**((note-69)/12)
       // A quieter, shorter overtone supplies the tap of a struck bell.
       for (const [ratio,amp,length] of [[1,level,decay],[2.012,level*.19,decay*.49]]) {
         const osc = ctx.createOscillator(), gain = ctx.createGain()
@@ -309,7 +323,7 @@ export class Mixer {
         gain.gain.linearRampToValueAtTime(amp,start+.005)
         gain.gain.exponentialRampToValueAtTime(.0001,start+length)
         osc.connect(gain)
-        Tone.connect(gain,this.output)
+        Tone.connect(gain,this.fx)
         osc.start(start)
         osc.stop(start+length+.01)
       }
@@ -330,7 +344,7 @@ export class Mixer {
       const synth = new Tone.Synth({
         oscillator:{type:voice.kind === 'bell' ? 'sine' : voice.kind === 'fart' ? 'sawtooth' : 'triangle'},
         volume: -11 + Tone.gainToDb(level), envelope:{attack:.004,decay:.08,sustain:.25,release:.08}
-      }).connect(this.output)
+      }).connect(this.fx)
       if (voice.kind === 'bell') {
         for (const [i,hz] of [660,990,1320].entries()) synth.triggerAttackRelease(hz*pitch,.09,t+.1*i)
       } else {
@@ -359,7 +373,7 @@ export class Mixer {
     gain.gain.setValueAtTime(.72*level,t+duration*.92)
     gain.gain.linearRampToValueAtTime(0,t+duration)
     source.connect(gain)
-    Tone.connect(gain,this.output)
+    Tone.connect(gain,this.fx)
     source.start(t)
     source.stop(t+duration)
     this.entrances.add(source)

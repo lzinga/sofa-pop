@@ -11,6 +11,8 @@
   {"id":"shared-ready-2","seconds":3.09,"script":"We’ve got enough players. Ready when you are!"},
   {"id":"shared-ready-3","seconds":1.44,"script":"The gang’s here. Shall we?"},
   {"id":"shared-resumed-1","seconds":0.57,"script":"And we’re back!"},
+  {"id":"shared-resumed-2","seconds":1.45,"script":"Right, where were we?"},
   {"id":"shared-returned-1","seconds":1.99,"script":"There you are! We saved your seat."},
+  {"id":"shared-returned-2","seconds":1.76,"script":"Welcome back! There's your seat."},
   {"id":"shared-waiting-1","seconds":3.29,"script":"We’ve lost a phone. Open the same page and hop back in."}
 ]

@@ -6,7 +6,7 @@ This repository is a standalone TypeScript party game. Every screen is JSX and S
 
 1. Use a current Node.js LTS and run `npm ci`, then `npm start` at the repository root. Keep the server running. Restart it after code changes.
 2. Open [practice](http://localhost:3218/practice.html) for one TV and four virtual controllers. Choose **Host a party → game → Play** and select a separate character per panel. Practice uses browser message channels. The first phone to join is the host and has the round buttons. All prompts are visible to the person at the monitor.
-3. For actual networking, open [the TV page](http://localhost:3218) and scan the QR using phones on the same Wi-Fi. On a single computer, use separate [phone tabs](http://localhost:3218/phone.html) and the TV room code. **Change game** keeps the room and its phones for the next title. **Home** on the shelf closes the room.
+3. For actual networking, open [the TV page](http://localhost:3218) and scan the QR using phones on the same Wi-Fi. On a single computer, use separate [phone tabs](http://localhost:3218/phone.html) and the TV room code. **Change game → Pick a game** keeps the room and its phones. **New QR** closes the old room and returns to the shelf. **Home** on the shelf closes the room.
 4. To see one screen without playing up to it, open [Screens](http://localhost:3218/screens.html). It shows any moment of a game made from steps with made-up answers, at any table size, beside a working phone. Saved styles appear at once and saved code reloads the same screen. It is not part of the public site.
 
 Planned changes from the first family playtest are in [PLAYTEST.md](PLAYTEST.md). Read the game guide before editing its rules.

@@ -288,6 +288,8 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     key:r=>[r.index,r.revealing].join(),
     clear(){
       endShow()
+      // The result callback holds the old gallery and its pictures even after the TV removes it.
+      outcome=()=>{}
       acts=[]
       turn=0
     },

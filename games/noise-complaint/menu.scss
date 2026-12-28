@@ -1,0 +1,38 @@
+.afterDark {
+  position:absolute;inset:0;overflow:hidden;color:#fff2be;
+  background:radial-gradient(circle at 7% 13%,#fff5b2 0 5rem,#ffeeac30 5rem 7rem,transparent 7rem),
+    radial-gradient(#aaa7ff 0 .14rem,transparent .18rem) 0 0/12rem 9rem,
+    radial-gradient(#f7c5ff 0 .12rem,transparent .18rem) 0 0/17rem 16rem,
+    linear-gradient(#211749,#643689 55%,#ff8971);
+}
+.skyline {position:absolute;inset:auto 0 0;display:flex;align-items:end;
+  i{flex:1;background:repeating-linear-gradient(90deg,#211234 0 2.5rem,transparent 2.5rem 4.1rem),repeating-linear-gradient(#211234 0 2.6rem,#654778 2.6rem 4rem);border:1rem solid #211234}
+  i:nth-child(odd){filter:brightness(1.3)}
+}
+.soundBlock {position:absolute;width:80rem;right:1rem;top:1rem}
+.noiseSign {
+  @include at(423,217,780,342);text-align:center;rotate:-6deg;
+  font:13.6rem/.91 Lilita;letter-spacing:-.5rem;
+  paint-order:stroke fill;-webkit-text-stroke:1.8rem #180d35;
+  text-shadow:0 1rem #180d35,.6rem 1.8rem #ff479b,1rem 2.6rem #180d35;
+  b{display:block;font:22rem/.92 Lilita;color:#baff50;letter-spacing:.3rem}
+}
+.doorKeys { @include at(424,613,492,350);display:grid;gap:2.3rem;
+  .pill { @include size(492,97);font-size:5.3rem }
+  .pill::before {background:#180d35}
+  .pill .face {border-color:#180d35;background:#ffebc9}
+  .buzz .face {background:#baff50}
+}
+.noiseInfo { @include at(424,844,600,53);text-align:center;font-size:3.6rem;letter-spacing:.1rem;text-shadow:0 .5rem #180d35}
+@include motion {
+  .bounceDJ {animation:noise-dj .55s ease-in-out infinite alternate}
+  .woofer {transform-box:fill-box;transform-origin:center;animation:noise-beat .55s infinite}
+  .broom {animation:noise-knock 4.4s infinite}
+  .knockLines {animation:noise-tap 4.4s infinite}
+  .noiseNotes {animation:noise-pulse 1.1s infinite}
+}
+@keyframes noise-pulse {0%,100%{opacity:.4}20%{opacity:1}}
+@keyframes noise-dj {from{translate:0 -8px}to{translate:0 10px}}
+@keyframes noise-beat {0%,100%{scale:1}15%{scale:1.12}}
+@keyframes noise-knock {0%,60%,82%,100%{translate:0 22px}65%,74%{translate:0 -10px}69%{translate:0 17px}}
+@keyframes noise-tap {0%,61%,69%,79%,100%{opacity:0}65%,74%{opacity:1}}

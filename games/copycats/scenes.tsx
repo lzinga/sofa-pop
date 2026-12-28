@@ -56,6 +56,8 @@ function react(event: RoundEffect, actor?: number) {
 
 /** The painted spotlights and bulbs of the title screen glow. */
 const Footlights = () => <div class="footlights" aria-hidden="true">
+  <div class="beam leftBeam"/><div class="beam rightBeam"/>
+  <div class="glassShine"/><div class="glassShine smallGlass"/>
   {[172,1428].map(x => <i class="lens" style={{left:px(x)}}/>)}
   {[163,287,412,548,687,823,958,1096,1235,1377,1500].map((x,i) => <i class="glow" style={{left:px(x),'--i':i}}/>)}
 </div>

@@ -20,7 +20,7 @@ async function run() {
     const tv=track(await browser.newPage({viewport:{width:1280,height:720}})), {screen,press}=menuOf(tv)
     const snap=async(name:string,p=tv)=>{ if(process.env.SOFA_PREVIEW){ await p.waitForTimeout(500); await p.screenshot({path:path.join(process.env.SOFA_PREVIEW,'evening-'+name+'.png')}) } }
     // What the browser would do is up to the browser. Count what the page asks for.
-    await tv.addInitScript(`(()=>{
+    const wakeProbe=`(()=>{
       const locks=window.locks={held:0}
       Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{
         const lock=new EventTarget()
@@ -28,7 +28,8 @@ async function run() {
         lock.release=async()=>{locks.held--;lock.dispatchEvent(new Event('release'))}
         return lock
       }}})
-    })()`)
+    })()`
+    await tv.addInitScript(wakeProbe)
     const held=()=>tv.evaluate(()=>(window as unknown as {locks:{held:number}}).locks.held)
     /** Whether the browser would ask before it closes the page. */
     const warns=()=>tv.evaluate(()=>!dispatchEvent(new Event('beforeunload',{cancelable:true})))
@@ -48,6 +49,7 @@ async function run() {
 
     const phones=await Promise.all(['Ann','Ben','Cat'].map(async()=>track(await (await browser.newContext({viewport:{width:360,height:640},isMobile:true,hasTouch:true})).newPage())))
     const [ann,ben,cat]=phones
+    await ann.addInitScript(wakeProbe)
     const sit=async(p:Page,name?:string)=>{
       const seat=p.locator('#cast button:enabled').first()
       await seat.waitFor()
@@ -110,8 +112,14 @@ async function run() {
     await tv.locator('#partyRound').waitFor()
     await tv.locator('#partyRound #next').first().waitFor({state:'attached'})
     console.log('The second game started from the phone of the first host.')
-    await tv.keyboard.press('Escape')
+    await ann.locator('#hostNext:enabled').filter({hasText:'Let’s play!'}).click()
+    await tv.locator('#partyRound[data-phase=brief]').waitFor()
+    await ann.waitForFunction('window.locks.held===1')
+    await tv.click('#tvMenu')
+    await tv.click('#return')
+    await tv.click('#return')
     await tv.locator('#partyRound').waitFor({state:'detached'})
+    await ann.waitForFunction('window.locks.held===0')
 
     // Home ends the evening, after a question.
     await press('Change game')
@@ -127,7 +135,15 @@ async function run() {
     assert.equal(await held(),0)
     assert.equal(await warns(),false)
     await press('Host a party')
-    assert.notEqual(await lobby('Copycats'),code,'A new party has a new code')
+    const fresh=await lobby('Copycats')
+    assert.notEqual(fresh,code,'A new party has a new code')
+    await ann.goto(base+'phone.html#'+fresh)
+    await sit(ann)
+    await screen('1 / 10 joined')
+    await press('Change game')
+    await press('New QR')
+    await ann.getByText('Game over!').waitFor()
+    assert.notEqual(await lobby('Wild Cards'),fresh,'New QR retires the old room')
     assert.deepEqual(errors,[])
     console.log('Home closed the room, and the next party got a fresh one.')
   } finally { await browser.close(); server.close() }

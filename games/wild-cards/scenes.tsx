@@ -14,6 +14,10 @@ export const tv=gamePages(game,{
   title:{files:[picture],view:({play,rules,leave})=><>
     <img src={picture} alt=""/>
     <div class="painted">
+      <div class="marquee" aria-hidden="true">
+        {Array.from({length:11},(_,i)=>[528,679].map(y=>
+          <span style={{left:px(127+i*40),top:px(y),'--lamp':i}}/>))}
+      </div>
       <Hit class="play" label="Play" tone="launch" onClick={play}/>
       <Hit class="rules" label="How to play" onClick={rules}/>
       <Hit class="back" label="Back to shelf" tone="back" onClick={leave}/>

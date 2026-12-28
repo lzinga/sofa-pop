@@ -12,7 +12,7 @@ async function ask() {
   asking = false
 }
 
-/** Keeps the screen of the TV from going dark while a room is open. */
+/** Requested by the TV for a room and by each seated controller during play. */
 export function stayAwake(wanted:boolean) {
   if (on === wanted) return
   on = wanted

@@ -9,42 +9,80 @@ import { Announcer, type Playing, type Voice } from '../core/Announcer'
 import { voicePacks } from './recordings'
 
 const player = new Mixer()
-let volume = 0.7, muted = false, voiced = true
+const mix = {volume:.7,music:.9,effects:.9,voice:1}
+const channels=Object.keys(mix) as (keyof typeof mix)[]
+function adjust(change:Partial<typeof mix>){
+  for(const key of channels){
+    const value=change[key]
+    if(typeof value==='number' && Number.isFinite(value)) mix[key]=Math.max(0,Math.min(1,value))
+  }
+}
+let muted=false, voiced=true, captions=false, timerSounds=true
 try {
   const saved = JSON.parse(localStorage.getItem('phaser-prefs') || '{}')
-  if (Number.isFinite(saved.volume)) volume = Math.max(0,Math.min(1,saved.volume))
+  adjust(saved.mix ?? {volume:saved.volume})
   if (typeof saved.motion === 'boolean') preferences.motion = saved.motion
   muted = saved.muted === true
   voiced = saved.voice !== false
+  captions = saved.captions === true
+  timerSounds = saved.timerSounds !== false
 } catch {}
-player.mix(muted,volume)
+player.mix(muted,mix.volume,mix)
+document.body.classList.toggle('host-captions',captions)
+
+const audible=()=> !muted && mix.volume>0
+const speaking=()=> audible() && voiced && mix.voice>0
+
+// Only authored host scripts are captioned. The TV already shows public questions.
+function caption(text:string,seconds:number,playing?:Playing):Playing {
+  const label=document.createElement('div')
+  label.className='host-caption'
+  label.textContent=text
+  document.body.append(label)
+  let timer:number|undefined
+  let finish:(()=>void)|undefined
+  const over=playing?.over ?? new Promise<void>(resolve=>{
+    finish=resolve
+    timer=window.setTimeout(resolve,seconds*1000)
+  })
+  void over.then(()=>label.remove())
+  return {over,stop(){
+    label.remove()
+    clearTimeout(timer)
+    finish?.()
+    playing?.stop()
+  }}
+}
 
 /** The host's voice. Clips are fetched one by one when they are needed, and only on the TV. */
 const recordings = Object.entries(voicePacks).flatMap(([folder,lines]) =>
   lines.map(line=>({...line,file:folder+'/audio/ui/'+line.id+'.mp3'})))
 const speaker:Voice = {
   async load(id) {
-    if (muted || volume <= 0) return
     const clip = recordings.find(line=>line.id===id)
     if (!clip) return
+    const script='script' in clip && typeof clip.script==='string' ? clip.script : ''
+    if (!speaking()) return captions && script ? ()=>caption(script,clip.seconds) : undefined
     if('text' in clip && typeof clip.text==='string'){
       const text=clip.text
       return ()=>speakLocal(text,id,clip.seconds*1000+700)
     }
-    const play = await player.line(clip.file)
-    return play && (() => {
+    const play = await player.line(clip.file).catch(()=>undefined)
+    return () => {
+      if(!play || !speaking()) return captions && script ? caption(script,clip.seconds) : undefined
       const {over,stop} = play()
       // The page says who is talking, for tests and for styles.
       document.body.dataset.saying = id
       const quiet = () => { if (document.body.dataset.saying === id) delete document.body.dataset.saying }
       void over.then(quiet)
-      return {over,stop() { stop(); quiet() }}
-    })
+      const playing = {over,stop() { stop(); quiet() }}
+      return captions && script ? caption(script,clip.seconds,playing) : playing
+    }
   },
-  duck: on => player.underline(on),
+  duck: on => player.underline(on && speaking()),
 }
 export const announcer = new Announcer(recordings,speaker)
-announcer.on = voiced && !muted && volume > 0
+announcer.on = speaking() || captions
 
 // Some browsers only begin discovering voices on the first request.
 try { if(announcer.on) window.speechSynthesis?.getVoices() } catch { /* Optional on TV browsers. */ }
@@ -59,7 +97,7 @@ function speakLocal(text:string,id:string,maxMs:number):Playing|undefined {
   const line=new SpeechSynthesisUtterance(text)
   line.voice=voice
   line.lang=voice.lang
-  line.volume=volume
+  line.volume=mix.volume*mix.voice
   line.rate=1.08
   let done:()=>void
   const over=new Promise<void>(resolve=>{done=resolve})
@@ -91,7 +129,7 @@ let activeGame:string|undefined
 function prepareWarnings() {
   const ready=new Map<number,()=>Playing|undefined>()
   warnings=ready
-  if (!activeGame || !announcer.on) return
+  if (!activeGame || !timerSounds || !announcer.on) return
   for (const seconds of [10,5]) {
     void speaker.load(activeGame+'-countdown-'+seconds).then(play=>{
       if (play) ready.set(seconds,play)
@@ -106,23 +144,33 @@ export function countdown(seconds:number,theme:RoundSounds={}) {
     warned=false
     announcer.cancelWarning()
   }
-  if(muted || volume<=0 || seconds<0 || seconds>10)return
+  if(!timerSounds || seconds<0 || seconds>10)return
   if(!warned && (seconds===10 || seconds===5)) {
     const play=warnings.get(seconds)
-    try { warned=announcer.warn(play ?? (()=>speakLocal(seconds===10?'Ten seconds left!':'Five seconds!','countdown-'+seconds,2200))) } catch { /* Ticks still work. */ }
+    const text=seconds===10?'Ten seconds left!':'Five seconds!'
+    try {
+      warned=announcer.warn(()=>{
+        const recorded=play?.()
+        if(recorded)return recorded
+        const fallback=speaking()?speakLocal(text,'countdown-'+seconds,2200):undefined
+        return captions ? caption(text,1.4,fallback) : fallback
+      })
+    } catch { /* Ticks still work. */ }
   }
+  if(!audible() || !mix.effects)return
   const event=seconds===0?'timeout':seconds<=3?'doubleTick':seconds<=5?'hurry':'tick'
   void player.cue(theme[event] ?? effects[event],true).catch(()=>{})
 }
 
 let lastFocus = -Infinity
 export function feedback(event: Feedback, theme: ButtonSounds) {
-  if (muted || volume <= 0) return
+  if (!audible() || !mix.effects) return
   if (event === 'focus') {
     if (performance.now()-lastFocus < 90) return
     lastFocus = performance.now()
   }
-  void player.cue(theme[event] ?? buttons[event],event === 'focus')
+  const pitch = event==='focus'||event==='down' ? 1+(Math.random()-.5)*.028 : 1
+  void player.cue(theme[event] ?? buttons[event],event === 'focus',pitch)
     .catch(() => console.warn('Could not play button feedback.'))
 }
 
@@ -135,35 +183,41 @@ export function entrance(game: LobbyGame, actor: Character) {
   void player.join(game,actor).catch(() => console.warn('Could not play this entrance.'))
 }
 
-function save() {
-  player.mix(muted,volume)
-  const wasOn=announcer.on
-  announcer.on = voiced && !muted && volume > 0
-  if(announcer.on!==wasOn) prepareWarnings()
+function save(refreshVoice:boolean) {
+  player.mix(muted,mix.volume,mix)
+  document.body.classList.toggle('host-captions',captions)
+  if(refreshVoice)announcer.stop()
+  announcer.on = speaking() || captions
+  if(refreshVoice)prepareWarnings()
   try {
-    localStorage.setItem('phaser-prefs', JSON.stringify({volume,muted,voice:voiced,motion:preferences.motion}))
+    localStorage.setItem('phaser-prefs', JSON.stringify({mix,muted,voice:voiced,captions,timerSounds,motion:preferences.motion}))
   } catch {}
 }
 /** The sound switch on the TV during a match. Turning it on always gives something to hear. */
 export const mute = {
-  on: () => !muted && volume > 0,
+  on: audible,
   toggle() {
     muted = mute.on()
-    if (!muted && volume <= 0) volume = 0.5
-    save()
+    if (!muted && mix.volume <= 0) mix.volume = 0.5
+    save(true)
   },
 }
 /** What the settings show and change. */
 export const levels = {
-  get volume() { return volume },
+  get mix() { return mix as Readonly<typeof mix> },
   get sound() { return !muted },
   get announcer() { return voiced },
-  set(change:{volume?:number; sound?:boolean; announcer?:boolean; motion?:boolean}) {
-    volume = Math.max(0,Math.min(1,change.volume ?? volume))
+  get captions() { return captions },
+  get timerSounds() { return timerSounds },
+  set(change:Partial<typeof mix> & {sound?:boolean; announcer?:boolean; motion?:boolean; captions?:boolean; timerSounds?:boolean}) {
+    const wasSpeaking=speaking()
+    adjust(change)
     if (change.sound !== undefined) muted = !change.sound
     voiced = change.announcer ?? voiced
+    captions = change.captions ?? captions
+    timerSounds = change.timerSounds ?? timerSounds
     preferences.motion = change.motion ?? preferences.motion
-    save()
+    save(wasSpeaking!==speaking() || change.captions!==undefined || change.timerSounds!==undefined)
   }
 }
 
@@ -178,7 +232,8 @@ export function scoredRound(active:boolean,game:string){
     prepareWarnings()
   }
   if(active)player.cancelJoins()
-  return muted ? 0 : volume
+  // Player stories are gameplay audio, so the master still controls them directly.
+  return muted ? 0 : mix.volume
 }
 
 export function duck(quiet:boolean) { player.duck(quiet) }
@@ -186,7 +241,7 @@ export function duck(quiet:boolean) { player.duck(quiet) }
 /** Nobody talks over these. */
 const stings:RoundEffect[] = ['caught','escaped','win','tie','final']
 export function roundEffect(event:RoundEffect,theme:RoundSounds = {}) {
-  if (muted || volume <= 0) return
+  if (!audible() || !mix.effects || event==='extended'&&!timerSounds) return
   const sting = stings.includes(event)
   // The clip may still be loading. Its real length follows.
   if (sting) announcer.after(1)

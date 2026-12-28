@@ -10,9 +10,16 @@
   .back { @include at(330, 849, 429, 87); border-radius: 2.2rem }
   i { position: absolute; opacity: 0 }
 }
+.marquee span {
+  position:absolute;width:4.1rem;height:4.1rem;translate:-50% -50%;
+  border-radius:50%;opacity:0;pointer-events:none;
+  background:radial-gradient(#fff 0 8%,#fffbc4 11%,#ffcb4477 35%,transparent 70%);
+}
 @include motion {
+  .marquee span {animation:wild-chase 2.8s calc(var(--lamp) * .12s) infinite}
   .painted i { animation: wild-glint 2.96s calc(var(--i) * .28s) infinite }
 }
+@keyframes wild-chase {0%,26%,100%{opacity:0} 12%{opacity:.94}}
 @keyframes wild-glint {
   0%, 25.68%, 100% { opacity: 0; rotate: 0deg; animation-timing-function: cubic-bezier(.45, 0, .55, 1) }
   12.84% { opacity: 1; rotate: 65deg; animation-timing-function: cubic-bezier(.45, 0, .55, 1) }

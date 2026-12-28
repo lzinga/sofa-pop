@@ -7,6 +7,7 @@
   {"id":"wild-cards-flip-1","seconds":2.31,"script":"New question! Vote again!"},
   {"id":"wild-cards-flip-2","seconds":2.14,"script":"Same answers. Different question!"},
   {"id":"wild-cards-flip-3","seconds":0.62,"script":"Flip it!"},
+  {"id":"wild-cards-flip-4","seconds":2.03,"script":"New question! Who wins now?"},
   {"id":"wild-cards-phones-open-1","seconds":1.68,"script":"Your cards are on your phone!"},
   {"id":"wild-cards-rematch-1","seconds":1.1,"script":"Deal another hand?"},
   {"id":"wild-cards-round-one-1","seconds":2.88,"script":"Open mic! Two cards, two punchlines!"},
@@ -19,5 +20,6 @@
   {"id":"wild-cards-rules-step-4-1","seconds":3.52,"script":"One last card for everybody! Two hundred points on the table!"},
   {"id":"wild-cards-votes-in-1","seconds":0.82,"script":"Count ’em!"},
   {"id":"wild-cards-votes-open-1","seconds":1.35,"script":"Which one gets the laugh?"},
-  {"id":"wild-cards-votes-open-2","seconds":1.0,"script":"Place your votes!"}
+  {"id":"wild-cards-votes-open-2","seconds":1.0,"script":"Place your votes!"},
+  {"id":"wild-cards-votes-open-3","seconds":2.72,"script":"Which punchline wins? You decide!"}
 ]

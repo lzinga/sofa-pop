@@ -1,4 +1,5 @@
 import { invite, type Invite } from '../core/net/invite'
+import { stayAwake } from '../core/stayAwake'
 import { controller, playerName, validCode, type ConnectionState, type LobbyView, type Message } from '../core/net'
 import { portrait } from '../core/portrait'
 import { connection as config } from './connection'
@@ -64,6 +65,7 @@ function clearController(){
   get('live').hidden=true
 }
 function reset() {
+  stayAwake(false)
   clearController()
   games.find(g=>g.id===snapshot?.game)?.play?.cleanup?.()
   clearRound()
@@ -86,6 +88,7 @@ function reset() {
 /** Still looking for the TV, without much hope. */
 const stuck = (state: string) => ['missing','blocked','offline'].includes(state)
 function connection(state: ConnectionState | 'manual' | 'failed') {
+  if(state!=='ready') stayAwake(false)
   if (state === 'ready' && shown !== 'ready') returned = true
   shown = state
   get('lobby').hidden = state !== 'ready' || !!snapshot?.round || !!snapshot?.live
@@ -237,6 +240,7 @@ function greeting() {
   head.style.whiteSpace = ''
 }
 function render() {
+  stayAwake(shown==='ready' && !!me() && !!(snapshot?.round || snapshot?.live))
   draw()
   // The host's buttons stay away while there is something to answer or type.
   const busy = editing || (answering() && !snapshot?.host?.extend && !snapshot?.host?.early)

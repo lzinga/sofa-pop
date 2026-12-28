@@ -1,0 +1,43 @@
+.pressDesk {
+  position:absolute; inset:0; color:#251731;
+  background:radial-gradient(#331e4650 .12rem,transparent .16rem) 0 0/.8rem .8rem,
+    repeating-linear-gradient(115deg,transparent 0 26rem,#28102e10 26rem 26.5rem),
+    linear-gradient(140deg,#ffabac,#fa5493 55%,#d02663);
+  &::before {content:''; position:absolute; inset:-15rem auto -15rem -30rem; width:113rem; rotate:8deg;
+    background:repeating-linear-gradient(0deg,#cef8de26 0 .2rem,transparent .2rem 4rem),
+      repeating-linear-gradient(90deg,#cef8de26 0 .2rem,transparent .2rem 4rem),#207e86;
+    border:.7rem solid $ink; box-shadow:2rem 0 #2d0f3638}
+}
+.pressStack {
+  @include at(421,506,670,814); padding:2rem 3rem;
+  background:#fff5dc; border:.5rem solid; rotate:-9deg; text-align:center;
+  box-shadow:-1rem 1rem #dbc7aa,-1.4rem 1.4rem $ink,-2.6rem 2.6rem #ffefd8,-3rem 3rem $ink,-5rem 6rem #220d315e;
+  img {width:100%;height:34rem;object-fit:cover;border:.5rem solid}
+}
+.pressMast {font:bold italic 8rem/1.1 Georgia,serif; letter-spacing:-.52rem}
+.pressDate,.pressInfo {font: bold 2.25rem/1.5 'Courier New',monospace}
+.pressDate {display:flex;justify-content:space-between;border-block:.4rem solid}
+.pressScoop {font:9rem/1.25 Lilita;letter-spacing:-.35rem}
+.pressColumns {height:14rem;margin-top:2rem;background:repeating-linear-gradient(to right,transparent 0 18rem,#fff5dc 18rem 20rem),repeating-linear-gradient(#392e3a 0 .58rem,transparent .58rem 1.6rem)}
+.pressSticker {position:absolute;right:-4rem;bottom:14rem;background:#ffd52e;border:.6rem solid;padding:0 1.6rem;font-size:6rem;box-shadow:.6rem .7rem $ink;rotate:17deg}
+.pressClip {position:absolute;top:-5rem;left:1rem;rotate:6deg;width:8rem}
+.pressCamera {position:absolute;bottom:-3rem;left:-4rem;width:38rem;rotate:13deg;filter:drop-shadow(.8rem 1.5rem #29163366)}
+.pressFlash {opacity:0}
+.pressName { @include at(1170,208,720,290);rotate:-5deg;text-align:center;line-height:1;
+  div {display:inline-block;background:#291633;padding:.4rem 2rem;color:#fff1dd;font-size:10.6rem;box-shadow:1rem 1rem #ffcc31}
+  b {display:block;font:21rem/.89 Lilita;letter-spacing:-.5rem;color:#fff5da;paint-order:stroke fill;-webkit-text-stroke:2rem #291633;text-shadow:0 1.5rem #291633}
+}
+.pressKeys { @include at(1172,591,515,358);display:grid;gap:2rem;
+  .pill { @include size(515,98);font-size:5.5rem;border-radius:1.4rem }
+  .printPlay .face {background:#ffd432}
+  .pill:nth-child(2){rotate:-1.2deg}
+}
+.pressInfo { @include at(1172,825,522,50);font-size:3rem;text-align:center;background:#fff1d8;rotate:1.2deg}
+@include motion {
+  .pressStack {animation:press-arrive .52s cubic-bezier(.15,.91,.37,1.08)}
+  .pressSticker {animation:press-stamp .22s .44s backwards}
+  .pressFlash {animation:press-snap 7s 1.4s infinite}
+}
+@keyframes press-arrive {from{translate:-65rem 4rem;rotate:-22deg}}
+@keyframes press-stamp {from{scale:1.45;opacity:0}}
+@keyframes press-snap {0%,9%,100%{opacity:0} 3%{opacity:.86}}

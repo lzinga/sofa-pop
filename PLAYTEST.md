@@ -19,7 +19,7 @@ What came up when a family played on a real TV with their own phones, and what s
   - Each game needs its own random entry: a drawing or answer, a face, and a sound story. The jokes also need announcer lines.
 - [x] **Random order on the screen.** Shuffle everyone's cards each round, so their position does not give away who made what.
   - Today: cards always appear in seat order. See `table` in `core/RoundScreen.ts`.
-- [ ] **A livelier, better-sounding narrator.** More energy and a more natural voice.
+- [x] **A livelier, better-sounding narrator.** Five recorded game hosts plus a shared lobby voice, with optional captions and separate voice level. Public questions keep their existing reader.
   - Today: 399 recorded clips from one computer-generated voice. Try other voices and choose by listening on the TV before recording everything again.
 
 ## Front Page Faces (the face game)

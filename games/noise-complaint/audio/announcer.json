@@ -5,6 +5,7 @@
   {"id":"noise-complaint-countdown-5","seconds":1.35,"script":"Five seconds!"},
   {"id":"noise-complaint-final-winner-1","seconds":3.31,"script":"There’s your champion. Now can I go to bed?"},
   {"id":"noise-complaint-phones-open-1","seconds":3.04,"script":"Three different sounds. Choose wisely."},
+  {"id":"noise-complaint-phones-open-2","seconds":4.27,"script":"Eight choices. Three noises. Thin walls."},
   {"id":"noise-complaint-prompt-a-dinosaur-joins-the-family-band","seconds":2.26},
   {"id":"noise-complaint-prompt-a-dragon-catches-a-cold","seconds":1.78},
   {"id":"noise-complaint-prompt-a-ghost-tries-to-make-breakfast","seconds":1.82},
@@ -99,6 +100,7 @@
   {"id":"noise-complaint-votes-in-1","seconds":1.44,"script":"Well, well."},
   {"id":"noise-complaint-votes-open-1","seconds":2.81,"script":"Which story did it best? Vote now."},
   {"id":"noise-complaint-votes-open-2","seconds":2.87,"script":"Pick a story. I’m picking up the pieces."},
+  {"id":"noise-complaint-votes-open-3","seconds":3.88,"script":"Vote for one. I can't report the whole building."},
   {"id":"noise-complaint-winner-1","seconds":3.23,"script":"That’s the one! I felt it through the floor."},
   {"id":"noise-complaint-winner-2","seconds":3.24,"script":"Wonderful. Now the dog’s joining in."}
 ]

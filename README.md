@@ -10,9 +10,11 @@ Five family party games for **3–10 players**. Share one TV or computer screen 
 
 1. Open [Sofa Pop!](https://lzinga.github.io/sofa-pop/) on the shared screen. Choose **Host a party**, pick a game and select **Play**.
 2. Scan the TV's QR code with each phone, or [enter the room code](https://lzinga.github.io/sofa-pop/phone.html). Choose a character and a name.
-3. The first player to join can tap **Start round**. Watch the TV for instructions and use your phone to play. Switching games gives everyone a fresh QR code.
+3. The first player to join can tap **Start round**. Watch the TV for instructions and use your phone to play. To switch games, choose **Change game** on the TV. **Pick a game** keeps everyone connected. **New QR** disconnects the phones so the next game starts with a fresh code.
 
 ## Pick a game
+
+[![The five illustrated games on one shelf](docs/game-shelf.png)](https://lzinga.github.io/sofa-pop/)
 
 | Game | Players | How to play |
 | --- | --- | --- |
@@ -79,7 +81,7 @@ A match can start while a phone in the lobby is asleep, as long as enough others
 
 Wild Cards divides 100 points per matchup by vote share, 50 per Flip question and 200 in the finale. In Front Page Faces and Noise Complaint each vote pays one point and the top card one more, and ties all get it. Copycats pays two points for spotting the copycat and three for escaping.
 
-The TV plays the shared Sofa Pop host in the lobby and a different recorded host for each of the five games. Public prompts keep their separate reader. The recordings ship with the game, so narration needs no voice service or model download. **Settings** in the lobby has volume, sound, announcer and motion switches.
+The TV plays the shared Sofa Pop host in the lobby and a different recorded host for each of the five games. Public prompts keep their separate reader. The recordings ship with the game, so narration needs no voice service or model download. In **Settings**, adjust master, music, effects and announcer levels separately. **Host captions** shows the scripted lines even with sound muted. **Timer sounds** controls the last ten seconds of ticks, the spoken warning, the buzzer and the extra-time chime. Noise Complaint stories follow the master level so you can turn down effects and still hear the entries.
 
 Pictures are 480-pixel JPEGs. They stay in the memory of the phone and the TV page until the match is over, or the closing newspaper with the winners, are never written to disk and never go to other phones. Only use pictures of people who are happy to be on TV. The browser and device determine camera availability.
 
@@ -95,7 +97,7 @@ Use a current Node.js LTS installation. On Windows, double-click **Start.cmd** a
 2. Scan the code on the same Wi-Fi. The local host advertises a .local name, follows the computer to another network and runs its own PeerJS signaling server. The network must support local name discovery and communication between devices. The name is kept in `tv-name.local`, which Git ignores, so open phone pages and the code still work after the server restarts. Delete the file for a new name. **Join here** also works directly on the TV.
 3. Pick a cat, optionally enter a name and try a reaction. Reload the same phone tab to get the same seat back. A new tab in the same browser takes over the seat when the old one is closed, or on a phone when it is in the background.
 4. On the TV choose **Join here → Use a custom name** to open the on-screen keyboard. Use the arrows and OK, click the keys, or type directly. Choose **Done**, then pick a character. To change a TV player’s name, select their seat and choose **Rename**. Clear the field to restore the character name. Phone players edit their own names.
-5. Use **Lock room** to pause new players or select a seat to free it. **Change game** returns to the shelf. The room, its code and its phones stay, and everybody picks a new character in the next game. A lock keeps strangers out and lets the people who already played back in. **Home** on the shelf ends the party and closes the room. Waiting phones show the picker automatically when the room is unlocked and has space.
+5. Use **Lock room** to pause new players or select a seat to free it. **Change game → Pick a game** returns to the shelf. The room, its code and its phones stay, and everybody picks a new character in the next game. A lock keeps strangers out and lets the people who already played back in. **Home** on the shelf ends the party and closes the room. Waiting phones show the picker automatically when the room is unlocked and has space.
 
 ## How phones connect
 
@@ -119,7 +121,7 @@ If a network blocks the direct connection, a relay passes the messages on:
 
 What that means on game night:
 
-- If the TV tab closes or reloads, the room is gone. The browser asks first, and the TV page keeps its screen from going dark while a room is open.
+- If the TV tab closes or reloads, the room is gone. The browser asks first, and supported browsers keep the TV awake while the room is open. A seated phone requests a screen wake lock during play and releases it on return to the lobby. Battery saving settings can override this.
 - If the PeerJS server goes down, connected phones usually keep playing. New phones cannot join and dropped phones cannot return until it is back.
 - "Can't connect to the TV" on a phone means that its network blocks the connection. Use the same Wi-Fi as the TV, without a VPN.
 - A phone that drops out gets its seat back and sends its latest draft again.
@@ -201,7 +203,7 @@ The pack supplies a shared PeerJS namespace through `src/connection.ts`. Keep it
 
 With the local server, a phone whose direct connection has not opened after four seconds talks to the TV through the server instead. `tools/relay.ts` passes the packed messages on and `core/net/relay.ts` makes both ends look like PeerJS connections, so `host()` treats all phones alike. Only `localhost` on the computer that runs the server can register as the TV of a room. Hosted and practice mode have no relay.
 
-Create one `Session` for each game and keep the TV tab open. The TV owns the room in memory. Use `suspend()` and then `connect()` to replace the connection while preserving seats and the room lock. Use `close()` when leaving the game. Reloading the TV loses the room. Reloading or reopening a phone page can restore its seat while that room is active. If two tabs share a seat, the newer one keeps it.
+Keep a single `Session` for the evening. Use `visit()` to switch games and `rest()` for the shelf. The TV owns the room in memory. Use `suspend()` and then `connect()` to replace the connection while preserving seats and the room lock. Use `close()` when ending the party or requesting a fresh QR. Reloading the TV loses the room. Reloading or reopening a phone page can restore its seat while that room is active. If two tabs share a seat, the newer one keeps it.
 
 Game-specific actions belong in the game's lobby module. Validate them on the host and send each controller only its own view. The Copycats reaction handler and `tests/core.test.ts` demonstrate how to check the sender's seat and allowed actions.
 
@@ -243,7 +245,7 @@ For a recording, put a WAV, MP3, OGG or M4A in `games/<id>/audio/ui/` and use `{
 - `npm run test:rules` runs every unit test, including rules, scoring, missing players and the announcer.
 - `npm run test:core` exercises networking, privacy and ten-seat voting without a browser.
 - `npm run test:wild` plays all three Wild Cards rounds on four practice phones.
-- `npm run test:family` runs one TV and four independent phone contexts across the original three games. It plays a full four-round Copycats match from the host's phone, and tests contested seats, private prompts, reloads, a Noise Complaint round on the clock, the announcer, results and the room that stays open between games.
+- `npm run test:family` runs one TV and four independent phone contexts across the original three games. It plays a full four-round Copycats match from the host's phone, and tests contested seats, private prompts, reloads, a Noise Complaint round on the clock, the announcer, results and room changes.
 - `npm run test:ten` checks that every TV screen fits 1280x720 with small, medium and ten-player tables.
 - `npm run test:missing` closes a phone in the middle of each game, goes on without it and takes it back. It needs about four minutes.
 - `npm run test:drafts` starts a match without a sleeping phone and checks that unsent work survives a swipe back and a lost connection, and that the code appears once the Wi-Fi is up.
@@ -264,6 +266,6 @@ Three variables help with the browser suites. In PowerShell set them with `$env:
 | `SOFA_GAME=copycats` | Runs only that game in the family, ten-player and missing-player suites. |
 | `SOFA_PREVIEW=<folder>` | Saves screenshots there. |
 
-The browser tests simulate devices. For a game-night check, scan the QR from a physical phone, put it to sleep and reopen the same tab. Verify seat recovery, the camera, TV sound, the remote or controller you intend to use, and a new room code on replay.
+The browser tests simulate devices. For a game-night check, scan the QR from a physical phone, put it to sleep and reopen the same tab. Verify seat recovery, the camera, TV sound, the remote or controller you intend to use, and a fresh code after choosing **New QR**.
 
 For a source-only move, omit `node_modules`, `dist` and `test-results`, then run `npm ci`. Keep `CREDITS.txt` and `licenses/` with the project.

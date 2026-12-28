@@ -4,6 +4,7 @@
   {"id":"sketchy-business-countdown-5","seconds":1.12,"script":"Five seconds!"},
   {"id":"sketchy-business-fake-1","seconds":2.61,"script":"Give it a title. Make it sound real."},
   {"id":"sketchy-business-fake-2","seconds":3.88,"script":"What would you call that? Wrong answers, please."},
+  {"id":"sketchy-business-fake-3","seconds":3.28,"script":"Sell me a lie. Give that drawing a title."},
   {"id":"sketchy-business-final-winner-1","seconds":3.0,"script":"Top marks! Somebody call the art department."},
   {"id":"sketchy-business-lobby-welcome-1","seconds":3.59,"script":"Welcome to Sketchy Business! Trust nobody with a pencil."},
   {"id":"sketchy-business-phones-open-1","seconds":2.54,"script":"Pencils up! Well, fingers."},
@@ -18,5 +19,6 @@
   {"id":"sketchy-business-rules-step-4","seconds":4.71,"script":"Score for guessing right, fooling friends, or drawing something they recognize."},
   {"id":"sketchy-business-votes-in-1","seconds":1.71,"script":"Let’s see."},
   {"id":"sketchy-business-votes-open-1","seconds":2.04,"script":"Which title did I actually assign?"},
-  {"id":"sketchy-business-votes-open-2","seconds":2.67,"script":"Find the real title. No copying."}
+  {"id":"sketchy-business-votes-open-2","seconds":2.67,"script":"Find the real title. No copying."},
+  {"id":"sketchy-business-votes-open-3","seconds":2.5,"script":"Pick the real title. Check your work."}
 ]

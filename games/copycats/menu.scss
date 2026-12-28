@@ -4,6 +4,23 @@
 .back { @include at(788, 722, 498, 133); font-size: 6.8rem }
 
 // Light on top of the painted spotlights and bulbs
+.footlights {
+  pointer-events:none;
+  .beam {
+    position:absolute;top:10rem;width:50rem;height:59rem;
+    clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);
+    transform-origin:50% 0;
+    background:linear-gradient(#ffeb9b48,transparent 88%);
+    opacity:0;
+  }
+  .leftBeam {left:-8rem;rotate:-28deg}
+  .rightBeam {right:-8rem;rotate:28deg}
+  .glassShine {
+    @include at(267,529,203,203);border-radius:50%;
+    background:linear-gradient(115deg,transparent 42%,#fff9c67a 43% 46%,transparent 47% 48%,#fff9c64f 49% 56%,transparent 57%) 100% 0/330% 100%;
+    &.smallGlass { @include at(1334,547,160,160) }
+  }
+}
 .footlights i {
   position: absolute;
   width: 14rem;
@@ -55,6 +72,10 @@
 }
 
 @include motion {
+  .footlights .beam {opacity:1;animation:copycats-sweep 4.3s ease-in-out infinite alternate}
+  .footlights .rightBeam {animation-delay:-2.9s}
+  .glassShine {animation:copycats-shine 6.5s ease-in-out infinite}
+  .smallGlass {animation-delay:1.7s}
   .footlights .glow { animation: copycats-bulb 1.65s calc(var(--i) * -1.1s) ease-in-out infinite }
   .footlights .lens { animation: copycats-lens 4.3s ease-in-out infinite alternate }
   .footlights .lens + .lens { animation-delay: -2.9s }
@@ -63,6 +84,8 @@
     animation-delay: calc(-1.38s - (1 - var(--side)) * .88s);
   }
 }
+@keyframes copycats-sweep {from{transform:rotate(-9deg)}to{transform:rotate(8deg)}}
+@keyframes copycats-shine {0%,60%{background-position:100% 0}76%,100%{background-position:0 0}}
 @keyframes copycats-swing { from { rotate: -4deg } to { rotate: 4deg } }
 @keyframes copycats-bulb { 0%, 60%, 100% { opacity: 0 } 25% { opacity: .85 } }
 @keyframes copycats-lens { from { opacity: .1 } 40% { opacity: .55 } 55% { opacity: .4 } to { opacity: .75 } }

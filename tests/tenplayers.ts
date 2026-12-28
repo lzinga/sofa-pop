@@ -213,6 +213,11 @@ window.play = async (id, size, matches) => {
       next()
     }
     await check(n+'-result')
+    if (reworks) {
+      // Keep the TV alive, as it would be in the lobby after the match closes.
+      const picture = document.querySelector('#partyRound main .photo img')
+      window.photoCheck = {view, result:new WeakRef(picture)}
+    }
     if (players > 4) await missing(n+'-result-away',[3,5])
     // Round one has a single winner, who performs again if the game wants it.
     if (n === 1 && round.rules.encore !== undefined) {
@@ -235,6 +240,15 @@ window.play = async (id, size, matches) => {
       while (button() !== 'New game') {
         next()
         await check('credits-'+ ++page)
+        if (id === 'front-page-faces') {
+          if (button() === 'New game') {
+            if (document.querySelectorAll('.gazette.staff li').length !== players) throw Error('Incomplete staff page')
+          } else {
+            const pictures = [...document.querySelectorAll('.gazette.story img')]
+            if (!pictures.length || pictures.some(img => !img.naturalWidth)) throw Error('Missing picture in final edition')
+            window.photoCheck.credits = new WeakRef(pictures[0])
+          }
+        }
         if (page > length+1) throw Error(id+' never ends its credits')
       }
       if (!page) throw Error(id+' has no credits')
@@ -280,6 +294,16 @@ async function run() {
       // A second full table match reaches later prompts too.
       for (const [size,matches] of [[3,1],[5,1],[10,2]])
         await page.evaluate('window.play('+JSON.stringify(id)+','+size+','+matches+')')
+      if (id === 'front-page-faces') {
+        // Allow outstanding slide timers to finish, then check for detached galleries held by the lobby.
+        for (let i=0; i<6; i++) {
+          await page.requestGC()
+          if (await page.evaluate('!window.photoCheck.result.deref() && !window.photoCheck.credits.deref()')) break
+          if (i===5) assert.fail('A result or final edition picture is still retained after returning to the lobby')
+          await page.waitForTimeout(500)
+        }
+        await page.evaluate('delete window.photoCheck')
+      }
       console.log(id+' laid out for small, medium and full tables.')
     }
     assert.ok(screens > 0,'Unknown SOFA_GAME')

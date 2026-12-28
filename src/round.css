@@ -44,7 +44,7 @@
 #partyRound[data-phase=guide] article.telling{background:#fffaf0;outline:.6vh solid var(--accent);outline-offset:.3vh}
 
 /* Final scores: medals, a glowing champion and falling confetti */
-#partyRound[data-phase=final] h1{font-size:7.4vh;color:#ffdf5d;text-shadow:0 .5vh #301331}
+#partyRound[data-phase=final] h1{font-size:7.4vh;color:#ffdf5d;text-shadow:0 .5vh #301331;text-wrap:balance}
 #partyRound[data-phase=final] main{align-items:end;overflow:visible;padding-top:2.4vh}
 #partyRound[data-phase=final] article{position:relative;gap:.6vh;border:.5vh solid #0000}
 #partyRound[data-phase=final] article header{flex-direction:column}
@@ -52,6 +52,10 @@
 #partyRound[data-phase=final] article:is([data-place="1"],[data-place="2"],[data-place="3"])>div{font-size:7.4vh;opacity:1}
 #partyRound[data-phase=final] article small{justify-self:center;background:#31162f;color:#fff0d3;border-radius:3vh;padding:.3vh 1.6vh;white-space:nowrap}
 #partyRound[data-phase=final] article[data-place="1"]{background:linear-gradient(#ffe66b,#ffb81c);border-color:#fff6c9;padding-block:3.4vh;box-shadow:0 .65vh #170e20,0 0 5vh .6vh #ffd84daa}
+#partyRound[data-phase=final] article.winner::before{
+  content:"";position:absolute;top:-2.4vh;left:calc(50% - 2.5vh);width:5vh;height:2.4vh;
+  background:linear-gradient(#fff6c9,#ffcd22);clip-path:polygon(0 0,30% 45%,50% 0,70% 45%,100% 0,90% 100%,10% 100%)
+}
 #partyRound[data-phase=final] article[data-place="2"]{background:linear-gradient(#fbfdff,#c3ccda);padding-block:2.4vh}
 #partyRound[data-phase=final] article[data-place="3"]{background:linear-gradient(#ffdcb4,#e19a5b)}
 #partyRound[data-phase=final]:not(.dense) .portrait{width:15vh}
@@ -59,6 +63,7 @@
 #partyRound.dense[data-phase=final] h1{font-size:5.6vh}
 #partyRound.dense[data-phase=final] main{align-items:stretch}
 #partyRound.dense[data-phase=final] article{padding-block:.8vh}
+#partyRound.dense[data-phase=final] article.winner::before{top:-1.55vh;height:1.55vh;width:3.3vh;left:calc(50% - 1.65vh)}
 #partyRound.dense[data-phase=final] article header{flex-direction:row}
 #partyRound.dense[data-phase=final] article:is([data-place="1"],[data-place="2"],[data-place="3"])>div{font-size:5vh}
 /* On the heading so a game can still decorate the panel's own ::before and ::after. */
@@ -84,7 +89,23 @@
 #partyRound #pause,#partyRound #mute{background:#d9cdf0}
 @keyframes briefIn{from{opacity:0;transform:translateY(3vh)}}
 @keyframes crownIn{from{opacity:0}}
+@keyframes seatCheer{
+  20%{transform:translateY(.2vh) scale(1.04,.91)}
+  50%{transform:translateY(-.7vh) rotate(-7deg)}
+  76%{transform:rotate(4deg)}
+}
+@keyframes crownDrop{
+  from{opacity:0;transform:translateY(-1.2vh) rotate(-12deg)}
+  65%{opacity:1;transform:translateY(.15vh) rotate(4deg)}
+}
 @media(prefers-reduced-motion:no-preference){
+  /* Custom stages, anonymous ballots and game-specific portrait animations keep their own choreography. */
+  :where(#partyRound.motion[data-phase=step] main:not(.stage,.dealt))>article.sent>header>.portrait,
+  :where(#partyRound.motion[data-phase=result]) main>article.winner>header>.portrait{animation:seatCheer .48s ease-out}
+  #partyRound.motion[data-phase=step] main:not(.stage,.dealt) article{transition:background-color .18s ease-out}
+  #partyRound.motion[data-phase=step]>#coach,#partyRound.motion[data-phase=reveal]>h1{animation:briefIn .24s ease-out}
+  #partyRound.motion[data-phase=final] article.winner::before{animation:crownDrop .38s ease-out var(--crown,0s) backwards}
+  #partyRound.motion[data-phase=final] article.winner .portrait{animation:seatCheer .58s ease-out var(--crown,0s)}
   #partyRound.motion #brief p{animation:briefIn .4s ease-out calc(.3s + var(--i,0)*.7s) backwards}
   /* One card at a time before the vote. Game styles choose the move, the TV sets the tempo. */
   #partyRound.motion main.dealt article{animation-delay:calc(var(--i,0)*var(--deal,.14s))!important}

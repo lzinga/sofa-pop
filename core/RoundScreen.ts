@@ -462,7 +462,12 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
     root!.style.setProperty('--crown',crown+'s')
     crest=game.title+'   •   Final scores'
     element('strong',root!,crest)
-    element('h1',root!,best.length===1?best[0]+' wins the game!':best.join(' & ')+' share the crown!').id='champion'
+    // Keep long ties on the TV. The gold cards below still name every winner.
+    const names=best.join(' & ')
+    const champions=graphemes(names).length>28?best.length+' players':names
+    const headline=best.length===1?names+' wins the game!':
+      best.length===rows.length?'Everyone shares the crown!':champions+' share the crown!'
+    element('h1',root!,headline).id='champion'
     const grid=element('main',root!)
     size(rows.length)
     rows.forEach((row,i)=>{

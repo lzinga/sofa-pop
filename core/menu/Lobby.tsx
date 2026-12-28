@@ -120,7 +120,7 @@ function openLobby(spec:LobbySpec,redraw:()=>void,react:React) {
         clearTimeout(settle)
         play?.close()
         voice?.stop()
-        session.rest()
+        if (!room.ended) session.rest()
       }
     }
   }
@@ -134,10 +134,11 @@ export function Lobby(spec:LobbySpec) {
   const {session,playable} = lobby, {room} = session, {seats} = room
   const total = seats.length+' / '+game.maxPlayers+' joined'
 
-  const end = () => !seats.length ? leave() : menu.open('Pick another game?',<Panel title="Pick another game?" width={790} height={408} class="confirm">
-    <p>Phones stay connected. Everyone picks a new character.</p>
+  const end = () => !seats.length && !room.guests ? leave() : menu.open('Pick another game?',<Panel title="Pick another game?" width={1000} height={438} class="confirm">
+    <p>Pick a game to keep everyone connected. Choose New QR to disconnect all phones and start a fresh room.</p>
     <footer>
       <Button onClick={() => menu.dismiss()}>Stay</Button>
+      <Button onClick={() => { session.close(); leave() }}>New QR</Button>
       <Button class="gold" onClick={leave}>Pick a game</Button>
     </footer>
   </Panel>)

@@ -28,4 +28,5 @@ Tables of 3 or 4 play three rounds, 5 or 6 play two, and 7 or 8 play one.
 - `round.tsx`: timing, order, points and what the TV shows.
 - `round.scss` and `phone.scss`: the look of the TV and the phones.
 - `roster.ts`: the characters. Run `npx tsx tools/rosters.ts` afterwards.
-- `art/cover.png`: the shelf and title picture.
+- `art/cover.png`: a close-up of Scribble and Splat for the shelf.
+- `Notebook.tsx`, `Doodles.tsx` and `menu.scss`: the illustrated title, hand-lettered logo, cast and motion.
