@@ -5,7 +5,7 @@ import { Mixer, type MusicState, type Track } from '../core/audio'
 import type { Character, LobbyGame } from '../core/game'
 import { preferences } from '../core/preferences'
 import { shelfMusic } from './audio/music'
-import { Announcer, type Playing } from '../core/Announcer'
+import { Announcer, type Playing, type Voice } from '../core/Announcer'
 import { voicePacks } from './recordings'
 
 const player = new Mixer()
@@ -22,7 +22,7 @@ player.mix(muted,volume)
 /** The host's voice. Clips are fetched one by one when they are needed, and only on the TV. */
 const recordings = Object.entries(voicePacks).flatMap(([folder,lines]) =>
   lines.map(line=>({...line,file:folder+'/audio/ui/'+line.id+'.mp3'})))
-export const announcer = new Announcer(recordings,{
+const speaker:Voice = {
   async load(id) {
     if (muted || volume <= 0) return
     const clip = recordings.find(line=>line.id===id)
@@ -42,7 +42,8 @@ export const announcer = new Announcer(recordings,{
     })
   },
   duck: on => player.underline(on),
-})
+}
+export const announcer = new Announcer(recordings,speaker)
 announcer.on = voiced && !muted && volume > 0
 
 // Some browsers only begin discovering voices on the first request.
@@ -84,24 +85,34 @@ function speakLocal(text:string,id:string,maxMs:number):Playing|undefined {
   return {over,stop}
 }
 
+// A deadline can't wait for a fetch. Only keep the current game's two warnings.
+let warnings = new Map<number,()=>Playing|undefined>()
+let activeGame:string|undefined
+function prepareWarnings() {
+  const ready=new Map<number,()=>Playing|undefined>()
+  warnings=ready
+  if (!activeGame || !announcer.on) return
+  for (const seconds of [10,5]) {
+    void speaker.load(activeGame+'-countdown-'+seconds).then(play=>{
+      if (play) ready.set(seconds,play)
+    }).catch(()=>{}) // The ticks and on-screen clock work without speech.
+  }
+}
+
 let warned=false
 /** TV only. Call once per whole second, with -1 to reset on extra time or a pause. */
-export function countdown(seconds:number) {
+export function countdown(seconds:number,theme:RoundSounds={}) {
   if(seconds<=0 || seconds>=10) {
     warned=false
     announcer.cancelWarning()
   }
   if(muted || volume<=0 || seconds<0 || seconds>10)return
   if(!warned && (seconds===10 || seconds===5)) {
-    try { warned=announcer.warn(()=>speakLocal(seconds===10?'Ten seconds left!':'Five seconds!','countdown-'+seconds,2200)) } catch { /* Ticks still work. */ }
+    const play=warnings.get(seconds)
+    try { warned=announcer.warn(play ?? (()=>speakLocal(seconds===10?'Ten seconds left!':'Five seconds!','countdown-'+seconds,2200))) } catch { /* Ticks still work. */ }
   }
-  // The final five beats brighten, then the last three double up like a stopwatch.
-  const pitch=seconds>5 ? 79 : 81+(5-seconds)*2
-  const notes=seconds===0 ? [88,76] : seconds<=3 ? [pitch,pitch] : [pitch]
-  void player.cue({
-    notes, wave:'triangle', step:seconds===0 ? .11 : .23,
-    decay:seconds===0 ? .32 : .095, level:seconds===0 ? .15 : seconds<=5 ? .115 : .075,
-  },true).catch(()=>{})
+  const event=seconds===0?'timeout':seconds<=3?'doubleTick':seconds<=5?'hurry':'tick'
+  void player.cue(theme[event] ?? effects[event],true).catch(()=>{})
 }
 
 let lastFocus = -Infinity
@@ -126,7 +137,9 @@ export function entrance(game: LobbyGame, actor: Character) {
 
 function save() {
   player.mix(muted,volume)
+  const wasOn=announcer.on
   announcer.on = voiced && !muted && volume > 0
+  if(announcer.on!==wasOn) prepareWarnings()
   try {
     localStorage.setItem('phaser-prefs', JSON.stringify({volume,muted,voice:voiced,motion:preferences.motion}))
   } catch {}
@@ -158,7 +171,12 @@ export function score(track:Track,state:MusicState,join=false) {
   player.respond(track,state,join)
 }
 
-export function scoredRound(active:boolean){
+export function scoredRound(active:boolean,game:string){
+  const next=active?game:undefined
+  if(activeGame!==next){
+    activeGame=next
+    prepareWarnings()
+  }
   if(active)player.cancelJoins()
   return muted ? 0 : volume
 }

@@ -1,3 +1,4 @@
+import { clockSounds } from '../../../src/audio/clock'
 import type { RoundSounds } from '../../../core/feedback'
 import { gamePath } from '../../../core/game'
 import { game } from '../game'
@@ -9,6 +10,7 @@ export const unmask = 2
 
 // Everything sits in the café's D minor so it can land on top of the band.
 export const effects: RoundSounds = {
+  ...clockSounds(74,'triangle',-7,0.19),
   start:   { notes:[62,65,69,72,76], wave:'triangle', step:.085, decay:.42, level:.13 },
   sent:    { notes:[81,77], step:.06, decay:.14, level:.09 },   // only if a cat has no voice clip
   allIn:   { sample:ui+'allin.mp3', level:.55 },

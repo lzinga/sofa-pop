@@ -17,10 +17,10 @@ async function run(){
     page.setDefaultTimeout(30000)
     const errors:string[]=[]
     page.on('pageerror',e=>errors.push(e.message))
-    // Headless Chromium has no installed voices. Exercise the local-only queue with a test voice.
+    // Observe actual playback, not a preload or a mocked speech synthesis call.
     const heard:string[]=[],samples=new Set<string>()
-    const flipped=()=>heard.some(t=>['Plot twist!','New question!','Flip it!'].includes(t))
-    await page.exposeFunction('hearLocal',(line:string)=>heard.push(line))
+    const flipped=()=>heard.some(id=>id.startsWith('wild-cards-flip-'))
+    await page.exposeFunction('hearRecording',(id:string)=>heard.push(id))
     await page.addInitScript(`(()=>{
       const meters=[],connect=AudioNode.prototype.connect
       AudioNode.prototype.connect=function(...args){
@@ -36,18 +36,12 @@ async function run(){
         m.getFloatTimeDomainData(data)
         return data.some(v=>Math.abs(v)>.001)
       })
-      let timer
-      Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}}})
-      Object.defineProperty(window,'speechSynthesis',{value:{
-        getVoices:()=>[{lang:'en-US',localService:false},{lang:'en-GB',localService:true}],
-        speak(u){
-          if(!u.voice.localService)throw Error('remote speech')
-          window.hearLocal(u.text)
-          queueMicrotask(()=>u.onstart?.())
-          timer=setTimeout(()=>u.onend?.(),400)
-        },
-        cancel(){clearTimeout(timer)}
-      }})
+      addEventListener('DOMContentLoaded',()=>{
+        new MutationObserver(()=>{
+          const id=document.body.dataset.saying
+          if(id) window.hearRecording(id)
+        }).observe(document.body,{attributes:true,attributeFilter:['data-saying']})
+      })
     })()`)
     page.on('response',r=>{
       const path=new URL(r.url()).pathname
@@ -142,11 +136,11 @@ async function run(){
     }
     await tv.locator('#partyRound[data-phase=final]').waitFor()
     for(const id of ['piano','trumpet','guitar-electric','contrabass'])assert.ok(samples.has(id),id)
-    assert.ok(heard.some(t=>t.includes('Welcome to Wild Cards')))
+    assert.ok(heard.includes('wild-cards-rules-intro-1'))
     assert.ok(flipped(),'The Flip is announced')
-    assert.ok(heard.some(t=>t.includes('Big One')))
+    assert.ok(heard.includes('wild-cards-round-three-1'))
     assert.ok(heard.every(t=>!t.includes('clipboard')))
-    console.log('TV audio detected, four instruments loaded, local speech calls:',heard.length)
+    console.log('TV audio detected, four instruments loaded, recordings played:',heard.length)
     assert.deepEqual(errors,[])
   }finally{
     await browser.close()

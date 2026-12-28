@@ -36,7 +36,7 @@ To try **Wild Cards**, choose **Host a party → Wild Cards → Play** and pick 
 
 Practice uses private browser message channels and the normal game rules. Everyone at the monitor can see the prompts. It does not test Wi-Fi or PeerJS. To exercise PeerJS on one computer, open [the TV](http://localhost:3218) and enter its code in separate [phone tabs](http://localhost:3218/phone.html). On physical phones use the TV QR on the same Wi-Fi. Localhost on a phone points to that phone. Guest network isolation or blocked .local discovery may prevent joining.
 
-Copycats uses recorded upright bass, piano, electric guitar, trumpet and saxophone with synthesized percussion. The score responds to arrivals, writing, completed answers, voting and the outcome. Wild Cards has two original tracks and uses an installed English voice for its own announcer lines. Open **Settings → Sound studio** to preview the title and lobby themes.
+Copycats uses recorded upright bass, piano, electric guitar, trumpet and saxophone with synthesized percussion. The score responds to arrivals, writing, completed answers, voting and the outcome. Wild Cards has two original tracks and its own recorded host, Flip. Open **Settings → Sound studio** to preview the title and lobby themes. In **Button and round sounds**, select a game to hear its controls, submissions, votes, timer stages and extra-time chime. Copycats previews the first cat’s reply and uses each player’s own cat during play.
 
 ## Game night
 
@@ -58,7 +58,7 @@ Before you start, set the screen timeout on every phone to five minutes or longe
 
 Watch the paw ring empty in Copycats, read the print deadline in Front Page Faces, or follow the sound meter shrinking toward the bottom left in Noise Complaint. Each TV indicator shows the exact time left. Phones keep the same numerical countdown across all games.
 
-The TV starts the clock after the instructions. Copycats allows 30 seconds for text, 60 for sketches, 20 for snacks and 15 for the meter. Front Page Faces gives 90 seconds. Noise Complaint gives 45. Wild Cards allows 60 seconds for two answers or 35 for the finale, then 12 seconds per paired vote or 25 for the finale. The TV and host phone can add 15 seconds repeatedly. During the last ten seconds the clocks turn red and the TV ticks faster. With narration on, an available local English voice warns at ten seconds or at five if the narrator was busy.
+The TV starts the clock after the instructions. Copycats allows 30 seconds for text, 60 for sketches, 20 for snacks and 15 for the meter. Front Page Faces gives 90 seconds. Noise Complaint gives 45. Wild Cards allows 60 seconds for two answers or 35 for the finale, then 12 seconds per paired vote or 25 for the finale. The TV and host phone can add 15 seconds repeatedly. During the last ten seconds the clocks turn red and the TV ticks faster. With narration on, the game’s host warns at ten seconds or at five if busy. A local English voice can cover an unavailable warning.
 
 At zero, the TV sends what a Copycats player has so far, fills in missing answers and uses an emoji for an unfinished photo. Noise Complaint sends three beat positions to the TV as you edit. When time runs out, your chosen sounds stay in place and the TV fills any gaps with different sounds from your eight pads. Late votes abstain. With no votes, nobody earns points. Card order is shuffled once per round. Photo ballots use numbered editions until voting ends.
 
@@ -77,7 +77,7 @@ A match can start while a phone in the lobby is asleep, as long as enough others
 
 Wild Cards divides 100 points per matchup by vote share, 50 per Flip question and 200 in the finale. In Front Page Faces and Noise Complaint each vote pays one point and the top card one more, and ties all get it. Copycats pays two points for spotting the copycat and three for escaping.
 
-A recorded host talks on the TV only. **Settings** in the lobby has volume, sound, announcer and motion switches.
+The TV plays the shared Sofa Pop host in the lobby and a different recorded host for each of the five games. Public prompts keep their separate reader. The recordings ship with the game, so narration needs no voice service or model download. **Settings** in the lobby has volume, sound, announcer and motion switches.
 
 Pictures are 480-pixel JPEGs. They stay in the memory of the phone and the TV page, are never written to disk and never go to other phones. Only use pictures of people who are happy to be on TV. The browser and device determine camera availability.
 
@@ -134,6 +134,8 @@ The code is in `core/net/party.ts`, with the rooms in `core/net/room.ts` and the
 | Standard gamepad | D-pad or first pad's left stick | Button 0 (A) | Button 1 (B) |
 
 Mouse and touch activate on release. Drag off a control to cancel. Remote and gamepad support depends on the browser exposing those events. The shelf shows up to eight games per page. The bar at the bottom describes the highlighted game. Additional games automatically reveal **Previous** and **Next**, which wrap around.
+
+Open **Settings → Sound studio → Recordings** to browse the audio library. Filter by game or sound type, then search for a phrase or an event. Choose **Variations** to compare alternate host takes and character submission sounds. **Play list** follows the filtered order. Tap a row to play it alone or star it to find it under **Starred** on that browser. The join editor below the library changes character entrances locally. The library always plays the originals.
 
 Use **Settings** to set TV volume, mute and motion preferences. **Sound studio** opens a separate tab with its own listening volume. Pick a track or a character, adjust pitch, then preview and save. The join level applies to all characters. Custom clips stay in that browser, must decode successfully and can be up to 500 KB. Playback is limited to two seconds. Choose **Restore original** to remove an override. Muting or switching soundtracks cancels queued entrances.
 

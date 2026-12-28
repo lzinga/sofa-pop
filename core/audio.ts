@@ -304,6 +304,7 @@ export class Mixer {
         const osc = ctx.createOscillator(), gain = ctx.createGain()
         osc.type = ratio === 1 ? wave : 'sine'
         osc.frequency.setValueAtTime(hz*ratio,start)
+        if(sound.bend) osc.frequency.exponentialRampToValueAtTime(hz*ratio*2**(sound.bend/12),start+Math.min(.065,length*.6))
         gain.gain.setValueAtTime(0,start)
         gain.gain.linearRampToValueAtTime(amp,start+.005)
         gain.gain.exponentialRampToValueAtTime(.0001,start+length)

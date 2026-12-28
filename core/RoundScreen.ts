@@ -135,18 +135,24 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
     badge.setAttribute('role','timer')
     const plus=element('button',root!.querySelector('footer')!,'+15 s')
     plus.id='extend'
+    plus.dataset.tone='silent'
     plus.setAttribute('aria-label','Add 15 seconds')
     root!.querySelector('#pause')!.before(plus)
     plus.onclick=()=>{
       if(room.round!==r || !r.extend())return
       sound.countdown?.(-1)
+      sound.effect?.('extended')
       session.publish()
     }
     deadline=window.setInterval(()=>{
       if(r!==room.round || paused || r.ready)return
       const seconds=r.seconds
       if(seconds===undefined || seconds>0 && seconds===previousSecond)return
-      if(!seconds && r.expire())sound.countdown?.(0)
+      if(!seconds && r.expire()){
+        // Automatic entries aren't player presses. Give the buzzer the last word.
+        sent=r.progress.size
+        sound.countdown?.(0)
+      }
       session.publish()
     },125)
   }
@@ -354,6 +360,7 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
     }
     const back=element('button',controls,'Return to lobby')
     back.id='return'
+    back.dataset.tone='back'
     back.onclick=()=>{
       if(done || back.dataset.confirm) return leave()
       back.dataset.confirm='yes'

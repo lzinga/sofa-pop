@@ -1,8 +1,10 @@
+import { clockSounds } from './clock'
 import type { Cue, RoundEffect } from '../../core/feedback'
 
 // Pack defaults in C major. Clips mix a short fanfare or drum roll with CC0 recordings (see CREDITS.txt).
 // A game can replace any of them in its audio/round.ts.
 export const effects: Record<RoundEffect,Cue> = {
+  ...clockSounds(72,'sine',-4,0.18),
   start:   { notes:[60,64,67,72], step:.07, decay:.3, wave:'triangle' },
   sent:    { sample:'src/audio/ui/pop.mp3', level:.35 },
   allIn:   { notes:[72,76,79,84,88], step:.06, decay:.3 },

@@ -128,7 +128,7 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
     tv.beat(0)
     tv.timer(r)
     if(aloud) tv.sound.voice?.read(tv.game.id,aloud,{delay:.3})
-    if(r.voting) tv.say(announce ?? 'votes-open',{delay:.3,fresh:8})
+    if(announce || r.voting) tv.say(announce ?? 'votes-open',{delay:.3,fresh:8})
     else if(r.opening && (!aloud || tv.number===1)) tv.say('phones-open',{delay:.3,fresh:8})
   }
   function reveal(r:StepRound){
@@ -279,6 +279,7 @@ export function stepShow(tv:Stage,game:StepGame):Show<StepRound> {
       caught:r.phase==='result'?r.rules.hidden?.caught(r):undefined}),
     complete(r){
       const done=r.current.pace?.done ?? pace.allIn
+      if(r.expired) return done
       if(!r.voting) tv.say('all-in',{within:done})
       // With suspense, the envelope opens on the next screen.
       else if(r.progress.size && !(r.rules.suspense && !r.current.reveal && r.index===r.rules.play.length-1)) tv.say('votes-in',{within:done})

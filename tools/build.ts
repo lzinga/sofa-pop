@@ -49,12 +49,16 @@ export function build(dest: string, live=false) {
     bank.notes.map(pitch => bank.path+'/'+pitch+'.mp3'))))
   for (const file of audio) copy(root,file)
   // Optional UI samples. Synthesized themes don't need an audio/ui directory.
+  const studioClips:string[]=[]
   for (const folder of ['src',...games.map(game => gamePath(game.id))]) {
     const ui = folder+'/audio/ui'
     const dir = path.join(root,ui)
     if (!fs.existsSync(dir)) continue
     for (const file of fs.readdirSync(dir,{withFileTypes:true})) {
-      if (file.isFile() && /\.(wav|mp3|ogg|m4a)$/i.test(file.name)) copy(root,ui+'/'+file.name)
+      if (file.isFile() && /\.(wav|mp3|ogg|m4a)$/i.test(file.name)) {
+        copy(root,ui+'/'+file.name)
+        studioClips.push(ui+'/'+file.name)
+      }
     }
   }
   for (const [face, weight, name] of [['lilita-one','400','title'], ['nunito','800','body']]) {
@@ -67,7 +71,8 @@ export function build(dest: string, live=false) {
   for (const page of ['tv','phone','studio','grid','practice']) {
     const entry = page === 'tv' ? path.join(root, 'src/main.ts') : path.join(root,'src',page+'.ts')
     const result = buildSync({
-      define: {__CAST_VERSIONS__:JSON.stringify(versions),__LIVE_SPRITES__:JSON.stringify(live)},
+      define: {__CAST_VERSIONS__:JSON.stringify(versions),__LIVE_SPRITES__:JSON.stringify(live),
+        __STUDIO_CLIPS__:JSON.stringify(page==='studio'?studioClips:[])},
       absWorkingDir: root, entryPoints: [entry], bundle: true, minify: true, write: false,
       alias: { tone: 'tone/build/esm/index.js' }, target: 'es2020', format: 'iife',
       legalComments: 'eof', metafile: true, logOverride: { 'import-is-undefined': 'error' }

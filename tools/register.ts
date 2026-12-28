@@ -10,6 +10,7 @@ const ids = fs.readdirSync(dir,{withFileTypes:true})
 const catalog = ["import type { GameCard, LobbyGame } from '../core/game'"]
 const tv: string[] = [], scenery: string[] = [], painted: string[] = []
 const tracks = ["import { shelfMusic } from './audio/music'"]
+const sounds:string[]=[]
 const cards:string[] = [], active:string[] = [], modules:string[] = [], songs:string[] = []
 const voices = ["import shared from './audio/announcer.json'"]
 const packs = ["  src: shared"]
@@ -59,6 +60,10 @@ for (const [i,id] of ids.entries()) {
     voices.push("import "+name+" from '"+base+"/audio/announcer.json'")
     packs.push("  'games/"+id+"': "+name)
   }
+  if (fs.existsSync(path.join(gameDir,'audio/cues.ts'))) {
+    tracks.push("import * as cues"+i+" from '"+base+"/audio/cues'")
+    sounds.push("  '"+id+"': cues"+i)
+  }
   if (fs.existsSync(path.join(gameDir,'audio/music.ts'))) {
     tracks.push("import { music as "+name+" } from '"+base+"/audio/music'")
     songs.push('...'+name)
@@ -73,7 +78,9 @@ write('catalog',[...catalog,'','export const games: LobbyGame[] = ['+active.join
   'export const shelf: GameCard[] = ['+cards.join(', ')+']'])
 write('extras',["import type { Extra } from '../core/extras'",...extras.map(id=>"import { extra as "+id+" } from './extras/"+id+"'"),'',
   'export const extras: Record<string,Extra> = {'+extras.join(', ')+'}'])
-write('tracks',[...tracks,'','export const tracks = ['+['shelfMusic',...songs].join(', ')+']'])
+write('tracks',["import type { ButtonSounds, RoundSounds } from '../core/feedback'",...tracks,'',
+  'export const tracks = ['+['shelfMusic',...songs].join(', ')+']',
+  'export const previews:Record<string,{buttons?:ButtonSounds;effects?:RoundSounds;samples?:{id:string;name:string;kind:string}[]}> = {',sounds.join(',\n'),'}'])
 write('scenes',[...tv,'','export const titles = ['+modules.join(', ')+']'])
 write('backdrops',["import type { FunctionComponent } from 'preact'",...scenery,'','export const backdrops: Record<string,FunctionComponent> = {',painted.join(',\n'),'}'])
 write('recordings',[...voices,'','export const voicePacks = {',packs.join(',\n'),'}'])

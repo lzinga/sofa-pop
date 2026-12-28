@@ -79,7 +79,8 @@ async function run() {
     const pause=()=>remote?boss.locator('#hostPause:enabled').tap():control('#pause')
     /** Only the first player holds the buttons, and never beside a question. */
     async function bar(visible:boolean) {
-      if(visible) await boss.locator('#hostBar').waitFor()
+      // The early writing screen may already be open when the TV ends its briefing.
+      await boss.locator('#hostBar').waitFor({state:visible?'visible':'hidden',timeout:5000})
       for(const p of family) assert.equal(await p.locator('#hostBar').isVisible(),visible && p===boss)
     }
     /** A whole round without touching the TV. The clock moves on, but never without a missing player. */

@@ -73,7 +73,7 @@ export const round=defineRound({
       const fakes:Turn['fakes']=fake.ask({question:'Make up a title for the drawing on the TV'},{
         // Somebody who left without a drawing has no turn.
         who:r=>r.answers(drawn).has(artist)?others:[],
-        title:'What could this be?',coach:'Write a fake title on your phone. Make it sound real!',
+        title:'What could this be?',coach:'Write a fake title on your phone. Make it sound real!',announce:'fake',
         check:text=>!same(text)?'Use some letters in your title.':
           same(text)===same(secret.real)?'That’s the real title! Make up a different one.':undefined,
         show:view(easel)
@@ -83,7 +83,7 @@ export const round=defineRound({
         return {question:'Which title is real?',options:all(r).map(t=>t.text),...mine>=0 && {mine}}
       },{
         who:r=>r.answers(drawn).has(artist)?others:[],
-        title:'Which title is real?',coach:'Only one of these is true. Pick it on your phone!',
+        title:'Which title is real?',coach:'Only one of these is true. Pick it on your phone!',announce:'votes-open',
         show:view(r=><>
           {easel(r)}
           <ol class="titles">

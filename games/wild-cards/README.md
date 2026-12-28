@@ -24,7 +24,7 @@ The host can add 15 seconds repeatedly. The latest private draft received by the
 
 ## TV sound
 
-The TV uses the shared recorded lobby host and an installed English browser voice for the scripted lines in `audio/announcer.json`. With no local English voice, the game continues with the on-screen instructions, music and effects. The announcer never reads player names or answers. Use **Settings → Announcer** to turn speech off.
+The TV uses the shared recorded lobby host and Flip’s recorded voice for the scripted lines in `audio/announcer.json`. The MP3s live in `audio/ui/`. The announcer never reads player names or answers. Use **Settings → Announcer** to turn speech off.
 
 ## Testing
 

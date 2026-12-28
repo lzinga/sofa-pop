@@ -88,6 +88,14 @@ async function run() {
       await studio.click('[data-effect='+event+']')
       assert.ok((await clip).ok())
     }
+    // Exercise each game's synthesized button and timer cues in the release bundle.
+    for(const option of await studio.locator('#theme option').all()){
+      await studio.selectOption('#theme',await option.getAttribute('value') ?? '')
+      await studio.locator('#buttons button').filter({hasText:'Select'}).click()
+      for(const event of ['tick','hurry','doubleTick','timeout','extended','sent','voted']){
+        await studio.click('[data-effect='+event+']')
+      }
+    }
     const grid=await ctx.newPage()
     await grid.goto(base+await studio.getAttribute('#grid','href'))
     await grid.getByText('Pippin',{exact:true}).waitFor()

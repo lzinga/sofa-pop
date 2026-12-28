@@ -198,3 +198,20 @@ test('every recorded clip is on disk, short, and reads a question the game reall
   }
   assert.equal(slug('Your face when the hairdresser says “Oops”'),'your-face-when-the-hairdresser-says-oops')
 })
+
+test('the five recorded hosts cover the guide, timed warnings and end of a match',()=>{
+  const lines=Object.values(voicePacks).flat()
+  for(const gameId of ['copycats','front-page-faces','noise-complaint','wild-cards','sketchy-business']){
+    const game=games.find(g=>g.id===gameId)!
+    const pack=lines.filter(l=>l.id.startsWith(game.id+'-'))
+    for(const moment of ['rules-intro','final-winner','round-one',...game.steps.map((_,i)=>'rules-step-'+(i+1))]){
+      const base=game.id+'-'+moment
+      assert.ok(pack.some(l=>l.id===base||l.id===base+'-1'),base)
+    }
+    for(const t of [10,5]){
+      const id=game.id+'-countdown-'+t
+      const clip=pack.find(l=>l.id===id)
+      assert.ok(clip && !('text' in clip) && clip.seconds<=2.2,id)
+    }
+  }
+})

@@ -18,9 +18,11 @@ async function run() {
     page.setDefaultTimeout(25000)
     const errors:string[] = []
     const samples = new Set<string>()
+    const catSounds=new Set<string>()
     page.on('pageerror', e=>errors.push(e.message))
     page.on('response', r=>{
       const file = new URL(r.url()).pathname
+      if(file.includes('/copycats/audio/ui/') && r.ok())catSounds.add(path.basename(file))
       if (r.status()>=400 && file !== '/favicon.ico') errors.push(r.status()+' '+file)
       const sample = file.match(/\/audio\/([^/]+)\/[^/]+\.mp3$/)
       if (sample && r.ok() && !r.frame().url().includes('phone.html')) samples.add(sample[1])
@@ -144,6 +146,9 @@ async function run() {
     await phones[3].locator('#phoneTimer.urgent').waitFor()
     await jump(11000)
     await phones[3].locator('#roundHeading').filter({hasText:'Auto entry'}).waitFor()
+    assert.ok(catSounds.has('copycats-countdown-10.mp3') && catSounds.has('copycats-countdown-5.mp3'))
+    assert.ok([...catSounds].some(file=>file.startsWith('sent-')))
+    assert.ok(!catSounds.has('allin.mp3'),'An automatic answer must not trigger the group purr')
     await tvControl('#pause')
     // A reload must reattach only this controller, even though all frames share sessionStorage.
     const reloaded = phones[1]

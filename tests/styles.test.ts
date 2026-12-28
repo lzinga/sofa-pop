@@ -62,7 +62,7 @@ test('parts work without a main sheet',()=>{
 
 test('a mistake names the file and the line',()=>{
   assert.throws(made({'round.scss':'h1 {\n  color: $inkk;\n}'}).css,/Undefined variable[\s\S]*round\.scss 2:/)
-  assert.throws(made({'round.scss':'','round/cards.scss':'\n\nb { color: $nope }'}).css,/round\/cards\.scss 3:/)
+  assert.throws(made({'round.scss':'','round/cards.scss':'\n\nb { color: $nope }'}).css,/round[\\/]cards\.scss 3:/)
   assert.throws(made({'theme.scss':'\n$a: $nope;','round.scss':'b { color: $a }'}).css,/theme\.scss 2:/)
 })
 

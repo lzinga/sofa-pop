@@ -139,7 +139,7 @@ export function remote(root:HTMLElement,{cue,back,focus,main,within}:Options) {
     if (!control) return
     // Sliding along a wide button is not a press.
     if (e.detail && Math.hypot(e.clientX-from.x,e.clientY-from.y) > innerHeight*.04) { e.stopPropagation(); return }
-    cue((control.dataset.tone ?? 'select') as Feedback)
+    if(control.dataset.tone!=='silent') cue((control.dataset.tone ?? 'select') as Feedback)
   },{signal,capture:true})
 
   // Gamepads have no button events in a browser.

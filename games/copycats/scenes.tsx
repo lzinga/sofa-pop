@@ -63,7 +63,7 @@ const Footlights = () => <div class="footlights" aria-hidden="true">
 const picture = 'games/copycats/art/menu.png'
 
 export const tv = gamePages(game,{
-  colors: ['#20b7a6','#00616d'], sound: {title,lobby,buttons},
+  colors: ['#20b7a6','#00616d'], sound: {title,lobby,buttons,effects},
   // The illustration has room for three buttons. menu.scss puts them there.
   title: {files: [picture], view: ({play,rules,leave}) => <>
     <img src={picture} alt=""/>

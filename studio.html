@@ -7,7 +7,48 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="phone.css">
   <style>
-    main,header{max-width:680px}
+    main,header{max-width:900px}
+    main{padding:16px clamp(10px,3vw,28px)}
+    nav{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+    nav a{color:inherit;font:bold 16px Nunito}
+    #library{text-align:left;font-size:16px}
+    #library h2{margin:0}
+    #filters,.transport,.clip,.tools{display:flex;align-items:center;gap:8px}
+    #filters{display:grid;grid-template-columns:1fr 1fr 1.25fr;margin:12px 0}
+    #filters>*{margin:0;width:100%;min-width:0;font-size:16px}
+    #library button{font-size:17px;margin:0;min-height:40px;padding:6px 10px;border-width:2px;box-shadow:0 2px var(--ink)}
+    #library .tools{flex-wrap:wrap;margin-bottom:12px}
+    #library .tools button{background:#fffaf0}
+    #library .tools button[aria-pressed=true]{background:#ff9286}
+    #total{margin-left:auto;font-weight:bold}
+    .transport{background:var(--ink);color:var(--cream);border-radius:16px;padding:12px;flex-wrap:wrap}
+    #library .transport button{color:var(--ink);border:0}
+    #library .transport button:disabled{cursor:default}
+    #now{width:100%;font-weight:bold;overflow-wrap:anywhere}
+    #listen{flex:1}
+    #queue{overflow:auto;max-height:clamp(220px,43vh,520px);overscroll-behavior:contain;background:#fffaf0;border-radius:14px;border:2px solid;margin:10px 0}
+    .clip{border-bottom:1px solid #e1cbaf;padding:5px 9px}
+    .clip.current{background:#ffe092}
+    #library .clip button{background:none;box-shadow:none;border:0;font:inherit;text-align:left}
+    #library .clip .line{flex:1;min-width:0;overflow-wrap:anywhere;padding-left:0}
+    #library .clip .star{font-size:25px;width:44px;color:#952953}
+    .line span{display:block;font-size:13px;font-weight:bold;color:#79405c;margin-bottom:3px}
+    .clip time{font-size:14px;font-variant-numeric:tabular-nums}
+    #queue p{text-align:center}
+    #volumeBox{display:flex;align-items:center;gap:10px;font-size:15px;white-space:nowrap}
+    #volumeBox input{margin:0}
+    #volumeValue{min-width:40px}
+    @media(max-width:640px){
+      body{padding:0 6px 24px}
+      header{font-size:25px;padding:12px 6px}
+      #filters{grid-template-columns:1fr 1fr}
+      #find{grid-column:1/-1}
+      #library button{font-size:15px;padding:6px 8px}
+      #library .clip .star{width:36px}
+      #total{font-size:13px}
+      .transport{gap:6px;padding:10px}
+      #queue{max-height:38vh}
+    }
     section{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
     section button{margin:3px}
     button[aria-pressed=true]{background:#ff9286}
@@ -22,16 +63,46 @@
 <body>
   <header>Sofa Pop! <span>Sound studio</span></header>
   <main>
-    <label>Studio volume <output id="volumeValue">70%</output>
+    <nav><a href="#library">Recordings</a><a href="#music">Music</a><a href="#effects">Buttons &amp; timers</a><a href="#joins">Join editor</a></nav>
+    <label id="volumeBox">Studio volume <output id="volumeValue">70%</output>
       <input type="range" min="0" max="100" value="70" id="volume">
     </label>
-    <h2>Music</h2>
+    <div id="library">
+      <h2>Recording library</h2>
+      <div id="filters">
+        <select id="collection" aria-label="Game or shared host"><option value="">All games</option></select>
+        <select id="category" aria-label="Sound type">
+          <option value="">All recordings</option><option value="Hosts">Host dialogue</option>
+          <option value="Prompts">Questions</option><option value="Effects">Effects</option>
+          <option value="Stories">Story sounds</option><option value="Joins">Join sounds</option>
+        </select>
+        <input id="find" type="search" placeholder="Search lines or events" aria-label="Search recordings">
+      </div>
+      <div class="tools">
+        <button id="variants" aria-pressed="false">Variations</button>
+        <button id="stars" aria-pressed="false">★ Starred</button>
+        <output id="total"></output>
+      </div>
+      <div class="transport">
+        <div id="now" role="status">Choose a recording or play the list.</div>
+        <button id="prev" aria-label="Previous recording">Prev</button>
+        <button id="listen">Play list</button>
+        <button id="nextClip">Next</button>
+        <button id="repeatClip">Replay</button>
+        <button id="halt">Stop</button>
+      </div>
+      <div id="queue" aria-label="Filtered recordings"></div>
+    </div>
+    <hr>
+    <h2 id="music">Music</h2>
     <section id="tracks"></section>
     <button id="stop" class="plain">Stop music</button>
-    <h2>Round sounds</h2>
+    <h2 id="effects">Button and round sounds</h2>
+    <select id="theme" aria-label="Sound theme"><option value="">Sofa Pop defaults</option></select>
+    <section id="buttons" aria-label="Buttons"></section>
     <section id="moments"></section>
     <hr>
-    <h2>Join sounds</h2>
+    <h2 id="joins">Join sounds</h2>
     <select id="game" aria-label="Game"></select>
     <a id="grid" target="_blank" rel="noopener">View cast grid</a>
     <section id="actors"></section>

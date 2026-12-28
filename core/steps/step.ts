@@ -79,7 +79,7 @@ export interface AskOptions<Answer> {
   aside?(late?:string):string
   /** A recorded question the announcer reads as the phones open. */
   aloud?:string
-  /** The line the announcer says as a vote opens: a moment in announcer.json. Defaults to votes-open. */
+  /** Optional moment in announcer.json when this step opens. Votes default to votes-open. */
   announce?:string
   /** Seconds the TV takes for show, after the last answer and for reveal. For steps that come many times in a row. */
   pace?:{ show?:number; done?:number; reveal?:number }

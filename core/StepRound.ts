@@ -25,6 +25,7 @@ export class StepRound extends Round {
   private readonly missed=new Set<number>()
   /** Ran out of time, and what they had so far was sent. */
   private readonly kept=new Set<number>()
+  get expired(){return this.missed.size+this.kept.size+this.timedOut.size>0}
   /** Seats with a stand-in answer, in each place. */
   private readonly standIns=new Map<Placed,Set<number>>()
   private readonly skipped=new Set<Placed>()

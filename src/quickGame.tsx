@@ -36,7 +36,8 @@ export function gamePages(game:LobbyGame,{colors,sound={},title,lobby}:GameLook)
   }
   const spec:LobbySpec = {
     game,colors,connection,preview,poses:{cheer:{y:-65,angle:14}},cheer:'cheer',picker:'Pick a '+game.role,
-    roundAudio:scoredRound,duck,mute,voice:announcer,countdown,
+    roundAudio:active=>scoredRound(active,game.id),duck,mute,voice:announcer,
+    countdown:seconds=>countdown(seconds,effects),
     effect:event => roundEffect(event,effects),
     music:() => soundtrack(table),
     score:table && (state => score(table,state)),
@@ -55,9 +56,9 @@ export function gamePages(game:LobbyGame,{colors,sound={},title,lobby}:GameLook)
         <img class="cover" src={cover} alt=""/>
         <Star at={[550,270]} size={36}/><Star at={[1050,270]} size={36}/>
         <div class="choices" style={{'--accent':game.accent}}>
-          <Button class="play" icon="play" onClick={actions.play}>Play</Button>
+          <Button class="play" icon="play" tone="launch" onClick={actions.play}>Play</Button>
           <Button onClick={actions.rules}>How to play</Button>
-          <Button onClick={leave}>Back to shelf</Button>
+          <Button tone="back" onClick={leave}>Back to shelf</Button>
         </div>
         <p>{game.minPlayers}–{game.maxPlayers} players   •   One phone each</p>
       </>}
