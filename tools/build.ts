@@ -8,6 +8,7 @@ import { castSheet, gamePath } from '../core/game'
 import { menuAtlas, castAtlas } from './atlas'
 import { buildScreens } from './screens'
 import { sheets, styles } from './styles'
+import { toWebp } from './webp'
 
 const root = path.resolve(__dirname, '..')
 
@@ -42,9 +43,19 @@ export function build(dest: string, live=false) {
     const cast = castSheet(game.id)
     if (fs.existsSync(path.join(root,menu))) menuAtlas(root,menu,emit)
     castAtlas(root,cast,game,emit)
-    versions[game.id] = createHash('sha256').update(fs.readFileSync(path.join(dest,cast+'.png'))).digest('hex').slice(0,16)
     for (const actor of game.cast) copy(root,base+'/audio/joins/'+actor.id+'.wav')
   }
+  // Artists save PNG files. Phones and TVs get the same pictures as WebP, which loads much faster.
+  const drawn = [...emitted].filter(file => /\.png$/i.test(file)).map(file => ({file,small:file.replace(/png$/i,'webp')}))
+  for (const {file,small} of drawn) if (emitted.has(small)) throw Error('Keep only one of '+file+' and '+small)
+  toWebp(drawn.map(({file,small}) => ({from:path.join(dest,file),to:path.join(dest,small)})))
+  for (const {file,small} of drawn) {
+    fs.rmSync(path.join(dest,file))
+    emitted.delete(file)
+    emitted.add(small)
+  }
+  for (const {id} of games)
+    versions[id] = createHash('sha256').update(fs.readFileSync(path.join(dest,castSheet(id)+'.webp'))).digest('hex').slice(0,16)
   const audio = new Set(tracks.flatMap(track => track.instruments.flatMap(bank =>
     bank.notes.map(pitch => bank.path+'/'+pitch+'.mp3'))))
   for (const file of audio) copy(root,file)
@@ -88,7 +99,7 @@ export function build(dest: string, live=false) {
     emit(bundle,bytes)
     // A misspelled picture would only show on the screen that needs it.
     for (const [file] of result.outputFiles[0].text.matchAll(/(?<=["'`])games\/[\w/-]+\.(png|jpe?g|webp)(?=["'`])/g))
-      if (!emitted.has(file)) throw Error('There is no '+file)
+      if (!emitted.has(file)) throw Error('There is no '+file+(file.endsWith('.png') ? '. Write .webp, because the build turns every PNG into one.' : ''))
     const html = page==='tv'?'index.html':page+'.html'
     const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16)
     const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"

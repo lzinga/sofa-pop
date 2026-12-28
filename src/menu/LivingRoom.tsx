@@ -9,7 +9,7 @@ const sizes = {
   brand:[732,533],sofa:[899,360],cushion:[215,165],snacks:[149,171],mascot:[600,524],'flash-lines':[120,112],popcorn:[52,52]
 } satisfies Record<string,[number,number]>
 type Prop = keyof typeof sizes
-export const roomArt = [art('backdrop.webp'),...Object.keys(sizes).map(name => art(name+'.png'))]
+export const roomArt = [art('backdrop.webp'),...Object.keys(sizes).map(name => art(name+'.webp'))]
 
 /** A moving part, by the point that stays in place when it turns or stretches. */
 type Move = { x?:number; y?:number; angle?:number; scale?:number|[number,number]; alpha?:number }
@@ -57,7 +57,7 @@ export function LivingRoom() {
   /** A picture that turns around x and y: its middle, or the middle of its foot. */
   const prop = (name:string,x:number,y:number,foot=true,image:Prop=name as Prop) => {
     const [w,h] = sizes[image]
-    return <img ref={part(name)} src={art(image+'.png')} alt="" style={{left:px(x-w/2),top:px(foot ? y-h : y-h/2),width:px(w),transformOrigin:foot ? '50% 100%' : '50% 50%'}}/>
+    return <img ref={part(name)} src={art(image+'.webp')} alt="" style={{left:px(x-w/2),top:px(foot ? y-h : y-h/2),width:px(w),transformOrigin:foot ? '50% 100%' : '50% 50%'}}/>
   }
   const shade = (x:number,y:number,w:number,h:number) => ({left:px(x-w/2),top:px(y-h/2),width:px(w),height:px(h)})
   const twinkle = (name:string,x:number,y:number,size:number,color:string,thin=false) =>
@@ -85,7 +85,7 @@ export function LivingRoom() {
 function pop(room:HTMLElement) {
   for (let i=0;i<3;i++) {
     const kernel = document.createElement('img')
-    kernel.src = art('popcorn.png')
+    kernel.src = art('popcorn.webp')
     kernel.className = 'kernel'
     room.append(kernel)
     const across = Math.random()*180-90, up = 480+Math.random()*95, life = .92

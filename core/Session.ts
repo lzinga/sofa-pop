@@ -1,6 +1,26 @@
+import { stayAwake } from './stayAwake'
 import { Room, host, joinLink, randomKey, type Config, type LobbyModule, type Settings, type Seat } from './net'
 
-/** One TV, one game, one room. Gameplay hooks are supplied by the title. */
+/** What one game brings to the room, and what its lobby wants to hear. */
+export interface Visit {
+  settings: Settings
+  names: string[]
+  lobby: LobbyModule
+  redraw(): void
+  react(seat: number, motion: string): void
+}
+
+let table: Session | undefined
+/** The room of this TV while one is open. It stays open from one game to the next, so nobody has to scan again. */
+export const openRoom = () => table
+/** Brings a game to the open room, or opens one. */
+export function visit(game: Visit, config: Config) {
+  if (table) table.change(game)
+  else table = new Session(game, config)
+  return table
+}
+
+/** One TV and one room. Gameplay hooks are supplied by the title. */
 export class Session {
   readonly room: Room
   private gateway?: ReturnType<typeof host>
@@ -32,15 +52,35 @@ export class Session {
   }
   status = 'connecting'
   link = ''
-  constructor(
-    settings: Settings,
-    names: string[],
-    lobby: LobbyModule,
-    private config: Config,
-    private redraw: () => void,
-    react: (seat: number, motion: string) => void
-  ) {
-    this.room = new Room(settings, names, lobby.host({ react, refresh: () => this.publish() }),config.mode==='pages'?16:6)
+  private game?: Visit
+  constructor(game: Visit, private config: Config) {
+    this.game = game
+    this.room = new Room(game.settings, game.names, this.hooks(game), config.mode==='pages'?16:6)
+    window.addEventListener('pagehide',this.hide)
+    window.addEventListener('pageshow',this.show)
+    window.addEventListener('beforeunload',this.warn)
+    stayAwake(true)
+  }
+  private hooks({lobby,react}: Visit) { return lobby.host({ react, refresh: () => this.publish() }) }
+  private redraw = () => this.game?.redraw()
+  // A TV page that comes back from the browser's memory keeps its room.
+  private hide = (e: PageTransitionEvent) => e.persisted ? this.suspend() : this.close()
+  private show = (e: PageTransitionEvent) => { if (e.persisted) void this.connect() }
+  /** The room lives in this page, so the browser asks before it closes. */
+  private warn = (e: BeforeUnloadEvent) => { if (this.room.guests && !this.practice) e.preventDefault() }
+
+  /** The next game. The phones keep their connection and get the new characters. */
+  change(game: Visit) {
+    this.game = undefined
+    this.room.change(game.settings, game.names, this.hooks(game))
+    this.publish()
+    this.game = game
+  }
+  /** Back on the shelf. */
+  rest() {
+    this.game = undefined
+    this.room.rest()
+    this.publish()
   }
 
   /** Ask the local server for the phone address. It has none while the Wi-Fi is down. */
@@ -69,7 +109,7 @@ export class Session {
     if (this.gateway?.resume()) return
     const attempt = ++this.attempt
     this.gateway?.close('replace')
-    if (this.status === 'taken' && !this.room.seats.some(seat => !seat.local)) this.room.newCode()
+    if (this.status === 'taken' && !this.room.guests) this.room.newCode()
     this.gateway = undefined
     this.cancelWaiting()
     this.link = ''
@@ -131,5 +171,10 @@ export class Session {
     this.gateway?.close('end')
     this.gateway = undefined
     this.room.close()
+    if (table === this) table = undefined
+    window.removeEventListener('pagehide',this.hide)
+    window.removeEventListener('pageshow',this.show)
+    window.removeEventListener('beforeunload',this.warn)
+    stayAwake(false)
   }
 }

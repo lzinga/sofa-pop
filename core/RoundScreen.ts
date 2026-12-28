@@ -1,9 +1,11 @@
+import { h, render, type ComponentChildren } from 'preact'
 import { element, overlay, showGuide } from './Guide'
-import { portrait } from './portrait'
+import { portrait, portraitStyle } from './portrait'
 import { Match } from './Match'
 import type { RoundEffect } from './feedback'
 import type { Announcer, Cue } from './Announcer'
 import type { Round } from './BaseRound'
+import type { StepRound } from './StepRound'
 import type { Show, Stage } from './Show'
 import { stepShow } from './StepShow'
 import type { Session } from './Session'
@@ -30,6 +32,8 @@ const pace={
   read:(lines:string[])=>Math.max(6,Math.ceil(3+lines.join(' ').split(/\s+/).length/3)),
   recap:8,    // the longest a brief may take right after the rules
   rules:10,   // the rules count as read after this long
+  credits:14, // the final scores stay this long before the credits
+  page:9,     // a page of the credits
   sentence:2  // the brief waits this long for the announcer to finish
 }
 const ordinals=['one','two','three','four']
@@ -47,7 +51,9 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
   let layer:ReturnType<typeof overlay>|undefined
   let absence=new Absence()
   let match:Match|undefined, briefed=false, guide:(()=>void)|undefined, recap=false, sent=0
-  const cleanups:(()=>void)[]=[]
+  const cleanups:(()=>void)[]=[], credits=game.play?.credits
+  /** Highlights of this match for the credits, and the page on screen. */
+  let kept:unknown[]=[], pages:ComponentChildren[]=[], page=0
   let clock:number|undefined, left=0, label='', paused=false, waited=0, stepped=-Infinity
   let early=false, previousSecond:number|undefined, deadline:number|undefined
   let grace=0, again=false, lost=0
@@ -104,7 +110,8 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
     early=false
     match=undefined
     phase=''
-    id=turns=0
+    id=turns=page=0
+    kept=pages=[]
     offered=''
     lost=0
     paused=again=false
@@ -121,7 +128,11 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
       absence.fresh()
     },
     refresh:()=>update(),
-    record:r=>match!.record(r)
+    record(r){
+      const before=match!.played
+      match!.record(r)
+      if(credits && match!.played>before) kept.push(credits.keep(r as StepRound))
+    }
   }
   const show:Show=stepShow(stage,game.play!)
   const leave=()=>{close();session.publish()}
@@ -267,7 +278,10 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
       watch=window.setInterval(lookout,1000)
     }
     const players=absence.present(room.seats)
-    if(!match || match.finished) match=new Match(show.length(players.length))
+    if(!match || match.finished){
+      match=new Match(show.length(players.length))
+      kept=pages=[]
+    }
     phase=''
     number=match.played+1
     effect('start')
@@ -283,9 +297,45 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
     if(!r || !root) return
     if(early){
       early=false
-    } else if(r.phase==='result' && !r.held) return r.final && phase!=='final'?scores(r):start()
+    } else if(r.phase==='result' && !r.held) return ending(r)
     else if(!show.go(r)) return
     session.publish()
+  }
+
+  const over=()=>phase==='final' || phase==='credits'
+  /** There is another page of the credits to turn to. */
+  const rolling=()=>!!credits && over() && !(phase==='credits' && page===pages.length-1)
+  /** Final scores, then the credits if the game has any, then a new match. */
+  function ending(r:Round){
+    if(!r.final) return start()
+    if(!over()) return scores(r)
+    if(!rolling()) return start()
+    page=phase==='final'?0:page+1
+    if(!page) pages=credits!.pages(kept,match!.standings().map(row=>{
+      const seat=r.seated.find(p=>p.number===row.seat)!
+      return {...row,name:seat.name,portrait:h('div',{class:'portrait','data-cast':game.id,style:portraitStyle(game,seat.i)})}
+    }))
+    turnPage(r)
+    session.publish()
+  }
+  function turnPage(r:Round){
+    clear()
+    phase='credits'
+    root!.dataset.phase=phase
+    // Somebody who came late may take a seat now, even if the host hurried through the scores.
+    r.podium=true
+    root!.classList.remove('dense')
+    crest=game.title+'   •   '+credits!.title
+    element('strong',root!,crest)
+    const main=element('main',root!), last=page===pages.length-1
+    main.className='stage'
+    render(pages[page],main)
+    cleanups.push(()=>render(null,main))
+    element('p',root!).id='progress'
+    effect('page')
+    buttons(last?'New game':'Next page',true)
+    beat(last?0:credits!.seconds ?? pace.page)
+    update()
   }
 
   const sure=()=>match?.played?'End this game?':'Discard round?'
@@ -344,7 +394,7 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
         session.publish()
       }
     }
-    if(!done){
+    if(!done || rolling()){
       const pause=element('button',controls,paused?'Resume':'Pause')
       pause.id='pause'
       pause.onclick=()=>{
@@ -428,13 +478,14 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
       if(row.place===1)card.className='winner'
     })
     element('p',root!).id='progress'
-    buttons('New game',true)
+    buttons(credits?credits.title:'New game',true)
+    if(credits) beat(pace.credits)
     const timers=[
       setTimeout(()=>{
         effect('final')
         say(best.length>1?'final-tie':'final-winner',{delay:.2,fresh:8})
       },crown*1000),
-      setTimeout(()=>say('rematch'),crown*1000+12000),
+      ...credits?[]:[setTimeout(()=>say('rematch'),crown*1000+12000)],
       setTimeout(()=>{r.podium=true;session.publish()},crown*1000+1000)
     ]
     cleanups.push(()=>timers.forEach(clearTimeout))
@@ -442,7 +493,8 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
   }
 
   function message(r:Round,ready:boolean){
-    if(phase==='final') return 'Fancy a rematch?'+(r.podium && !room.locked && room.seats.length<game.maxPlayers?'   •   Somebody new? Return to the lobby for the code.':'')
+    if(rolling()) return '\u00a0'
+    if(over()) return 'Fancy a rematch?'+(r.podium && !room.locked && room.seats.length<game.maxPlayers?'   •   Somebody new? Return to the lobby for the code.':'')
     if(phase==='brief') return early?'Your phone is ready. Start whenever you like!':'Eyes up here! Your phone wakes up in a moment.'
     const slow=r.pending.filter(p=>p.online), late=waited>=r.nudgeAfter && slow.length>0
     return show.message(r,ready,late?names(slow):undefined,r.progress.size+' / '+r.crowd.length)
@@ -491,7 +543,7 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
   }
   function update(){
     const r=room.round
-    sound.score?.(r?show.mood(r):{phase:'lobby',progress:0})
+    sound.score?.(r && phase!=='credits'?show.mood(r):{phase:'lobby',progress:0})
     if(guide) lead()
     if(!r || !root) return
     absence.look(r.seated)
@@ -500,7 +552,7 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
         phase='brief'
         brief(r)
       }
-    } else if(phase!=='final') show.update(r)
+    } else if(!over()) show.update(r)
     showClock(r)
     const ready=r.ready
     if(!early && !r.held && r.phase!=='result'){
@@ -518,9 +570,9 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
       }
     }
     const next=button()!
-    next.disabled=early || r.held?false:r.phase!=='result'?!ready:(phase==='final' || !r.final) && !absence.canDeal(r)
+    next.disabled=early || r.held?false:r.phase!=='result'?!ready:(!r.final || over() && !rolling()) && !absence.canDeal(r)
     relabel()
-    if(!next.disabled && phase==='final' && document.activeElement===document.body) next.focus()
+    if(!next.disabled && over() && document.activeElement===document.body) next.focus()
     root.querySelector('#progress')!.textContent=message(r,ready)
     absent(r)
   }
@@ -531,15 +583,15 @@ export function roundScreen(session:Session, game:LobbyGame, sound:RoundSound) {
     if(guide) return {screen:'guide',next:{label:next.textContent!,on:!next.disabled},
       back:{label:'Back to lobby',sure:'Really go back?'}}
     if(!r || !root) return
-    const done=phase==='final'
+    const done=over()
     // Releasing a held phase and pausing both give a button a new meaning.
     const out=leaveOut(r)
-    return {screen:[r.id,show.key(r),phase,r.held,paused,out?.key].join(),next:{label,on:!next.disabled},
+    return {screen:[r.id,show.key(r),phase,page,r.held,paused,out?.key].join(),next:{label,on:!next.disabled},
       skip:out && {label:out.label,sure:out.sure},
       early,
       extend:r.seconds?'+15 s':undefined,
       mute:sound.mute?(sound.mute.on()?'Mute TV':'Unmute TV'):undefined,
-      pause:done?undefined:paused?'Resume':'Pause',
+      pause:done && !rolling()?undefined:paused?'Resume':'Pause',
       back:{label:'Return to lobby',sure:done?'Really leave?':sure()}}
   }
   /** The phone has already asked for a second tap before it sends 'back'. */

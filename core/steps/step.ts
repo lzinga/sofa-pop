@@ -1,3 +1,4 @@
+import type { Credits } from '../credits'
 import type { StepRound } from '../StepRound'
 
 /** What one card on the TV may use. */
@@ -167,6 +168,7 @@ export interface StepGame {
   renderTimer?(root:HTMLElement,time:{seconds:number;duration:number;paused:boolean}):void
   /** The first line of the brief when a round is dealt again because somebody left. */
   redeal?:string
+  credits?:Credits
   /** Forget what this page kept during a match, such as photos. The TV and the phones run it when the match or the room ends. */
   cleanup?():void
   /** turn counts from one and keeps counting through rematches in one room. */

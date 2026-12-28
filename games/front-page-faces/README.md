@@ -13,6 +13,7 @@ Run `npm start` from the repository root after `npm ci`, then open the TV page o
 5. Each vote is worth 1 point and the top front page earns 1 more. Tied leaders all get the bonus.
    Nobody is told whose edition is whose before that. Names and avatars return after voting. A single winner takes an encore during the six-second result. No votes means no points.
 6. A match has four rounds. In the last one, players can also rework a face they sent earlier in the match.
+7. After the final scores the TV turns the pages of a closing newspaper: every winning picture with a made-up story, then a silly job for everybody. **Next page** turns them faster.
 
 All instructions are on the TV: `steps` in [game.json](game.json), and `brief` and `coach` in [round.ts](round.ts). Phones show only the prompt and the input.
 
@@ -48,6 +49,7 @@ Brushes come in two sizes. Fresh photos keep drawings and stickers above the pho
 | [picture.ts](picture.ts) | Opening photos, making the JPEG and checking it |
 | [round.ts](round.ts) | The rules: which steps a round has and what the TV says |
 | [face.tsx](face.tsx) | The step for making a face, with the newspaper on the TV |
+| [credits.tsx](credits.tsx), [articles.ts](articles.ts) | The closing newspaper, its stories and jobs. They joke about the event, never about how somebody looks |
 | [studio.ts](studio.ts) | The phone screens around the editor |
 | [entry.ts](entry.ts) | What a phone sends and when it is valid |
 | [papers.ts](papers.ts), [quote.ts](quote.ts) | Newspaper names, their small print and ready-made quotes |
@@ -59,7 +61,7 @@ Brushes come in two sizes. Fresh photos keep drawings and stickers above the pho
 - Photos are opened and edited on the phone. Only the finished 480 × 480 picture is sent, as a new JPEG without the original's metadata.
 - A picture is at most 60 KiB of text, so that it fits a 65,536-character answer together with its quote. The phone lowers the JPEG quality until it fits. The TV checks format, size and dimensions again.
 - Earlier faces stay in the page's memory for the last round. A reload, another room or a new match clears them.
-- The TV page also remembers this match's pictures. When a player reworks an earlier face, its full page shows a small BEFORE picture beside the new one. The phone includes the round number as `from`, and the TV looks up that player's own picture by seat. Use the shuffled position for edition labels. The game’s `cleanup()` hook clears both albums when the match or room ends.
+- The TV page also remembers this match's pictures. When a player reworks an earlier face, its full page shows a small BEFORE picture beside the new one. The phone includes the round number as `from`, and the TV looks up that player's own picture by seat. Use the shuffled position for edition labels. The game’s `cleanup()` hook clears both albums when the match or room ends. The TV keeps the winning pictures for the closing newspaper and drops them with the next match or the lobby.
 - Quotes follow the player name rules: tidy spaces, no control characters and no network addresses. Render them as text only, never as HTML.
 - Android can close the whole browser while the camera app is open. Chrome then says "Unable to complete previous operation due to low memory" and loads the page again. No page can prevent that or get the photo back: Chrome keeps it in its own folder, so it may not be in the gallery either. The editor gives up its undo list before the camera opens, and a note in `localStorage` (never the photo) brings the player back to the same question with Gallery first. Taking the selfie in the camera app and choosing it from Gallery avoids the problem.
 - Keep `Take selfie` and `Gallery` as separate inputs. Newer Android versions offer no camera without `capture`.

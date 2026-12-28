@@ -2,7 +2,7 @@
 
 Flip deals private questions to 3–10 players. The TV shows anonymous answers, and the phones collect votes.
 
-The deck has 120 pairs, including 20 questions that use a player’s name. A deck rollover keeps the most recent 21 cards back to avoid repeats during a match.
+The deck has 120 pairs, including 20 questions that use a player’s name. The TV remembers which ones it has used, also on another evening, and none returns before all of them have been played.
 
 ## Try it
 

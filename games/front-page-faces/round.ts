@@ -1,16 +1,16 @@
-import { deck } from '../../core/deck'
+import { unseen } from '../../core/unseen'
 import { ballotStep } from '../../core/steps/ballot'
 import { favourite } from '../../core/steps/favourite'
 import { defineRound } from '../../core/steps/step'
 import { lastEdition } from './entry'
+import { credits } from './credits'
 import { clearPrints, faceStep } from './face'
 import { prompts } from './prompts'
 import { forgetFaces } from './studio'
 
 const face = faceStep(90)
 const vote = ballotStep({seconds:25,letters:false})
-/** Shuffled once per page load. Every prompt runs before the deck is dealt again. */
-export const dealPrompt = deck(prompts)
+export const dealPrompt = unseen('front-page-faces',prompts)
 
 const consent = '💛 Only use pictures of people who are happy to be on TV.'
 const news = [
@@ -21,7 +21,8 @@ const news = [
 export const round = defineRound({
   steps:{face,vote},
   timeoutMessage:'Time’s up! An emoji took your place. Your photo stayed private.',
-  // The photos of a match live in memory only, and not for longer than the match.
+  credits,
+  // The photos of a match live in memory only. The winners stay for the credits, and nothing outlives those.
   cleanup() {
     forgetFaces()
     clearPrints()
@@ -46,7 +47,7 @@ export const round = defineRound({
         consent
       ] : edition === lastEdition ? [
         '🗞️ Last edition! Start fresh, or rework one of your earlier faces.',
-        '📱 This match’s faces are cleared when the match ends.',
+        '📱 Winning faces return in the credits. After that, every photo is gone.',
         consent
       ] : news[edition%2],
       recap:[consent,'⏰ Out of time? We’ll use an emoji. Only you can send your photo.'],

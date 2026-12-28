@@ -24,6 +24,10 @@ function clearTicket(){
   active=undefined
   try {sessionStorage.removeItem(ticketKey)}catch{}
 }
+/** Enough to find the room again after a reload. Every game of the night renews it. */
+function keepTicket(){
+  try {sessionStorage.setItem(ticketKey,JSON.stringify({ticket:active,expires:Date.now()+7200000}))}catch{}
+}
 function readTicket(){
   try{
     const saved=JSON.parse(sessionStorage.getItem(ticketKey)||'null')
@@ -152,7 +156,7 @@ function start() {
     }
     if(!active)return connection('manual')
     try{
-      try {sessionStorage.setItem(ticketKey,JSON.stringify({ticket:active,expires:Date.now()+7200000}))}catch{}
+      keepTicket()
       link=controller(active,config(),receive,connection)
     }catch{clearTicket();connection('failed')}
     return
@@ -190,6 +194,13 @@ function receive(msg: Message) {
   if (msg.type !== 'lobby') return
   const hadSeat = !!me()
   const wasEditing = editing
+  // The TV may have moved on to the next game while this phone was asleep.
+  if (snapshot && snapshot.game !== msg.game) {
+    games.find(g => g.id === snapshot?.game)?.play?.cleanup?.()
+    get('cast').replaceChildren()
+    idle()
+    if (hosted) keepTicket()
+  }
   snapshot = msg
   // Somebody else was faster. Accept the next tap now instead of waiting for the refusal.
   if (wanted !== undefined && !me() && msg.seats.some(s => s.i === wanted)) idle()
@@ -285,14 +296,15 @@ function draw() {
     clearRound()
     window.scrollTo(0,0)
   }
+  get('title').hidden = view.resting
   get('title').textContent = game.title
   if (!seat || editing) label('displayName','')
-  const waiting = !seat && (view.locked || full)
+  const waiting = !seat && (view.resting || view.locked || full)
   get('waiting').hidden = !waiting
-  label('waiting',!waiting ? '' : view.playing ? 'Waiting for this game to finish…' :
+  label('waiting',!waiting ? '' : view.resting ? 'The next game is coming up…' : view.playing ? 'Waiting for this game to finish…' :
     view.locked ? 'Waiting for the TV…' : 'Waiting for a free seat…')
   get('profile').hidden = get('players').hidden = !seat || editing
-  get('options').hidden = seat ? !editing : view.locked || full
+  get('options').hidden = seat ? !editing : waiting
   get('changes').hidden = !editing
   const cast = get('cast')
   cast.hidden = !!seat
@@ -302,8 +314,8 @@ function draw() {
     return
   }
   if (!seat) {
-    label('greeting',view.playing ? 'Game in progress' : view.locked ? 'Room locked' : full ? 'All seats taken' : 'Pick your '+game.role+'!')
-    if (view.locked || full) return
+    label('greeting',view.resting ? 'Look at the TV!' : view.playing ? 'Game in progress' : view.locked ? 'Room locked' : full ? 'All seats taken' : 'Pick your '+game.role+'!')
+    if (waiting) return
     // Keep the same elements through presence and name updates, including during a tap.
     let lostFocus = false
     if (!cast.childElementCount && !name.value) name.value = lastName()

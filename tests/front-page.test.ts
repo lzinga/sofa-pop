@@ -1,3 +1,4 @@
+import { articles, jobs } from '../games/front-page-faces/articles'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { StepRound } from '../core/StepRound'
@@ -72,6 +73,36 @@ test('every prompt runs once before any repeats, and none run back to back',()=>
     assert.equal(/Last edition/.test(r.rules.brief.join()),edition===4)
     assert.ok([...r.rules.brief,...r.rules.recap!].every(line=>line.length<=95))
   }
+})
+
+test('the final edition has a page per winning picture and a job for everybody',()=>{
+  const seats=[1,2,3].map(number=>({number,i:number-1,name:'P'+number,online:true,local:false})), {keep,pages}=round.credits!
+  const play=(answer:boolean)=>{
+    const r=new StepRound(round,seats,1), step=()=>r.view(1).step!.index
+    r.held=false
+    let at='step:1:'+step()
+    if(answer) for(const n of [1,2,3]) assert.equal(r.act(n,at,{face:'🤩',quote:'Quote '+n}),undefined)
+    else { r.clock=()=>0; r.startTimer(); r.clock=()=>1e6; r.expire() }
+    r.advance()
+    r.held=false
+    at='step:1:'+step()
+    // Everybody but the first player votes for the first player. The cards lie in a random order.
+    if(answer) for(const n of [2,3]) assert.equal(r.act(n,at,r.order.indexOf(1)),undefined)
+    if(answer) assert.equal(r.act(1,at,r.order.indexOf(2)),undefined)
+    else { r.clock=()=>0; r.startTimer(); r.clock=()=>1e6; r.expire() }
+    r.advance()
+    assert.equal(r.phase,'result')
+    return keep(r)
+  }
+  const won=play(true), quiet=play(false)
+  assert.deepEqual(won.winners,[{face:'🤩',quote:'Quote 1',name:'P1'}])
+  assert.deepEqual(quiet.winners,[])
+  const people=seats.map(({number,name})=>({seat:number,name,place:number,total:3-number,portrait:null}))
+  assert.equal(pages([won,quiet,won],people).length,3)
+  assert.equal(pages([quiet],people).length,1,'A match without votes still has its last page')
+  assert.equal(pages([],people).length,1)
+  assert.ok(articles.every(text=>text.split('{name}').length===2 && text.length<190))
+  assert.ok(jobs.length>=9 && new Set(jobs).size===jobs.length)
 })
 
 test('only the last round may point back to an earlier round',()=>{

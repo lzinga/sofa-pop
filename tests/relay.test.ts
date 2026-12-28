@@ -4,7 +4,7 @@ import { EventEmitter, once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import type { Socket } from 'node:net'
 import os from 'node:os'
-import test from 'node:test'
+import test, { after } from 'node:test'
 import type Peer from 'peerjs'
 import { util } from 'peerjs'
 import { WebSocket, type ClientOptions } from 'ws'
@@ -12,6 +12,11 @@ import { host, randomKey, Room } from '../core/net'
 import { relayHost, relayPhone, type RelayLink } from '../core/net/relay'
 import { localServer } from '../tools/lan'
 import { relayLimits } from '../tools/relay'
+
+// The signaling library never stops its own timers, which would keep this file running for ever.
+const timers:NodeJS.Timeout[]=[], {setTimeout:later}=globalThis
+globalThis.setTimeout=Object.assign((...args:Parameters<typeof later>)=>{const timer=later(...args);timers.push(timer);return timer},later) as typeof later
+after(()=>timers.forEach(clearTimeout))
 
 const pause=(ms:number)=>new Promise(done=>setTimeout(done,ms))
 async function until(what:string,check:()=>unknown,ms=8000) {

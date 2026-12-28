@@ -17,6 +17,7 @@
     "test:family": "tsx tools/register.ts && tsx tests/family.ts",
     "test:sprites": "tsx tools/register.ts && tsx tests/sprites.ts",
     "test:practice": "tsx tools/register.ts && tsx tests/practice.ts",
+    "test:evening": "tsx tools/register.ts && tsx tests/evening.ts",
     "test:live": "tsx tools/register.ts && tsx tests/live.ts",
     "test:sleepy": "tsx tools/register.ts && tsx tests/sleepy.ts",
     "test:drafts": "tsx tools/register.ts && tsx tests/drafts.ts",
@@ -27,7 +28,7 @@
     "test:screens": "tsx tools/register.ts && tsx tests/screens.ts",
     "test:shelf": "tsx tools/register.ts && tsx tests/shelf.ts",
     "test:relay": "tsx tools/register.ts && tsx tests/relay-phone.ts",
-    "test:rules": "tsx --test --test-force-exit tests/*.test.ts"
+    "test:rules": "tsx --test tests/*.test.ts"
   },
   "devDependencies": {
     "@types/express": "^4.17.25",
@@ -39,6 +40,7 @@
     "playwright": "^1.66.1",
     "pngjs": "^7.0.0",
     "sass": "^2.3.0",
+    "sharp": "^0.35.6",
     "typescript": "5.9.3"
   },
   "dependencies": {

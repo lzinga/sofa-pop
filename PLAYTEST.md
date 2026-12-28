@@ -26,7 +26,7 @@ What came up when a family played on a real TV with their own phones, and what s
 
 - [x] **No names during voting.** Show the pictures without the players' names, in random order.
   - Today: every card on the TV shows the player's name and character.
-- [ ] **End credits.** Finish with a credits scene set to fun music: the newspaper with fake articles and the top-voted and winning pictures.
+- [x] **End credits.** Finish with a credits scene set to fun music: the newspaper with fake articles and the top-voted and winning pictures.
   - Today: the game ends on the final scores.
 - [x] **Crop and zoom in the photo editor.**
   - Today: photos can be stretched and decorated, but not cropped or zoomed.

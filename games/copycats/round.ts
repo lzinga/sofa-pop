@@ -1,9 +1,10 @@
 import { cast } from './game.json'
 import { meterStep, snackStep } from './pantry'
-import { challenges, deck, type Variant } from './prompts'
+import { challenges, type Variant } from './prompts'
 import { drawStep } from '../../core/steps/draw'
 import { defineRound } from '../../core/steps/step'
 import { textStep } from '../../core/steps/text'
+import { unseen } from '../../core/unseen'
 import { voteStep } from '../../core/steps/vote'
 import type { StepRound } from '../../core/StepRound'
 
@@ -45,8 +46,8 @@ const words:Record<Variant,{brief:string[]; coach:string; deal:number}> = {
   meter:{brief:['🌡️ Same trick, now with numbers.','😼 One cat has a different question. Slide to your answer!','🙀 0 means not at all. 10 means maximum!'],
     coach:'0 = not at all   •   10 = maximum',deal:1.5},
 }
-// One shuffled deck per activity, so a rematch keeps going instead of repeating questions.
-const decks=challenges.map(c=>deck(c.questions))
+// One deck per activity. The TV remembers what it asked, also on another night.
+const decks=challenges.map(c=>unseen('copycats.'+c.variant,c.questions,pair=>pair.join('/')))
 
 export const round=defineRound({
   steps,

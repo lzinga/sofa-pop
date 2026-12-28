@@ -128,6 +128,7 @@ async function run() {
       console.log('One round ran on the clock in '+Math.round((Date.now()-began)/1000)+' s and waited for a lost phone.')
     }
     const used = new Set<string>()
+    let hosted=false
     for (const [index,title] of ['Copycats','Front Page Faces','Noise Complaint'].entries()) {
       // Copycats votes for a player. The other two have ballots without names.
       const writing='[data-phase=step]:not([data-step=vote])', voting='[data-step=vote]', ballot=index?'[data-pick]':'[data-vote]'
@@ -140,8 +141,8 @@ async function run() {
       await press('Play')
       const code=(await screen(title+', ready')).split(', ')[2]
       assert.match(code,/^[A-Z2-9]{6}$/)
-      assert.ok(!used.has(code))
       used.add(code)
+      assert.equal(used.size,1,'Every game of the evening uses the same room')
       await Promise.all(family.map(async (p,i)=>{
         await p.goto(origin+'phone.html#'+code)
         await p.fill('#name', names[i])
@@ -155,7 +156,9 @@ async function run() {
       if(index===0) await missed.locator('#cast button').filter({hasText:'Mochi'}).tap()
       else await missed.locator('#cast button').nth(1).tap()
       await screen('2 / 10 joined')
-      boss=missed===family[0]?family[1]:family[0]
+      // The first host of the evening stays the host in the next games.
+      if(!hosted) boss=missed===family[0]?family[1]:family[0]
+      hosted=true
       remote=index===0
       await boss.locator('#hostNext:disabled').filter({hasText:'Start round'}).waitFor()
       await boss.locator('#hostWhy').filter({hasText:/more to start/}).waitFor({timeout:3000})
@@ -444,8 +447,8 @@ async function run() {
         await tv.click('#return')
       }
       await screen('4 / 10 joined')
-      await press('End game')
-      await press('End game')
+      await press('Change game')
+      await press('Pick a game')
       await screen('Pick a game')
       console.log(title+' submissions, voting, results and room closure passed.')
     }

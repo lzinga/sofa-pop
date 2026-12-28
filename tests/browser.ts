@@ -23,7 +23,7 @@ function track(p: Page) {
       errors.push(res.status()+' '+new URL(res.url()).pathname)
   })
   p.on('pageerror', e => { console.error(e.message); errors.push(e.message) })
-  p.on('console', m => { if (m.type() === 'error' && !m.location().url.endsWith('/noise-complaint/art/cover.png')) errors.push(m.text().slice(0,240)) })
+  p.on('console', m => { if (m.type() === 'error' && !m.location().url.endsWith('/noise-complaint/art/cover.webp')) errors.push(m.text().slice(0,240)) })
   return p
 }
 
@@ -85,7 +85,7 @@ async function run() {
     // A broken cover should be retryable without fetching the two successful files again.
     const covers = new Map<string,number>()
     let broken = true
-    await tv.route('**/art/cover.png', route => {
+    await tv.route('**/art/cover.webp', route => {
       const file = route.request().url()
       covers.set(file,(covers.get(file) ?? 0)+1)
       if (broken && file.includes('/noise-complaint/')) return route.abort()
@@ -100,7 +100,7 @@ async function run() {
     assert.equal(covers.size,shelf.length)
     for (const [file,total] of covers)
       assert.equal(total,beforeRetry.get(file)! + Number(file.includes('/noise-complaint/')))
-    await tv.unroute('**/art/cover.png')
+    await tv.unroute('**/art/cover.webp')
     console.log('Failed cover recovered without reloading the other covers.')
     await wait('Pick a game')
     await snap('shelf')
@@ -151,7 +151,7 @@ async function run() {
     assert.ok(!cast.some(c=>['Snow','Maple'].includes(c.name)))
     await snap('phone',one)
     const sheet = await one.locator('.portrait').first().evaluate(el => getComputedStyle(el).backgroundImage)
-    assert.ok(sheet.includes('games/copycats/art/cast.png'))
+    assert.ok(sheet.includes('games/copycats/art/cast.webp'))
     const fullName = 'W'.repeat(24)
     await one.locator('#name').fill(fullName)
     const meow = tv.waitForResponse(r => r.url().endsWith('/audio/joins/plum.wav'))
@@ -236,11 +236,15 @@ async function run() {
     await two.getByText('TV Guest',{exact:true}).waitFor()
     assert.equal(await two.locator('#reactions button:focus').count(),1)
     console.log('TV name entry, directional controls and live rename passed.')
-    await press('End game')
-    await press('End game')
+    await press('Change game')
+    await press('Pick a game')
     await wait('Pick a game')
     assert.equal(await tv.locator('#menu').getAttribute('aria-description'),null,'The panel is gone for screen readers too')
+    await one.getByText('Look at the TV!').waitFor()
+    await press('Home')
+    await press('End party')
     await one.getByText('Game over!').waitFor()
+    await press('Host a party')
     assert.notEqual(await enter(),code)
     await wait('0 / 10 joined')
     const studio = track(await browser.newPage({viewport:{width:920,height:1024}}))
