@@ -3,6 +3,7 @@ import { menu } from '../../core/menu/menu'
 import { Button, Panel } from '../../core/menu/parts'
 import { preferences } from '../../core/preferences'
 import { levels } from '../sound'
+import { desktop } from '../connection'
 
 export const settings = () => menu.open('Settings',<Settings/>)
 
@@ -40,7 +41,7 @@ function Settings() {
       </div>
     </div>
     <footer>
-      <Button class="studio" onClick={() => window.open('studio.html','_blank','noopener')}>Sound studio</Button>
+      {window.__LOCAL_TOOLS__ && desktop && <Button class="studio" onClick={() => window.open('studio.html','_blank','noopener')}>Sound studio</Button>}
       <Button class="gold" onClick={() => menu.dismiss()}>Done</Button>
     </footer>
   </Panel>

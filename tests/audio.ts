@@ -1,3 +1,4 @@
+import { effects } from '../src/audio/round'
 import { launch } from './launch'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -34,6 +35,20 @@ async function run() {
     await studio.reload()
     await studio.click('#stars')
     assert.equal(await studio.locator('.clip').count(),1)
+    // Every recorded round moment must resolve below the project path too.
+    for (const [event,cue] of Object.entries(effects)) if (cue && 'sample' in cue) {
+      const clip = studio.waitForResponse(r => r.url() === base+cue.sample)
+      await studio.click('[data-effect='+event+']')
+      assert.ok((await clip).ok())
+    }
+    // Exercise each game's synthesized button and timer cues in the local studio.
+    for(const option of await studio.locator('#theme option').all()){
+      await studio.selectOption('#theme',await option.getAttribute('value') ?? '')
+      await studio.locator('#buttons button').filter({hasText:'Select'}).click()
+      for(const event of ['tick','hurry','doubleTick','timeout','extended','sent','voted']){
+        await studio.click('[data-effect='+event+']')
+      }
+    }
     const wave = studio.waitForResponse(r=>r.url().endsWith('/audio/joins/plum.wav'))
     await studio.click('#preview')
     const data = await (await wave).body()

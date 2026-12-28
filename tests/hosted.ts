@@ -3,15 +3,21 @@ import { invite } from '../core/net/invite'
 import { launch } from './launch'
 import { menuOf } from './menu'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { effects } from '../src/audio/round'
+import { games } from '../src/catalog'
 
 // Serve the release files directly through Playwright, with no dev server,
 // Pages account or external requests. Root-relative assets must fail here.
 async function run() {
   const root = path.resolve('dist')
   assert.ok(existsSync(path.join(root,'.nojekyll')), 'Run npm run build first')
+  const tvBundle=readFileSync(path.join(root,'bundles','tv.js'),'utf8')
+  for (const tool of ['studio','practice']) {
+    assert.ok(!tvBundle.includes(tool+'.html'),tool+' link must stay local')
+    assert.ok(!existsSync(path.join(root,tool+'.html')),tool+' page must stay local')
+    assert.ok(!existsSync(path.join(root,'bundles',tool+'.js')),tool+' bundle must stay local')
+  }
   const base = 'https://family.example/Party-Pack/'
   const browser = await launch()
   try {
@@ -49,8 +55,12 @@ async function run() {
     const {screen,press} = menuOf(tv)
     await tv.goto(base)
     await screen('Host a party')
+    await press('Settings')
+    assert.equal(await tv.locator('.settings .studio').count(),0)
+    await press('Done')
     await press('Host a party')
     await screen('Pick a game')
+    assert.equal(await tv.locator('.shelf .practice').count(),0)
     await press('Copycats')
     await screen('Copycats. Play')
 
@@ -76,37 +86,25 @@ async function run() {
     assert.ok(signals.some(v=>v.includes(ticket.route)))
     assert.ok(signals.every(v=>!v.includes(code)&&!v.includes(ticket.proof)))
     console.log('Hosted join and reload passed without exposing the invite in signaling, HTTP or browser storage.')
-    const studio = await ctx.newPage()
-    await studio.goto(base+'studio.html')
-    await studio.locator('#actors button').first().waitFor()
-    const wave = studio.waitForResponse(r => r.url() === base+'games/copycats/audio/joins/plum.wav')
-    await studio.click('#preview')
-    assert.equal((await (await wave).body()).toString('ascii',0,4),'RIFF')
-    // Every recorded round moment must resolve below the project path too.
-    for (const [event,cue] of Object.entries(effects)) if (cue && 'sample' in cue) {
-      const clip = studio.waitForResponse(r => r.url() === base+cue.sample)
-      await studio.click('[data-effect='+event+']')
-      assert.ok((await clip).ok())
-    }
-    // Exercise each game's synthesized button and timer cues in the release bundle.
-    for(const option of await studio.locator('#theme option').all()){
-      await studio.selectOption('#theme',await option.getAttribute('value') ?? '')
-      await studio.locator('#buttons button').filter({hasText:'Select'}).click()
-      for(const event of ['tick','hurry','doubleTick','timeout','extended','sent','voted']){
-        await studio.click('[data-effect='+event+']')
-      }
+    // The game still serves sound assets below the Pages project path.
+    for (const file of ['games/copycats/audio/joins/plum.wav','games/copycats/audio/ui/copycats-rules-intro-1.mp3','src/audio/ui/pop.mp3']) {
+      const bytes=await tv.evaluate(async path=>{
+        const response=await fetch(path)
+        return response.ok ? (await response.arrayBuffer()).byteLength : 0
+      },file)
+      assert.ok(bytes>0,file)
     }
     const grid=await ctx.newPage()
-    await grid.goto(base+await studio.getAttribute('#grid','href'))
+    await grid.goto(base+'grid.html?game=copycats')
     await grid.getByText('Pippin',{exact:true}).waitFor()
-    assert.equal(await grid.locator('figure').count(),await studio.locator('#actors button').count())
+    assert.equal(await grid.locator('figure').count(),games.find(g=>g.id==='copycats')!.cast.length)
     await grid.evaluate(()=>document.fonts.ready)
     await grid.setViewportSize({width:1280,height:800})
     if(process.env.SOFA_PREVIEW) await grid.screenshot({path:path.join(process.env.SOFA_PREVIEW,'roster.png'),fullPage:true})
     await grid.setViewportSize({width:320,height:640})
     assert.ok(await grid.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     assert.deepEqual(errors,[])
-    console.log('Static subpath passed for TV, shelf, Copycats title, phone entry, studio audio and roster.')
+    console.log('Static subpath passed for TV, shelf, Copycats title, phone entry, game audio and roster.')
   } finally {
     await browser.close()
   }

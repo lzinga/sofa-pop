@@ -83,6 +83,7 @@ async function run() {
     },key)
     await remote('OK')
     await panel('Settings')
+    assert.equal(await tv.getByRole('button',{name:'Sound studio'}).count(),1)
     await remote('GoBack')
     await panel(null)
     await tv.keyboard.press('Shift+Tab')

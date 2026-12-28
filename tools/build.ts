@@ -68,7 +68,7 @@ export function build(dest: string, live=false) {
     for (const file of fs.readdirSync(dir,{withFileTypes:true})) {
       if (file.isFile() && /\.(wav|mp3|ogg|m4a)$/i.test(file.name)) {
         copy(root,ui+'/'+file.name)
-        studioClips.push(ui+'/'+file.name)
+        if (live) studioClips.push(ui+'/'+file.name)
       }
     }
   }
@@ -79,10 +79,13 @@ export function build(dest: string, live=false) {
   }
   copy(root,'node_modules/@noble/hashes/LICENSE','hashes-license.txt')
   copy(root, 'node_modules/preact/LICENSE', 'preact-license.txt')
-  for (const page of ['tv','phone','studio','grid','practice']) {
+  const pages = ['tv','phone','grid']
+  if (live) pages.push('studio','practice')
+  for (const page of pages) {
     const entry = page === 'tv' ? path.join(root, 'src/main.ts') : path.join(root,'src',page+'.ts')
     const result = buildSync({
       define: {__CAST_VERSIONS__:JSON.stringify(versions),__LIVE_SPRITES__:JSON.stringify(live),
+        'window.__LOCAL_TOOLS__':JSON.stringify(live),
         __STUDIO_CLIPS__:JSON.stringify(page==='studio'?studioClips:[])},
       absWorkingDir: root, entryPoints: [entry], bundle: true, minify: true, write: false,
       alias: { tone: 'tone/build/esm/index.js' }, target: 'es2020', format: 'iife',
@@ -152,6 +155,6 @@ if (require.main === module) {
     fs.writeFileSync(path.join(ready,'.sofa-build'),'Sofa Pop! generated site')
     if (fs.existsSync(site)) fs.rmSync(site,{recursive:true})
     fs.renameSync(ready,site)
-    console.log('Standalone TV, controller and studio ready in dist/.')
+    console.log('Public TV, controller and cast grid ready in dist/.')
   }
 }

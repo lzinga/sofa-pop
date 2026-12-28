@@ -56,7 +56,7 @@ function Shelf() {
     <Button class="home" tone="back" onClick={home}>Home</Button>
     <Button class="settings" onClick={settings}>Settings</Button>
     <aside>
-      {guests ? <p>Your phones are still connected. Pick the next game!</p> : desktop && !practice ? <Button class="gold practice" onClick={() => location.assign('practice.html')}>Practice on this computer</Button>
+      {guests ? <p>Your phones are still connected. Pick the next game!</p> : window.__LOCAL_TOOLS__ && desktop && !practice ? <Button class="gold practice" onClick={() => location.assign('practice.html')}>Practice on this computer</Button>
         : <p>{practice ? 'Your four controllers connect automatically.' : 'Pick a game, then scan its QR code with your phones.'}</p>}
       {pages > 1 && <nav>
         <Button tone="back" onClick={() => turn(-1)}>Previous</Button>
